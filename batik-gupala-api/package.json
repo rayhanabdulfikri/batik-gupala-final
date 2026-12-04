@@ -12,6 +12,7 @@
     "migrate": "node-pg-migrate"
   },
   "dependencies": {
+    "@scalar/express-api-reference": "^0.10.46",
     "amqplib": "^2.4.3",
     "better-auth": "^1.7.29",
     "cors": "^2.8.6",
