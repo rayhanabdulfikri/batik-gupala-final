@@ -14,6 +14,7 @@ npm run dev
 ```
 
 Cek: `GET http://localhost:3000/api/health`
+Cek Docs: `GET http://localhost:3000/docs`
 
 ## Struktur
 
