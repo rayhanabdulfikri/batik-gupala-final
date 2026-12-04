@@ -6,8 +6,7 @@ Data masuk lewat impor CSV ekspor TikTok Shop (bukan cron/API TikTok).
 ## Setup
 
 ```bash
-npm i express cors helmet pg better-auth zod amqplib
-npm i node-pg-migrate
+npm i
 cp .env.example .env          # isi BETTER_AUTH_SECRET (min. 32 karakter)
 docker compose up -d          # PostgreSQL + RabbitMQ
 npm run migrate up
