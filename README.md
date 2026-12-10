@@ -982,7 +982,7 @@ Konvensi lain:
 
 Dokumentasi pendukung:
 
-- [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md): kontrak API Back-End.
-- [`docs/Product List Rules.md`](docs/Product%20List%20Rules.md): aturan dan data dictionary file Product List.
+- [`docs/API_CONTRACT.md`](batik-gupala-app/docs/API_CONTRACT.md): kontrak API Back-End.
+- [`docs/Product List Rules.md`](batik-gupala-app/docs/Product%20List%20Rules.md): aturan dan data dictionary file Product List.
 
 © 2026 Batik Gupala. All Rights Reserved.
