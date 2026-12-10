@@ -1,0 +1,37 @@
+{
+  "name": "batik-gupala-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Front-End Gupala Business Hub - Dashboard Finansial TikTok Shop Batik Gupala (Asah 2026, a26-cs152)",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "build:seed": "node scripts/build-seed.mjs",
+    "format": "prettier --write \"src/**/*.{js,jsx,css}\""
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^5.3.0",
+    "bootstrap": "^5.3.3",
+    "lucide-react": "^1.87.0",
+    "prop-types": "^15.8.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^7.18.7",
+    "recharts": "^2.13.3",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@vitejs/plugin-react": "^4.7.0",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.2",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "eslint-plugin-react-refresh": "^0.4.14",
+    "globals": "^15.12.0",
+    "prettier": "^3.10.1",
+    "vite": "^7.3.8"
+  }
+}
