@@ -7,7 +7,7 @@
 ![Bootstrap](https://img.shields.io/badge/Bootstrap-5.3-7952B3?logo=bootstrap&logoColor=white)
 ![Node](https://img.shields.io/badge/Node.js-20.19%2B%20%7C%2022.12%2B-339933?logo=node.js&logoColor=white)
 
-Gupala Business Hub adalah aplikasi web (Front-End) yang membantu pemilik Batik Gupala memantau penjualan, laba rugi, piutang, dan penarikan dana TikTok Shop dari satu dashboard. Pemilik cukup mengunggah file ekspor `.xlsx` atau `.csv` dari TikTok Shop Seller Center. Seluruh angka dihitung otomatis, sehingga rekap manual di spreadsheet tidak diperlukan lagi.
+Gupala Business Hub adalah aplikasi web yang membantu pemilik Batik Gupala memantau penjualan, laba rugi, piutang, dan penarikan dana TikTok Shop dari satu dashboard. Pemilik cukup mengunggah file ekspor `.xlsx` atau `.csv` dari TikTok Shop Seller Center. Seluruh angka dihitung otomatis, sehingga rekap manual di spreadsheet tidak diperlukan lagi.
 
 Proyek ini dikerjakan oleh tim `a26-cs152` pada program **Asah 2026 (led by Dicoding, supported by GoTo)**.
 
