@@ -1,0 +1,50 @@
+// Normalisasi produk dari data TikTok Shop (dipakai importer & seed)
+import { PRODUCT_TYPES } from './constants.js';
+
+const MOTIFS = [
+  ['MARTANDA', 'Martanda Rentesan'],
+  ['PARANG GODONGAN', 'Parang Godongan'],
+  ['SAWUNGGALING', 'Sawunggaling Hong'],
+  ['KUSUMA', 'Kusuma Lata'],
+  ['PATRAVALI', 'Patravali'],
+  ['GEOMETR', 'Geometry Emerald'],
+  ['MAYURA', 'Mayura Taru'],
+  ['GENI SALJU', 'Geni Salju'],
+  ['GODONG', 'Godong Geni'],
+  ['LUNGLUNGAN', 'Kembang Lunglungan'],
+  ['ANGGREK', 'Anggrek Baby Blue'],
+];
+
+export function parseSellerSku(sellerSku = '') {
+  const clean = String(sellerSku).toUpperCase().replace(/\s+/g, ' ').trim();
+  const parts = clean.split('-').map((s) => s.trim());
+  const typeCode = ['KMJ', 'HEM', 'KAIN'].includes(parts[0]) ? parts[0] : 'KMJ';
+  const rest = parts.slice(1).join('-');
+  const found = MOTIFS.find(([key]) => rest.includes(key));
+  const motif = found ? found[1] : 'Motif Lainnya';
+  return { typeCode, type: PRODUCT_TYPES[typeCode], motif };
+}
+
+export const productKey = (typeCode, motif) => `${typeCode}|${motif}`;
+export const productName = (type, motif) => `${motif} · ${type}`;
+
+export function normalizeSize(variation = '') {
+  const last = String(variation).split(',').pop().trim().toUpperCase();
+  const match = last.match(/^(S|M|L|XL|XXL|XXXL|XXXXL|XXXXXL)\b/);
+  if (match) {
+    return match[1];
+  }
+  if (last.includes('2L')) {
+    return 'XXL';
+  }
+  if (last.includes('3L')) {
+    return 'XXXL';
+  }
+  if (last.includes('4L')) {
+    return 'XXXXL';
+  }
+  if (last.includes('5L')) {
+    return 'XXXXXL';
+  }
+  return last === 'KAIN' ? 'Kain' : 'All size';
+}
