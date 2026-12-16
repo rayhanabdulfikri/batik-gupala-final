@@ -1,3 +1,6 @@
+import InfoTip from './InfoTip.jsx';
+import { getFeatureHelp } from '../utils/featureHelp.js';
+
 export default function SectionCard({
   id,
   title,
@@ -7,9 +10,11 @@ export default function SectionCard({
   children,
   className = '',
   flush = false,
+  info,
 }) {
   const titleId = `${id}-title`;
   const bodyClass = flush ? '' : 'p-3 p-md-4 pt-0 pt-md-0';
+  const help = info || getFeatureHelp(title);
   return (
     <section className={`gh-card ${className}`} aria-labelledby={titleId}>
       <header className="d-flex flex-wrap justify-content-between align-items-start gap-2 p-3 p-md-4 pb-3">
@@ -17,6 +22,7 @@ export default function SectionCard({
           <div className="d-flex flex-wrap align-items-center justify-content-between gap-2">
             <h2 id={titleId} className="gh-section-title mb-0">
               {title}
+              <InfoTip text={help} />
             </h2>
             {titleBadge}
           </div>

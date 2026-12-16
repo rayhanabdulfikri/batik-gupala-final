@@ -10,7 +10,8 @@ import {
   productRanking,
   summarize,
 } from '../utils/metrics.js';
-import { formatDate, toIso } from '../utils/format.js';
+import { formatDate, formatDateRange, toIso } from '../utils/format.js';
+import { formatDaySelection } from '../utils/dateRange.js';
 
 // Tanggal pembanding: hari yang sama pada bulan sebelumnya
 const shiftToPreviousMonth = (iso) => {
@@ -46,6 +47,12 @@ export default function usePeriodData(rangeOverride = null) {
       'date',
       prevDays,
     );
+    // Label periode pembanding yang konkret, agar delta tidak sekadar "periode pembanding".
+    const prevLabel = prevRange.from
+      ? range.days?.length
+        ? formatDaySelection(prevDays)
+        : formatDateRange(prevRange.from, prevRange.to)
+      : '';
     const cur = summarize(lines);
     const prev = summarize(prevLines);
     const store = {
@@ -84,6 +91,7 @@ export default function usePeriodData(rangeOverride = null) {
     return {
       range,
       prevRange,
+      prevLabel,
       lines,
       prevLines,
       cur,

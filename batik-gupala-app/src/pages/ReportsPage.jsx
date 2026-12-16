@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Icon from '../components/Icons.jsx';
 import NoDataGuard from '../components/NoDataGuard.jsx';
 import PageHeader from '../components/PageHeader.jsx';
@@ -6,12 +6,36 @@ import FinancialReport from '../components/reports/FinancialReport.jsx';
 import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { formatDateRange } from '../utils/format.js';
+import { formatDateRange, formatDateTime } from '../utils/format.js';
+
+const buildPrintFileName = () =>
+  `Laporan Keuangan_Gupala Business Hub_${formatDateTime(new Date())}`;
 
 export default function ReportsPage() {
   const { t } = useLanguage();
   const { range, bounds } = useData();
   useDocumentTitle(t('Laporan Keuangan'));
+
+  useEffect(() => {
+    const baseTitle = `${t('Laporan Keuangan')} · Gupala Business Hub`;
+    const applyPrintTitle = () => {
+      document.title = buildPrintFileName();
+    };
+    const restoreTitle = () => {
+      document.title = baseTitle;
+    };
+    window.addEventListener('beforeprint', applyPrintTitle);
+    window.addEventListener('afterprint', restoreTitle);
+    return () => {
+      window.removeEventListener('beforeprint', applyPrintTitle);
+      window.removeEventListener('afterprint', restoreTitle);
+    };
+  }, [t]);
+
+  const handlePrint = () => {
+    document.title = buildPrintFileName();
+    window.print();
+  };
 
   const topbarRange = useMemo(
     () => ({
@@ -44,7 +68,7 @@ export default function ReportsPage() {
             <button
               type="button"
               className="btn btn-gold gh-icon-text"
-              onClick={() => window.print()}
+              onClick={handlePrint}
             >
               <Icon name="print" size={16} /> {t('Cetak / Simpan PDF')}
             </button>

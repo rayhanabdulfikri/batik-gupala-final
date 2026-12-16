@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import DataTable from '../components/DataTable.jsx';
 import Icon from '../components/Icons.jsx';
+import InfoTip from '../components/InfoTip.jsx';
 import NoDataGuard from '../components/NoDataGuard.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import SectionCard from '../components/SectionCard.jsx';
@@ -14,6 +15,7 @@ import usePeriodData from '../hooks/usePeriodData.js';
 import AiInsightCard from '../ai/AiInsightCard.jsx';
 import { getActivityTone } from '../utils/activity.js';
 import { DEFAULT_CATEGORIES } from '../utils/constants.js';
+import { getFeatureHelp } from '../utils/featureHelp.js';
 import { buildInsights } from '../utils/metrics.js';
 import { calculateReceivables } from '../utils/receivablesCalculator.js';
 import { calculateWithdrawals } from '../utils/withdrawalCalculator.js';
@@ -303,15 +305,21 @@ function OverviewContent() {
             </caption>
             <thead>
               <tr>
-                <th scope="col">{t('Jenis produk')}</th>
+                <th scope="col">
+                  {t('Jenis produk')}
+                  <InfoTip text={getFeatureHelp(t('Jenis produk'))} />
+                </th>
                 <th scope="col" className="text-end">
                   Qty
+                  <InfoTip text={getFeatureHelp('Qty')} align="end" />
                 </th>
                 <th scope="col" className="text-end">
-                  Nominal Omzet
+                  {t('Nominal Omzet')}
+                  <InfoTip text={getFeatureHelp(t('Nominal Omzet'))} align="end" />
                 </th>
                 <th scope="col" className="text-end">
-                  % Omzet
+                  {t('% Omzet')}
+                  <InfoTip text={getFeatureHelp(t('% Omzet'))} align="end" />
                 </th>
               </tr>
             </thead>

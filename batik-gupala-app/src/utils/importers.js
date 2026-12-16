@@ -112,6 +112,23 @@ export function parseOrderDate(v) {
   return null;
 }
 
+// Timestamp lengkap (tanggal + jam) untuk kolom seperti "Cancelled Time".
+export function parseOrderDateTime(v) {
+  if (!v) {
+    return null;
+  }
+  const s = String(v).trim();
+  let m = s.match(/^(\d{2})\/(\d{2})\/(\d{4})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) {
+    return `${m[3]}-${m[2]}-${m[1]} ${m[4] || '00'}:${m[5] || '00'}:${m[6] || '00'}`;
+  }
+  m = s.match(/^(\d{4})[/-](\d{2})[/-](\d{2})(?:[ T](\d{2}):(\d{2})(?::(\d{2}))?)?/);
+  if (m) {
+    return `${m[1]}-${m[2]}-${m[3]} ${m[4] || '00'}:${m[5] || '00'}:${m[6] || '00'}`;
+  }
+  return null;
+}
+
 const sheetRows = (ws) =>
   XLSX.utils.sheet_to_json(ws, { header: 1, raw: false, defval: null, blankrows: false });
 
@@ -233,9 +250,16 @@ export function parseOrders(workbook) {
       // SKU ID berasal dari platform (read-only); SKU Seller ditentukan penjual.
       skuId: String(o['SKU ID'] ?? '').trim(),
       date,
-      status: o['Order Status'] || 'Selesai',
+      status: String(o['Order Status'] ?? 'Selesai').trim() || 'Selesai',
       substatus: o['Order Substatus'] ? String(o['Order Substatus']).trim() : null,
-      cancelType: o['Cancelation/Return Type'] || null,
+      cancelType: o['Cancelation/Return Type']
+        ? String(o['Cancelation/Return Type']).trim()
+        : null,
+      // "Normal" atau "Pre-order". Pre-order yang dibatalkan dilaporkan platform
+      // sebagai "Cancel" walau transaksinya berakhir sebagai retur.
+      orderType: o['Normal or Pre-order']
+        ? String(o['Normal or Pre-order']).trim()
+        : null,
       sellerSku,
       productKey: productKey(sku.typeCode, sku.motif),
       productName: productName(sku.type, sku.motif),
@@ -258,6 +282,9 @@ export function parseOrders(workbook) {
       shippedTime: parseOrderDate(o['Shipped Time']),
       deliveredTime: parseOrderDate(o['Delivered Time']),
       cancelledTime: parseOrderDate(o['Cancelled Time']),
+      cancelledAt: parseOrderDateTime(o['Cancelled Time']),
+      cancelBy: o['Cancel By'] ? String(o['Cancel By']).trim() : null,
+      cancelReason: o['Cancel Reason'] ? String(o['Cancel Reason']).trim() : null,
       province: o.Province || 'Tidak diketahui',
       channel: o['Order Channel'] || 'Lainnya',
       courier: o['Shipping Provider Name'] || null,
