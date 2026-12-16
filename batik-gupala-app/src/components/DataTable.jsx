@@ -1,7 +1,9 @@
 import usePagination from '../hooks/usePagination.js';
 import Pagination from './Pagination.jsx';
 import EmptyState from './EmptyState.jsx';
+import InfoTip from './InfoTip.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
+import { getFeatureHelp } from '../utils/featureHelp.js';
 
 /*
  * Tabel dengan scroll horizontal dan vertikal yang dapat difokus keyboard.
@@ -40,11 +42,22 @@ export default function DataTable({
           <caption className="visually-hidden">{caption}</caption>
           <thead>
             <tr>
-              {columns.map((column) => (
-                <th key={column.key} scope="col" className={cellClass(column)}>
-                  {column.header}
-                </th>
-              ))}
+              {columns.map((column) => {
+                const help =
+                  column.info ||
+                  (typeof column.header === 'string'
+                    ? getFeatureHelp(column.header)
+                    : '');
+                return (
+                  <th key={column.key} scope="col" className={cellClass(column)}>
+                    {column.header}
+                    <InfoTip
+                      text={help}
+                      align={column.align === 'end' ? 'end' : 'start'}
+                    />
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>

@@ -13,8 +13,32 @@ import {
   PRODUCT_TYPES,
 } from './constants.js';
 
-export const isValid = (l) => l.status !== 'Dibatalkan';
-export const isReturn = (l) => l.cancelType === 'Return/Refund';
+const cancelTypeText = (l) => String(l?.cancelType ?? '').trim().toLowerCase();
+
+// "Cancel" mengikuti Order Status & Order Substatus bernilai "Dibatalkan".
+export const isCancel = (l) => l?.status === 'Dibatalkan';
+
+// "Return/Refund" dibaca dari kolom Cancelation/Return Type. Retur yang sudah
+// diterima penjual tetap berstatus "Selesai", jadi status tidak bisa dipakai.
+// Khusus pre-order, platform menulis "Cancel" walau transaksinya retur (contoh
+// 587090733385352454), jadi "Cancel" yang Order Status-nya bukan "Dibatalkan"
+// tetap dihitung Return/Refund.
+export const isReturn = (l) => {
+  const c = cancelTypeText(l);
+  if (
+    c === 'return/refund' ||
+    c.includes('return') ||
+    c.includes('retur') ||
+    c.includes('refund') ||
+    c.includes('pengembalian')
+  ) {
+    return true;
+  }
+  return (c.includes('cancel') || c.includes('batal')) && l?.status !== 'Dibatalkan';
+};
+
+// Baris valid = penjualan bersih: bukan pembatalan dan bukan retur/refund.
+export const isValid = (l) => !isCancel(l) && !isReturn(l);
 
 const lineGross = (l) => Number(l.gross) || 0;
 const lineSellerDiscount = (l) => Number(l.sellerDiscount ?? l.discount ?? 0) || 0;
@@ -71,19 +95,20 @@ export function summarize(lines) {
     if (l.feeEstimated && isValid(l)) {
       estimated.add(l.orderId);
     }
-    if (isValid(l)) {
-      ids.add(l.orderId);
-      units += lineUnits(l);
-      gross += l.gross;
-      discount += l.discount;
-      if (l.returnQty > 0) {
-        returned.add(l.orderId);
-      }
-    } else {
+    if (isCancel(l)) {
       cancelled.add(l.orderId);
+      return;
     }
+    if (isReturn(l)) {
+      returned.add(l.orderId);
+      return;
+    }
+    ids.add(l.orderId);
+    units += lineUnits(l);
+    gross += l.gross;
+    discount += l.discount;
   });
-  const total = ids.size + cancelled.size;
+  const total = ids.size + cancelled.size + returned.size;
   return {
     omzet,
     revenue,
@@ -722,7 +747,7 @@ export function salesBreakdown(lines = []) {
     const discount = Number(line.sellerDiscount ?? line.discount ?? 0) || 0;
     gross += lineGrossValue;
     sellerDiscount += discount;
-    if (line.status === 'Dibatalkan') {
+    if (isCancel(line)) {
       cancelledGross += lineGrossValue;
       cancelledDiscount += discount;
     } else if (isReturn(line)) {
@@ -754,28 +779,46 @@ export function salesBreakdown(lines = []) {
   };
 }
 
+// Empat Order Status resmi + Return/Refund dari Cancelation/Return Type.
+export const ORDER_STATUS_CATEGORIES = [
+  'Perlu dikirim',
+  'Dikirim',
+  'Selesai',
+  'Dibatalkan',
+  'Return/Refund',
+];
+
 // Jumlah Order ID unik per status (satu status per Order ID, bukan per baris SKU).
+// Retur/Refund dipisahkan dari Order Status karena dapat berstatus "Selesai".
 export function orderStatusSummary(lines = []) {
-  const statusByOrder = new Map();
+  const orderMap = new Map();
   lines.forEach((line) => {
-    if (!statusByOrder.has(line.orderId)) {
-      statusByOrder.set(line.orderId, line.status || 'Tidak diketahui');
+    if (!orderMap.has(line.orderId)) {
+      orderMap.set(line.orderId, {
+        status: line.status || 'Tidak diketahui',
+        isReturnOrder: false,
+      });
+    }
+    if (isReturn(line)) {
+      orderMap.get(line.orderId).isReturnOrder = true;
     }
   });
   const byStatus = new Map();
-  statusByOrder.forEach((status) => {
-    byStatus.set(status, (byStatus.get(status) || 0) + 1);
+  orderMap.forEach((order) => {
+    const name = order.isReturnOrder ? 'Return/Refund' : order.status;
+    byStatus.set(name, (byStatus.get(name) || 0) + 1);
   });
   const statuses = [...byStatus.entries()]
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count);
   const countOf = (name) => byStatus.get(name) || 0;
   return {
-    total: statusByOrder.size,
+    total: orderMap.size,
     statuses,
     completed: countOf('Selesai'),
     shipped: countOf('Dikirim'),
     cancelled: countOf('Dibatalkan'),
+    returned: countOf('Return/Refund'),
   };
 }
 
@@ -890,11 +933,19 @@ export function buildFinancialReport({
         marketingTotal > 0
           ? [
               {
-                label:
-                  marketingSource === 'invoice'
-                    ? 'IKLAN (invoice TikTok Ads)'
-                    : 'IKLAN (kampanye)',
+                label: 'IKLAN GMV MAX',
                 value: marketingTotal,
+                pct: pct(marketingTotal, grossProfit),
+              },
+              {
+                label: 'IKLAN VIDEO',
+                value: 0,
+                pct: grossProfit ? 0 : null,
+              },
+              {
+                label: 'IKLAN LIVE',
+                value: 0,
+                pct: grossProfit ? 0 : null,
               },
             ]
           : [],
@@ -902,14 +953,14 @@ export function buildFinancialReport({
     receivables: Number(receivables) || 0,
     settlements,
     revenue,
-    revenuePct: pct(revenue, sales.reportedSales),
+    revenuePct: pct(revenue, sales.afterSellerDiscount),
     grossProfit,
     grossMargin: pct(grossProfit, revenue),
     netProfit,
     netMargin: pct(netProfit, sales.reportedSales),
-    marketingPct: pct(marketingTotal, sales.reportedSales),
+    marketingPct: pct(marketingTotal, grossProfit),
     hppPct: pct(hpp.total, revenue),
-    receivablesPct: pct(Number(receivables) || 0, sales.reportedSales),
-    settlementsPct: pct(settlements.total, sales.reportedSales),
+    receivablesPct: pct(Number(receivables) || 0, netProfit),
+    settlementsPct: pct(settlements.total, netProfit),
   };
 }

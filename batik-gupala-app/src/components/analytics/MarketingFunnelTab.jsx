@@ -1,8 +1,10 @@
 import EmptyState from '../EmptyState.jsx';
 import SectionCard from '../SectionCard.jsx';
 import StatCard from '../StatCard.jsx';
+import InfoTip from '../InfoTip.jsx';
 import { COLORS, HBars } from '../Charts.jsx';
 import { useLanguage } from '../../contexts/LanguageContext.jsx';
+import { getFeatureHelp } from '../../utils/featureHelp.js';
 import { formatNumber, formatPercent } from '../../utils/format.js';
 
 const formatRate = (v) => (v === null || v === undefined ? 'N/A' : formatPercent(v, 2));
@@ -133,12 +135,17 @@ export default function MarketingFunnelTab({ productList }) {
           <table className="table gh-table mb-0">
             <thead>
               <tr>
-                <th scope="col">{t('Tahap Funnel')}</th>
+                <th scope="col">
+                  {t('Tahap Funnel')}
+                  <InfoTip text={getFeatureHelp(t('Tahap Funnel'))} />
+                </th>
                 <th scope="col" className="text-end">
                   {t('Metrik Non-Unik')}
+                  <InfoTip text={getFeatureHelp(t('Metrik Non-Unik'))} align="end" />
                 </th>
                 <th scope="col" className="text-end">
                   {t('Metrik Unik')}
+                  <InfoTip text={getFeatureHelp(t('Metrik Unik'))} align="end" />
                 </th>
               </tr>
             </thead>

@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import DeltaBadge from '../components/DeltaBadge.jsx';
 import FilterSelect from '../components/FilterSelect.jsx';
 import Icon from '../components/Icons.jsx';
+import InfoTip from '../components/InfoTip.jsx';
 import NoDataGuard from '../components/NoDataGuard.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import SectionCard from '../components/SectionCard.jsx';
@@ -16,6 +17,7 @@ import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import usePeriodData from '../hooks/usePeriodData.js';
+import { getFeatureHelp } from '../utils/featureHelp.js';
 import {
   buildOrderAttribution,
   getAdvertisingMetrics,
@@ -30,6 +32,8 @@ import {
   groupLines,
   growth,
   hppTotals,
+  isCancel,
+  isReturn,
   summarize,
 } from '../utils/metrics.js';
 import {
@@ -275,6 +279,56 @@ function AnalyticsContent() {
   const provinces = groupLines(linesB, (line) => line.province).slice(0, 7);
   const channels = groupLines(linesB, (line) => line.channel);
 
+  // Pembatalan periode B dihitung per Order ID dari baris pesanan batal di periode
+  // tersebut (tanggal pesanan, sama dengan metrik lain di halaman ini), lalu
+  // dilengkapi pembatal dan alasannya. Baris pesanan tanpa info pembatalan
+  // tetap dihitung ke kategori "Tidak tercatat" agar totalnya cocok.
+  const cancelOrders = useMemo(() => {
+    const map = new Map();
+    linesB.forEach((line) => {
+      if (!isCancel(line)) {
+        return;
+      }
+      const order = map.get(line.orderId) || { cancelBy: '', reason: '', net: 0 };
+      if (!order.cancelBy && line.cancelBy) {
+        order.cancelBy = line.cancelBy;
+      }
+      if (!order.reason && line.cancelReason) {
+        order.reason = line.cancelReason;
+      }
+      order.net +=
+        (Number(line.gross) || 0) - (Number(line.sellerDiscount ?? line.discount ?? 0) || 0);
+      map.set(line.orderId, order);
+    });
+    return [...map.values()];
+  }, [linesB]);
+  const cancelByRows = useMemo(() => {
+    const map = new Map();
+    cancelOrders.forEach((order) => {
+      const key = order.cancelBy || 'Tidak tercatat';
+      map.set(key, (map.get(key) || 0) + 1);
+    });
+    return [...map.entries()]
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+  }, [cancelOrders]);
+  const cancelReasonRows = useMemo(() => {
+    const map = new Map();
+    cancelOrders.forEach((order) => {
+      const key = order.reason || 'Tidak tercatat';
+      map.set(key, (map.get(key) || 0) + 1);
+    });
+    return [...map.entries()]
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value)
+      .slice(0, 8);
+  }, [cancelOrders]);
+  const returnOrderCount = useMemo(
+    () => new Set(linesB.filter(isReturn).map((line) => line.orderId)).size,
+    [linesB],
+  );
+  const cancelValue = cancelOrders.reduce((sum, order) => sum + order.net, 0);
+
   const marketingA = pnlA?.marketing.total || 0;
   const marketingB = pnlB?.marketing.total || 0;
   const hppTotalA = pnlA?.hpp.total || 0;
@@ -501,18 +555,25 @@ function AnalyticsContent() {
                   </caption>
                   <thead>
                     <tr>
-                      <th scope="col">{t('Metrik')}</th>
+                      <th scope="col">
+                        {t('Metrik')}
+                        <InfoTip text={getFeatureHelp(t('Metrik'))} />
+                      </th>
                       <th scope="col" className="text-end">
                         {t('Periode A')}
+                        <InfoTip text={getFeatureHelp(t('Periode A'))} align="end" />
                       </th>
                       <th scope="col" className="text-end">
                         {t('Periode B')}
+                        <InfoTip text={getFeatureHelp(t('Periode B'))} align="end" />
                       </th>
                       <th scope="col" className="text-end">
                         {t('Selisih')}
+                        <InfoTip text={getFeatureHelp(t('Selisih'))} align="end" />
                       </th>
                       <th scope="col" className="text-end">
                         {t('Perubahan')}
+                        <InfoTip text={getFeatureHelp(t('Perubahan'))} align="end" />
                       </th>
                     </tr>
                   </thead>
@@ -648,6 +709,48 @@ function AnalyticsContent() {
                 subtitle={t('Asal pesanan di TikTok Shop')}
               >
                 <HBars data={channels} label={t('Revenue per kanal')} />
+              </SectionCard>
+            </div>
+          </div>
+
+          <div className="row g-3 mt-1">
+            <div className="col-lg-6">
+              <SectionCard
+                id="cancel-by"
+                title={t('Pembatalan per pembatal')}
+                subtitle={t(
+                  '{orders} order dibatalkan ({value}) · {returns} order retur',
+                  {
+                    orders: formatNumber(cancelOrders.length),
+                    value: formatRupiah(cancelValue),
+                    returns: formatNumber(returnOrderCount),
+                  },
+                )}
+              >
+                <HBars
+                  data={cancelByRows}
+                  valueKey="value"
+                  money={false}
+                  height={220}
+                  label={t('Jumlah order dibatalkan per pembatal')}
+                />
+              </SectionCard>
+            </div>
+            <div className="col-lg-6">
+              <SectionCard
+                id="cancel-reason"
+                title={t('Alasan pembatalan terbanyak')}
+                subtitle={t('Delapan alasan teratas · {range}', {
+                  range: formatDateRange(periodB.from, periodB.to),
+                })}
+              >
+                <HBars
+                  data={cancelReasonRows}
+                  valueKey="value"
+                  money={false}
+                  height={260}
+                  label={t('Jumlah order per alasan pembatalan')}
+                />
               </SectionCard>
             </div>
           </div>

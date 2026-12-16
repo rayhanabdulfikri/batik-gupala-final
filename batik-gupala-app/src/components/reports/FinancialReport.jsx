@@ -1,8 +1,10 @@
 import { useMemo } from 'react';
+import InfoTip from '../InfoTip.jsx';
 import { useData } from '../../contexts/DataContext.jsx';
 import usePeriodData from '../../hooks/usePeriodData.js';
 import { calculateReceivables } from '../../utils/receivablesCalculator.js';
 import { buildFinancialReport } from '../../utils/metrics.js';
+import { getFeatureHelp } from '../../utils/featureHelp.js';
 import {
   formatDateRange,
   formatDateTime,
@@ -13,12 +15,14 @@ import {
 
 const upper = (value) => String(value || '').toUpperCase();
 
-function Section({ title, note, children, className = '' }) {
+function Section({ title, children, className = '' }) {
   return (
     <section className={`gh-report-section ${className}`.trim()}>
-      <h2>{title}</h2>
+      <h2>
+        {title}
+        <InfoTip text={getFeatureHelp(title)} />
+      </h2>
       {children}
-      {note && <p className="gh-report-note">{note}</p>}
     </section>
   );
 }
@@ -87,7 +91,7 @@ function CountRows({ rows }) {
 }
 
 // Rincian 41 komponen biaya disusun dua kolom agar laporan cukup satu lembar.
-function FeeColumns({ rows }) {
+function FeeColumns({ rows, base }) {
   const half = Math.ceil(rows.length / 2);
   const columns = [rows.slice(0, half), rows.slice(half)];
   return (
@@ -101,22 +105,16 @@ function FeeColumns({ rows }) {
               <span className={row.value < 0 ? 'gh-report-fee-value is-negative' : 'gh-report-fee-value'}>
                 {formatRupiah(row.value)}
               </span>
+              <span className="gh-report-fee-pct">
+                {formatPercent(
+                  base ? (Number(row.value) || 0) / base : null,
+                  2,
+                )}
+              </span>
             </div>
           ))}
         </div>
       ))}
-    </div>
-  );
-}
-
-function HighlightRow({ label, value, note, strong = false }) {
-  return (
-    <div className={`gh-report-highlight${strong ? ' is-strong' : ''}`}>
-      <span className="gh-report-highlight-label">
-        {label}
-        {note && <small>{note}</small>}
-      </span>
-      <span className="gh-report-highlight-value">{formatRupiah(value)}</span>
     </div>
   );
 }
@@ -192,31 +190,9 @@ export default function FinancialReport({ reportRange }) {
   const feeBase = report.omzet;
   const salesBase = report.sales.afterSellerDiscount;
   const share = (value) => (salesBase ? value / salesBase : null);
-  const feeSourceNote =
-    report.fees.source === 'records'
-      ? 'Sumber: kolom 41 biaya pada file status pembayaran (onhold) dan Detail pesanan Pendapatan, khusus pesanan periode ini.'
-      : report.fees.source === 'scaled'
-        ? 'Rincian 41 komponen dialokasikan proporsional dari total file Pendapatan agar sesuai periode. Impor ulang file status pembayaran/Pendapatan untuk rincian per pesanan.'
-        : 'Nilai diambil dari kolom biaya pada Detail pesanan file Pendapatan, hanya 41 komponen resmi yang mengurangi Omzet.';
-  const feeNote = !report.fees.hasDetail
-    ? 'Rincian 41 komponen belum tersedia karena file Pendapatan belum diimpor. Total biaya platform pada laporan ini memakai alokasi fee per pesanan.'
-    : [
-        feeSourceNote,
-        report.fees.excluded.length
-          ? `${report.fees.excluded.length} baris biaya lain (${formatRupiah(
-              report.fees.excludedTotal,
-            )}) tidak dihitung sebagai potongan platform.`
-          : '',
-        Math.abs(report.feeDifference) > 1
-          ? `Total fee per pesanan ${formatRupiah(
-              report.periodFees,
-            )} berbeda dengan rincian 41 komponen ${formatRupiah(
-              Math.abs(report.fees.total),
-            )}. Selisih berasal dari pesanan yang belum ada di file biaya.`
-          : '',
-      ]
-        .filter(Boolean)
-        .join(' ');
+  const periodFeeTotal = report.fees.hasDetail
+    ? report.fees.total
+    : -report.periodFees;
 
   return (
     <article className="gh-report" aria-label="Laporan keuangan untuk dicetak">
@@ -235,6 +211,15 @@ export default function FinancialReport({ reportRange }) {
             <p className="gh-report-subtitle">
               Rekapitulasi penjualan, biaya potongan platform, dan profitabilitas
             </p>
+            <address className="gh-report-business">
+              <p className="gh-report-business-name">
+                Gupala Batik (Pekalongan)
+              </p>
+              <p>
+                Alamat: Gg. Pembatikan No.9, Warulor, Kec. Wiradesa, Kabupaten
+                Pekalongan, Jawa Tengah 51152
+              </p>
+            </address>
           </div>
         </div>
         <table className="gh-report-meta">
@@ -271,6 +256,7 @@ export default function FinancialReport({ reportRange }) {
               { label: 'Selesai', value: report.orders.completed, indent: true },
               { label: 'Dikirim', value: report.orders.shipped, indent: true },
               { label: 'Dibatalkan', value: report.orders.cancelled, indent: true },
+              { label: 'Return/Refund', value: report.orders.returned, indent: true },
             ]}
           />
         </Section>
@@ -299,21 +285,16 @@ export default function FinancialReport({ reportRange }) {
         </Section>
       </div>
 
-      <Section
-        title="PENJUALAN"
-        note="Omzet = Subtotal setelah diskon penjual − (Dibatalkan + Return/Refund). Persentase dihitung terhadap Subtotal setelah diskon penjual bagian Penjualan."
-      >
+      <Section title="PENJUALAN">
         <AmountRows
           rows={[
             {
               label: 'SKU Subtotal Before Discount',
               value: report.sales.gross,
-              pct: share(report.sales.gross),
             },
             {
               label: 'SKU Seller Discount',
               value: -report.sales.sellerDiscount,
-              pct: share(-report.sales.sellerDiscount),
             },
             {
               label: 'Subtotal setelah diskon penjual',
@@ -326,13 +307,11 @@ export default function FinancialReport({ reportRange }) {
               label: 'SKU Subtotal Before Discount',
               value: report.sales.cancelledGross,
               indent: true,
-              pct: share(report.sales.cancelledGross),
             },
             {
               label: 'SKU Seller Discount',
               value: -report.sales.cancelledDiscount,
               indent: true,
-              pct: share(-report.sales.cancelledDiscount),
             },
             {
               label: 'Subtotal setelah diskon penjual',
@@ -346,13 +325,11 @@ export default function FinancialReport({ reportRange }) {
               label: 'SKU Subtotal Before Discount',
               value: report.sales.returnGross,
               indent: true,
-              pct: share(report.sales.returnGross),
             },
             {
               label: 'SKU Seller Discount',
               value: -report.sales.returnDiscount,
               indent: true,
-              pct: share(-report.sales.returnDiscount),
             },
             {
               label: 'Subtotal setelah diskon penjual',
@@ -365,19 +342,15 @@ export default function FinancialReport({ reportRange }) {
               label: 'Omzet',
               value: report.omzet,
               strong: true,
-              pct: share(report.omzet),
             },
           ]}
         />
       </Section>
 
-      <Section
-        title={`BIAYA POTONGAN PLATFORM (41 KOMPONEN)`}
-        note={feeNote}
-      >
+      <Section title="BIAYA POTONGAN PLATFORM (41 KOMPONEN)">
         {report.fees.hasDetail ? (
           <>
-            <FeeColumns rows={feeRows} />
+            <FeeColumns rows={feeRows} base={feeBase} />
             <div className="gh-report-fee-total">
               <span>Total biaya potongan platform</span>
               <span>{formatRupiah(report.fees.total)}</span>
@@ -397,38 +370,37 @@ export default function FinancialReport({ reportRange }) {
         )}
       </Section>
 
-      <Section
-        title="REVENUE"
-        note="Revenue = Omzet − Total biaya potongan platform. Bukan settlement kas atau dana yang sudah dicairkan."
-      >
-        <div className="gh-report-revenue">
-          <HighlightRow label="Omzet" value={report.omzet} />
-          <HighlightRow
-            label="Biaya potongan platform"
-            note="(41 komponen)"
-            value={report.fees.hasDetail ? report.fees.total : -report.periodFees}
-          />
-          <HighlightRow label="Revenue" value={report.revenue} strong />
-          <p className="gh-report-note">
-            Margin revenue terhadap Omzet: {formatPercent(report.revenuePct, 2)}
-          </p>
-        </div>
+      <Section title="REVENUE">
+        <AmountRows
+          rows={[
+            {
+              label: 'Omzet',
+              value: report.omzet,
+              pct: share(report.omzet),
+            },
+            {
+              label: 'Biaya potongan platform (41 komponen)',
+              value: periodFeeTotal,
+              pct: share(periodFeeTotal),
+            },
+            {
+              label: 'Revenue',
+              value: report.revenue,
+              strong: true,
+              pct: share(report.revenue),
+            },
+          ]}
+        />
       </Section>
 
       <div className="gh-report-grid-2">
-        <Section
-          title="HARGA POKOK PENJUALAN (HPP)"
-          note={
-            report.hpp.hasHpp
-              ? 'HPP diinput manual per produk dan dijumlahkan per kategori (KMJ/HEM/KAIN) sebagai pengurang Revenue menjadi laba kotor.'
-              : 'HPP produk belum diisi, sehingga rincian KMJ/HEM/KAIN tampil Rp0. Lengkapi HPP per produk di menu Produk agar laba kotor akurat.'
-          }
-        >
+        <Section title="HARGA POKOK PENJUALAN (HPP)">
           <AmountRows
             rows={[
               ...report.hpp.byType.map((row) => ({
                 label: `HPP ${row.code} (${row.label}) · ${formatNumber(row.units)} pcs`,
                 value: row.total,
+                pct: report.revenue ? row.total / report.revenue : null,
               })),
               {
                 label: 'Total HPP',
@@ -455,21 +427,16 @@ export default function FinancialReport({ reportRange }) {
       </div>
 
       <div className="gh-report-grid-2">
-        <Section
-          title="BIAYA OPERASIONAL MARKETING"
-          note={
-            report.marketing.total > 0
-              ? 'Persentase total memakai Omzet. Rincian per jenis iklan (GMV Max/Video/LIVE) belum tersedia dari file invoice.'
-              : 'Belum ada biaya marketing pada periode ini.'
-          }
-        >
+        <Section title="BIAYA OPERASIONAL MARKETING">
           <table className="gh-report-table gh-report-table-numeric">
             <tbody>
               {report.marketing.rows.map((row) => (
                 <tr key={row.label}>
                   <th scope="row">{row.label}</th>
                   <td>{formatRupiah(row.value)}</td>
-                  <td className="gh-report-pct">100,00%</td>
+                  <td className="gh-report-pct">
+                    {formatPercent(row.pct, 2)}
+                  </td>
                 </tr>
               ))}
               <tr className="is-total">
@@ -483,10 +450,7 @@ export default function FinancialReport({ reportRange }) {
           </table>
         </Section>
 
-        <Section
-          title="LABA BERSIH"
-          note="Laba bersih operasional = laba kotor − biaya operasional marketing. Belum termasuk gaji, overhead, pajak usaha lain, dan biaya di luar marketing."
-        >
+        <Section title="LABA BERSIH">
           <AmountRows
             rows={[
               {
@@ -500,18 +464,7 @@ export default function FinancialReport({ reportRange }) {
         </Section>
       </div>
 
-      <Section
-        title="REKONSILIASI ARUS DANA"
-        note={
-          report.settlements.hasData
-            ? `Pencairan dana TikTok = jumlah kolom "Jumlah Penyelesaian Pembayaran" pada file income_* untuk setiap Order ID periode ini (${formatNumber(
-                report.settlements.coveredOrders,
-              )} dari ${formatNumber(
-                report.settlements.totalOrders,
-              )}). Informasi rekonsiliasi; tidak memengaruhi laba.`
-            : 'Informasi rekonsiliasi. File income_* belum diimpor sehingga pencairan dana TikTok belum tersedia; nilai tidak dianggap nol.'
-        }
-      >
+      <Section title="REKONSILIASI ARUS DANA">
         <AmountRows
           rows={[
             {
@@ -529,11 +482,7 @@ export default function FinancialReport({ reportRange }) {
         />
       </Section>
 
-      <footer className="gh-report-footer">
-        <span>{businessName} · Laporan Keuangan</span>
-        <span>{periodLabel}</span>
-        <span>Dibuat {generatedAt}</span>
-      </footer>
+      <footer className="gh-report-footer" aria-hidden="true" />
     </article>
   );
 }

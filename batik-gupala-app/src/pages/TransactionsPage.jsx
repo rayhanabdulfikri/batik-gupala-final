@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import DataTable from '../components/DataTable.jsx';
 import MultiFilter from '../components/MultiFilter.jsx';
 import Icon from '../components/Icons.jsx';
+import InfoTip from '../components/InfoTip.jsx';
 import ModalDialog from '../components/ModalDialog.jsx';
 import NoDataGuard from '../components/NoDataGuard.jsx';
 import PageHeader from '../components/PageHeader.jsx';
@@ -17,7 +18,8 @@ import { useUI } from '../contexts/UIContext.jsx';
 import useDebounce from '../hooks/useDebounce.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import usePeriodData from '../hooks/usePeriodData.js';
-import { buildFeeMaps, feeComponentsForOrder, growth, isValid, lineRevenue } from '../utils/metrics.js';
+import { getFeatureHelp } from '../utils/featureHelp.js';
+import { buildFeeMaps, feeComponentsForOrder, growth, isReturn, isValid, lineRevenue, ORDER_STATUS_CATEGORIES } from '../utils/metrics.js';
 import {
   formatDate,
   formatNumber,
@@ -34,6 +36,12 @@ function groupLinesIntoOrders(lines, feeMaps) {
         orderId: line.orderId,
         date: line.date,
         status: line.status,
+        substatus: line.substatus || '',
+        cancelType: line.cancelType || '',
+        orderType: line.orderType || '',
+        cancelledAt: line.cancelledAt || '',
+        cancelBy: line.cancelBy || '',
+        cancelReason: line.cancelReason || '',
         province: line.province,
         channel: line.channel,
         courier: line.courier,
@@ -50,6 +58,24 @@ function groupLinesIntoOrders(lines, feeMaps) {
     if (!order.tracking && line.tracking) {
       order.tracking = line.tracking;
     }
+    if (!order.substatus && line.substatus) {
+      order.substatus = line.substatus;
+    }
+    if (!order.cancelType && line.cancelType) {
+      order.cancelType = line.cancelType;
+    }
+    if (!order.orderType && line.orderType) {
+      order.orderType = line.orderType;
+    }
+    if (!order.cancelledAt && line.cancelledAt) {
+      order.cancelledAt = line.cancelledAt;
+    }
+    if (!order.cancelBy && line.cancelBy) {
+      order.cancelBy = line.cancelBy;
+    }
+    if (!order.cancelReason && line.cancelReason) {
+      order.cancelReason = line.cancelReason;
+    }
     order.qty += line.qty;
     order.revenue += lineRevenue(line);
     order.amount = line.orderAmount || order.amount;
@@ -60,7 +86,16 @@ function groupLinesIntoOrders(lines, feeMaps) {
     const extra = order.lines.length - 1;
     const summary =
       extra > 0 ? `${order.lines[0].productName} +${extra}` : order.lines[0].productName;
-    return { ...order, fee, summary };
+    // Retur/Refund dibaca dari Cancelation/Return Type, bukan hanya Order Status,
+    // karena retur yang selesai tetap berstatus "Selesai".
+    const isReturnOrder = order.lines.some(isReturn);
+    return {
+      ...order,
+      fee,
+      summary,
+      isReturnOrder,
+      statusCategory: isReturnOrder ? 'Return/Refund' : order.status,
+    };
   });
 }
 
@@ -75,16 +110,22 @@ const sortOptions = [
 const trackingUrl = (tracking) =>
   `https://cekresi.com/?r=w&noresi=${encodeURIComponent(tracking)}`;
 
+// "2026-10-12 17:14:17" → "12 Okt 2026 · 17:14"
+const formatCancelAt = (value) =>
+  value ? `${formatDate(value.slice(0, 10))} · ${value.slice(11, 16)}` : '-';
+
 function TransactionsContent() {
   const { t } = useLanguage();
   const { can } = useAuth();
   const { notify, confirm } = useUI();
   const { earnings, unsettled, deleteOrder } = useData();
-  const { lines, cur, prev } = usePeriodData();
+  const { lines, cur, prev, prevLabel } = usePeriodData();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState(params.get('q') || '');
   const [filters, setFilters] = useState({
     statuses: [],
+    cancelBy: [],
+    cancelReason: 'all',
     channels: [],
     province: 'all',
     amount: { min: '', max: '' },
@@ -109,7 +150,12 @@ function TransactionsContent() {
   const visibleOrders = useMemo(() => {
     const filtered = allOrders.filter((order) => {
       const matchesStatus =
-        filters.statuses.length === 0 || filters.statuses.includes(order.status);
+        filters.statuses.length === 0 ||
+        filters.statuses.includes(order.statusCategory);
+      const matchesCancelBy =
+        filters.cancelBy.length === 0 || filters.cancelBy.includes(order.cancelBy);
+      const matchesCancelReason =
+        filters.cancelReason === 'all' || order.cancelReason === filters.cancelReason;
       const matchesChannel =
         filters.channels.length === 0 || filters.channels.includes(order.channel);
       const matchesProvince =
@@ -126,6 +172,8 @@ function TransactionsContent() {
         );
       return (
         matchesStatus &&
+        matchesCancelBy &&
+        matchesCancelReason &&
         matchesChannel &&
         matchesProvince &&
         matchesAmount &&
@@ -143,12 +191,40 @@ function TransactionsContent() {
 
   const toOptions = (values) =>
     [...new Set(values)].filter(Boolean).map((value) => ({ value, label: value }));
+  // Pilihan status selalu lengkap: 4 Order Status + Return/Refund, walau belum ada datanya.
+  const statusOptions = useMemo(() => {
+    const present = new Set(allOrders.map((order) => order.statusCategory).filter(Boolean));
+    const extras = [...present].filter(
+      (status) => !ORDER_STATUS_CATEGORIES.includes(status),
+    );
+    return [...ORDER_STATUS_CATEGORIES, ...extras].map((value) => ({
+      value,
+      label: value,
+    }));
+  }, [allOrders]);
   const filterFields = [
     {
       key: 'statuses',
       label: 'Status pesanan',
       type: 'checkbox',
-      options: toOptions(allOrders.map((order) => order.status)),
+      options: statusOptions,
+    },
+    {
+      key: 'cancelBy',
+      label: 'Dibatalkan oleh',
+      type: 'checkbox',
+      options: toOptions(allOrders.map((order) => order.cancelBy)),
+    },
+    {
+      key: 'cancelReason',
+      label: 'Alasan pembatalan',
+      type: 'select',
+      options: [
+        { value: 'all', label: 'Semua alasan' },
+        ...toOptions(allOrders.map((order) => order.cancelReason)).sort((a, b) =>
+          a.label.localeCompare(b.label),
+        ),
+      ],
     },
     {
       key: 'channels',
@@ -169,7 +245,12 @@ function TransactionsContent() {
       ? [{ key: 'amount', label: 'Nilai pesanan', type: 'range', unit: 'Rp' }]
       : []),
   ];
-  const completedCount = allOrders.filter((order) => order.status === 'Selesai').length;
+  const completedCount = allOrders.filter(
+    (order) => order.statusCategory === 'Selesai',
+  ).length;
+
+  // Tampilkan tanggal pembanding secara eksplisit, bukan hanya "periode pembanding".
+  const compareLabel = prevLabel ? t('vs {range}', { range: prevLabel }) : undefined;
 
   const handleSearchChange = (event) => {
     setQuery(event.target.value);
@@ -184,7 +265,14 @@ function TransactionsContent() {
       const rows = visibleOrders.map((order) => ({
         'ID pesanan': order.orderId,
         Tanggal: order.date,
-        Status: order.status,
+        Status: order.statusCategory,
+        'Order Status': order.status,
+        Substatus: order.substatus || '',
+        'Tipe pembatalan/retur': order.cancelType || '',
+        'Tipe pesanan': order.orderType || '',
+        'Waktu pembatalan': order.cancelledAt || '',
+        'Dibatalkan oleh': order.cancelBy || '',
+        'Alasan pembatalan': order.cancelReason || '',
         'No. Resi': order.tracking || '',
         Produk: order.summary,
         Unit: order.qty,
@@ -257,7 +345,17 @@ function TransactionsContent() {
     {
       key: 'status',
       header: t('Status'),
-      render: (order) => <StatusBadge>{order.status}</StatusBadge>,
+      render: (order) => (
+        <div className="d-flex flex-column align-items-start gap-1">
+          <StatusBadge>{order.status}</StatusBadge>
+          {order.substatus && order.substatus !== order.status && (
+            <span className="gh-text-secondary text-muted-gh small">
+              {order.substatus}
+            </span>
+          )}
+          {order.isReturnOrder && <StatusBadge tone="warning">Return/Refund</StatusBadge>}
+        </div>
+      ),
     },
     {
       key: 'revenue',
@@ -293,6 +391,7 @@ function TransactionsContent() {
             label={t('Total pendapatan')}
             value={showMoney ? formatRupiah(cur.revenue) : t('Terbatas')}
             delta={showMoney ? growth(cur.revenue, prev.revenue) : undefined}
+            compareLabel={compareLabel}
             hint={t('Tidak tersedia untuk peran ini')}
           />
         </div>
@@ -308,6 +407,7 @@ function TransactionsContent() {
             label={t('Unit terjual')}
             value={formatNumber(cur.units)}
             delta={growth(cur.units, prev.units)}
+            compareLabel={compareLabel}
           />
         </div>
         <div className="col-12 col-sm-6 col-xl-3">
@@ -413,6 +513,19 @@ function TransactionsContent() {
           <>
             <div className="d-flex flex-wrap gap-2 mb-3">
               <StatusBadge>{selectedOrder.status}</StatusBadge>
+              {selectedOrder.substatus && (
+                <span className="gh-badge gh-badge-neutral">
+                  {selectedOrder.substatus}
+                </span>
+              )}
+              {selectedOrder.cancelType && (
+                <span className="gh-badge gh-badge-neutral">
+                  {t('Tipe pembatalan/retur')}: {selectedOrder.cancelType}
+                </span>
+              )}
+              {/pre.?order/i.test(selectedOrder.orderType || '') && (
+                <span className="gh-badge gh-badge-neutral">{t('Pre-order')}</span>
+              )}
               {selectedOrder.courier && (
                 <span className="gh-badge gh-badge-neutral">{selectedOrder.courier}</span>
               )}
@@ -433,6 +546,24 @@ function TransactionsContent() {
                 </span>
               )}
             </div>
+            {(selectedOrder.cancelBy ||
+              selectedOrder.cancelReason ||
+              selectedOrder.cancelledAt) && (
+              <dl className="row g-2 mb-3 small">
+                <div className="col-sm-4">
+                  <dt className="fw-normal text-muted-gh">{t('Waktu pembatalan')}</dt>
+                  <dd className="mb-0">{formatCancelAt(selectedOrder.cancelledAt)}</dd>
+                </div>
+                <div className="col-sm-4">
+                  <dt className="fw-normal text-muted-gh">{t('Dibatalkan oleh')}</dt>
+                  <dd className="mb-0">{selectedOrder.cancelBy || '-'}</dd>
+                </div>
+                <div className="col-sm-4">
+                  <dt className="fw-normal text-muted-gh">{t('Alasan pembatalan')}</dt>
+                  <dd className="mb-0">{selectedOrder.cancelReason || '-'}</dd>
+                </div>
+              </dl>
+            )}
             <div
               className="table-responsive gh-scroll mb-3"
               tabIndex={0}
@@ -443,13 +574,21 @@ function TransactionsContent() {
                 <caption className="visually-hidden">{t('Barang dalam pesanan')}</caption>
                 <thead>
                   <tr>
-                    <th scope="col">{t('Produk')}</th>
-                    <th scope="col">{t('Ukuran')}</th>
+                    <th scope="col">
+                      {t('Produk')}
+                      <InfoTip text={getFeatureHelp(t('Produk'))} />
+                    </th>
+                    <th scope="col">
+                      {t('Ukuran')}
+                      <InfoTip text={getFeatureHelp(t('Ukuran'))} />
+                    </th>
                     <th scope="col" className="text-end">
                       Qty
+                      <InfoTip text={getFeatureHelp('Qty')} align="end" />
                     </th>
                     <th scope="col" className="text-end">
                       Revenue
+                      <InfoTip text={getFeatureHelp('Revenue')} align="end" />
                     </th>
                   </tr>
                 </thead>
