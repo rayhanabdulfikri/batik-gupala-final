@@ -25,7 +25,7 @@ const read = (re) =>
     ),
   );
 
-const orders = parseOrders(read(/semua_pesanan/i));
+const orders = parseOrders(read(/semua_?pesanan/i));
 const earnings = parseEarnings(read(/pendapatan/i));
 const unsettled = parseUnsettled(read(/status/i));
 

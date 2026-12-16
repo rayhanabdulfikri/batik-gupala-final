@@ -5,10 +5,17 @@ import useClickOutside from '../hooks/useClickOutside.js';
 
 /*
  * Multi Custom Filter: satu tombol filter berisi beberapa kriteria sekaligus.
- * fields: [{ key, label, type: 'select' | 'checkbox' | 'range', options, unit }]
+ * fields: [{ key, label, type: 'select' | 'checkbox' | 'range', options, unit, inputType }]
+ * inputType 'date' pada tipe range memakai dua input tanggal (nilai YYYY-MM-DD).
+ * Layar di bawah 768 px: panel tetap tepat di bawah tombol (ikut tergulir bersama kartu),
+ * lebarnya dibatasi lebar layar dan digeser ke kiri agar tidak terpotong.
  * value: objek nilai per key. select -> string, checkbox -> array, range -> { min, max }.
  * Filter diterapkan setelah menekan tombol Terapkan.
  */
+const MOBILE_BREAKPOINT = 768;
+const PANEL_MAX_WIDTH = 384;
+const PANEL_MARGIN = 8;
+
 const isActive = (field, fieldValue) => {
   if (field.type === 'checkbox') {
     return Array.isArray(fieldValue) && fieldValue.length > 0;
@@ -97,6 +104,9 @@ function CheckboxField({ field, value, onChange, t }) {
 function RangeField({ field, value, onChange, t }) {
   const minId = `mf-${field.key}-min`;
   const maxId = `mf-${field.key}-max`;
+  const isDate = field.inputType === 'date';
+  const minLabel = isDate ? t('Dari tanggal') : t('Minimum');
+  const maxLabel = isDate ? t('Sampai tanggal') : t('Maksimum');
   return (
     <fieldset className="gh-filter-group">
       <legend>
@@ -106,32 +116,35 @@ function RangeField({ field, value, onChange, t }) {
       <div className="row g-2">
         <div className="col-6">
           <label htmlFor={minId} className="visually-hidden">
-            {t('Minimum')}
+            {minLabel}
           </label>
           <input
             id={minId}
             name={minId}
-            type="number"
-            min="0"
-            inputMode="numeric"
+            type={isDate ? 'date' : 'number'}
+            min={isDate ? undefined : '0'}
+            max={isDate && value.max ? value.max : undefined}
+            inputMode={isDate ? undefined : 'numeric'}
             className="form-control gh-input"
-            placeholder={t('Minimum')}
+            placeholder={minLabel}
+            aria-label={minLabel}
             value={value.min}
             onChange={(event) => onChange({ ...value, min: event.target.value })}
           />
         </div>
         <div className="col-6">
           <label htmlFor={maxId} className="visually-hidden">
-            {t('Maksimum')}
+            {maxLabel}
           </label>
           <input
             id={maxId}
             name={maxId}
-            type="number"
-            min="0"
-            inputMode="numeric"
+            type={isDate ? 'date' : 'number'}
+            min={isDate ? value.min || undefined : '0'}
+            inputMode={isDate ? undefined : 'numeric'}
             className="form-control gh-input"
-            placeholder={t('Maksimum')}
+            placeholder={maxLabel}
+            aria-label={maxLabel}
             value={value.max}
             onChange={(event) => onChange({ ...value, max: event.target.value })}
           />
@@ -152,17 +165,30 @@ export default function MultiFilter({ fields, value, onApply }) {
   const [isOpen, setIsOpen] = useState(false);
   const [draft, setDraft] = useState(value);
   const [alignEnd, setAlignEnd] = useState(false);
+  const [mobileStyle, setMobileStyle] = useState(null);
   const containerRef = useRef(null);
   const panelRef = useRef(null);
   useClickOutside(containerRef, () => setIsOpen(false), isOpen);
 
   useLayoutEffect(() => {
     if (!isOpen || !containerRef.current || !panelRef.current) {
-      return;
+      return undefined;
     }
-    const triggerLeft = containerRef.current.getBoundingClientRect().left;
-    const panelWidth = panelRef.current.offsetWidth;
-    setAlignEnd(triggerLeft + panelWidth > window.innerWidth - 12);
+    const placePanel = () => {
+      const triggerLeft = containerRef.current.getBoundingClientRect().left;
+      if (window.innerWidth < MOBILE_BREAKPOINT) {
+        const width = Math.min(PANEL_MAX_WIDTH, window.innerWidth - PANEL_MARGIN * 2);
+        setAlignEnd(false);
+        setMobileStyle({ left: PANEL_MARGIN - triggerLeft, right: 'auto', width });
+        return;
+      }
+      setMobileStyle(null);
+      const panelWidth = panelRef.current.offsetWidth;
+      setAlignEnd(triggerLeft + panelWidth > window.innerWidth - 12);
+    };
+    placePanel();
+    window.addEventListener('resize', placePanel);
+    return () => window.removeEventListener('resize', placePanel);
   }, [isOpen]);
 
   const activeCount = countActiveFilters(fields, value);
@@ -201,6 +227,7 @@ export default function MultiFilter({ fields, value, onApply }) {
         <div
           ref={panelRef}
           className={`gh-filter-panel ${alignEnd ? 'is-end' : ''}`}
+          style={mobileStyle || undefined}
           role="dialog"
           aria-label={t('Filter lanjutan')}
         >
@@ -219,7 +246,11 @@ export default function MultiFilter({ fields, value, onApply }) {
             })}
           </div>
           <div className="gh-filter-panel-foot">
-            <button type="button" className="btn btn-outline-secondary" onClick={resetAll}>
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={resetAll}
+            >
               {t('Atur ulang')}
             </button>
             <button type="button" className="btn btn-gold" onClick={applyDraft}>

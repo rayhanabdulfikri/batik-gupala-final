@@ -31,10 +31,29 @@ export default function CreatorPerformanceTab({ productList, attribution }) {
     }));
 
   const creatorColumns = [
-    { key: 'handle', header: 'Creator Handle', render: (row) => <strong>{row.handle}</strong> },
-    { key: 'orders', header: 'Attributed Orders', align: 'end', render: (row) => formatNumber(row.orders) },
-    { key: 'skuOrders', header: 'SKU Orders', align: 'end', render: (row) => formatNumber(row.skuOrders) },
-    { key: 'units', header: 'Units Sold', align: 'end', render: (row) => formatNumber(row.units) },
+    {
+      key: 'handle',
+      header: 'Creator Handle',
+      render: (row) => <strong>{row.handle}</strong>,
+    },
+    {
+      key: 'orders',
+      header: 'Attributed Orders',
+      align: 'end',
+      render: (row) => formatNumber(row.orders),
+    },
+    {
+      key: 'skuOrders',
+      header: 'SKU Orders',
+      align: 'end',
+      render: (row) => formatNumber(row.skuOrders),
+    },
+    {
+      key: 'units',
+      header: 'Units Sold',
+      align: 'end',
+      render: (row) => formatNumber(row.units),
+    },
   ];
 
   return (
@@ -44,7 +63,9 @@ export default function CreatorPerformanceTab({ productList, attribution }) {
           id="pl-creator-empty"
           className="mb-4"
           title={t('Ringkasan Kreator / Afiliasi (Product List)')}
-          subtitle={t('Agregat Creator GMV, LIVE vs Video GMV, dan aktivitas konten kreator')}
+          subtitle={t(
+            'Agregat Creator GMV, LIVE vs Video GMV, dan aktivitas konten kreator',
+          )}
         >
           <EmptyState
             icon="users"
@@ -58,13 +79,22 @@ export default function CreatorPerformanceTab({ productList, attribution }) {
         <>
           <div className="row g-3 mb-4">
             <div className="col-12 col-sm-6 col-xl-3">
-              <StatCard label="GMV Kreator / Afiliasi" value={formatRupiah(creatorAgg.gmv || 0)} />
+              <StatCard
+                label="GMV Kreator / Afiliasi"
+                value={formatRupiah(creatorAgg.gmv || 0)}
+              />
             </div>
             <div className="col-12 col-sm-6 col-xl-3">
-              <StatCard label="LIVE GMV (Kreator)" value={formatRupiah(creatorAgg.liveGmv || 0)} />
+              <StatCard
+                label="LIVE GMV (Kreator)"
+                value={formatRupiah(creatorAgg.liveGmv || 0)}
+              />
             </div>
             <div className="col-12 col-sm-6 col-xl-3">
-              <StatCard label="Video GMV (Kreator)" value={formatRupiah(creatorAgg.videoGmv || 0)} />
+              <StatCard
+                label="Video GMV (Kreator)"
+                value={formatRupiah(creatorAgg.videoGmv || 0)}
+              />
             </div>
             <div className="col-12 col-sm-6 col-xl-3">
               <StatCard
@@ -77,11 +107,23 @@ export default function CreatorPerformanceTab({ productList, attribution }) {
 
           <div className="row g-3 mb-4">
             <div className="col-lg-6">
-              <SectionCard id="creator-live-video" className="h-100" title="LIVE vs Video GMV (Kreator)">
+              <SectionCard
+                id="creator-live-video"
+                className="h-100"
+                title="LIVE vs Video GMV (Kreator)"
+              >
                 <HBars
                   data={[
-                    { name: 'LIVE GMV', value: creatorAgg.liveGmv || 0, color: COLORS.gold },
-                    { name: 'Video GMV', value: creatorAgg.videoGmv || 0, color: COLORS.brown },
+                    {
+                      name: 'LIVE GMV',
+                      value: creatorAgg.liveGmv || 0,
+                      color: COLORS.gold,
+                    },
+                    {
+                      name: 'Video GMV',
+                      value: creatorAgg.videoGmv || 0,
+                      color: COLORS.brown,
+                    },
                   ]}
                   valueKey="value"
                   label="GMV"
@@ -90,11 +132,23 @@ export default function CreatorPerformanceTab({ productList, attribution }) {
               </SectionCard>
             </div>
             <div className="col-lg-6">
-              <SectionCard id="creator-activity" className="h-100" title="Aktivitas Konten Kreator">
+              <SectionCard
+                id="creator-activity"
+                className="h-100"
+                title="Aktivitas Konten Kreator"
+              >
                 <HBars
                   data={[
-                    { name: 'LIVE Baru', value: creatorAgg.newLive || 0, color: COLORS.gold },
-                    { name: 'Video Baru', value: creatorAgg.newVideo || 0, color: COLORS.brown },
+                    {
+                      name: 'LIVE Baru',
+                      value: creatorAgg.newLive || 0,
+                      color: COLORS.gold,
+                    },
+                    {
+                      name: 'Video Baru',
+                      value: creatorAgg.newVideo || 0,
+                      color: COLORS.brown,
+                    },
                   ]}
                   valueKey="value"
                   label={t('Jumlah konten')}

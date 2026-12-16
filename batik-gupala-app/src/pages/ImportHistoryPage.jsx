@@ -55,14 +55,41 @@ export default function ImportHistoryPage() {
   };
 
   const columns = [
-    { key: 'id', header: t('ID Batch'), render: (row) => <span className="gh-mono">{row.id}</span> },
+    {
+      key: 'id',
+      header: t('ID Batch'),
+      render: (row) => <span className="gh-mono">{row.id}</span>,
+    },
     { key: 'kind', header: t('Sumber data'), render: (row) => t(row.kind) },
     { key: 'fileName', header: t('Nama file') },
-    { key: 'time', header: t('Diunggah pada'), render: (row) => formatDateTime(row.time) },
-    { key: 'accepted', header: t('Baru'), align: 'end', render: (row) => formatNumber(row.accepted) },
-    { key: 'duplicates', header: t('Diperbarui'), align: 'end', render: (row) => formatNumber(row.duplicates) },
-    { key: 'rejected', header: t('Ditolak'), align: 'end', render: (row) => formatNumber(row.rejected) },
-    { key: 'status', header: t('Status'), render: (row) => <StatusBadge>{row.status}</StatusBadge> },
+    {
+      key: 'time',
+      header: t('Diunggah pada'),
+      render: (row) => formatDateTime(row.time),
+    },
+    {
+      key: 'accepted',
+      header: t('Baru'),
+      align: 'end',
+      render: (row) => formatNumber(row.accepted),
+    },
+    {
+      key: 'duplicates',
+      header: t('Diperbarui'),
+      align: 'end',
+      render: (row) => formatNumber(row.duplicates),
+    },
+    {
+      key: 'rejected',
+      header: t('Ditolak'),
+      align: 'end',
+      render: (row) => formatNumber(row.rejected),
+    },
+    {
+      key: 'status',
+      header: t('Status'),
+      render: (row) => <StatusBadge>{row.status}</StatusBadge>,
+    },
     {
       key: 'actions',
       header: <span className="visually-hidden">{t('Aksi')}</span>,
@@ -97,7 +124,9 @@ export default function ImportHistoryPage() {
       <DataManagementHeading
         current="/data/history"
         title={t('Riwayat Impor')}
-        description={t('Telusuri file, hasil validasi, dan setiap batch yang pernah diimpor.')}
+        description={t(
+          'Telusuri file, hasil validasi, dan setiap batch yang pernah diimpor.',
+        )}
         actions={
           <Link to="/data/import" className="btn btn-gold">
             {t('Impor data baru')}
@@ -128,7 +157,11 @@ export default function ImportHistoryPage() {
             options={statusOptions}
             onChange={setStatus}
           />
-          <button type="button" className="btn btn-outline-secondary" onClick={resetFilters}>
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={resetFilters}
+          >
             {t('Atur ulang')}
           </button>
         </TableToolbar>
@@ -159,7 +192,11 @@ export default function ImportHistoryPage() {
             >
               {t('Hapus riwayat')}
             </button>
-            <button type="button" className="btn btn-gold" onClick={() => setSelected(null)}>
+            <button
+              type="button"
+              className="btn btn-gold"
+              onClick={() => setSelected(null)}
+            >
               {t('Tutup')}
             </button>
           </>

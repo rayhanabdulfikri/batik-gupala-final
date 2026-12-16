@@ -15,14 +15,20 @@ const MOTIFS = [
   ['ANGGREK', 'Anggrek Baby Blue'],
 ];
 
+export const normalizeSellerSku = (value) =>
+  String(value ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
 export function parseSellerSku(sellerSku = '') {
   const clean = String(sellerSku).toUpperCase().replace(/\s+/g, ' ').trim();
   const parts = clean.split('-').map((s) => s.trim());
-  const typeCode = ['KMJ', 'HEM', 'KAIN'].includes(parts[0]) ? parts[0] : 'KMJ';
+  // Kode kategori dapat ditambah penjual, jadi kode apa pun yang valid diterima.
+  const typeCode = /^[A-Z0-9]{2,8}$/.test(parts[0] || '') ? parts[0] : 'KMJ';
   const rest = parts.slice(1).join('-');
   const found = MOTIFS.find(([key]) => rest.includes(key));
   const motif = found ? found[1] : 'Motif Lainnya';
-  return { typeCode, type: PRODUCT_TYPES[typeCode], motif };
+  return { typeCode, type: PRODUCT_TYPES[typeCode] || typeCode, motif };
 }
 
 export const productKey = (typeCode, motif) => `${typeCode}|${motif}`;

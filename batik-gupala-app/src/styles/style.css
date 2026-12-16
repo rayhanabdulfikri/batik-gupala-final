@@ -35,7 +35,8 @@
   --fs-section: clamp(1rem, 0.97rem + 0.1vw, 1.125rem);
   --fs-page-title: clamp(1.5rem, 1.35rem + 0.4vw, 1.75rem);
   --fs-stat: clamp(1.25rem, 1.15rem + 0.3vw, 1.5rem);
-  --bs-body-font-family: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bs-body-font-family:
+    'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --bs-body-font-size: var(--fs-secondary);
   --bs-body-color: var(--gh-ink);
   --bs-body-bg: var(--gh-bg);
@@ -51,6 +52,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Laptop kecil dan menengah (sekitar 13 inci) */
 @media (min-width: 768px) and (max-width: 1599.98px) {
   html {
     font-size: 93.75%;
@@ -319,7 +321,10 @@ h3 {
   font-weight: 500;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .gh-tab-link:hover {
@@ -375,7 +380,9 @@ h3 {
   background: var(--gh-surface);
   border: 1px solid var(--gh-border);
   border-radius: var(--gh-radius);
-  box-shadow: 0 1px 2px rgba(40, 40, 40, 0.04), 0 4px 16px rgba(40, 40, 40, 0.04);
+  box-shadow:
+    0 1px 2px rgba(40, 40, 40, 0.04),
+    0 4px 16px rgba(40, 40, 40, 0.04);
 }
 
 /* ---------- Sidebar putih ---------- */
@@ -391,7 +398,9 @@ h3 {
   overflow-y: auto;
   background: #ffffff;
   border-right: 1px solid var(--gh-border);
-  transition: width 0.2s ease, transform 0.25s ease;
+  transition:
+    width 0.2s ease,
+    transform 0.25s ease;
 }
 
 .gh-shell.is-rail .gh-sidebar {
@@ -890,6 +899,14 @@ h3 {
   left: auto;
 }
 
+@media (max-width: 767.98px) {
+  .gh-filter-panel,
+  .gh-filter-panel.is-end {
+    max-width: calc(100vw - 1rem);
+    max-height: min(32rem, calc(100dvh - var(--gh-topbar-height) - 2rem));
+  }
+}
+
 .gh-filter-group {
   min-width: 0;
   margin: 0 0 0.85rem;
@@ -955,6 +972,85 @@ h3 {
   color: var(--gh-muted);
   font-size: var(--fs-micro);
   font-weight: 600;
+}
+
+.gh-cal-modes {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.gh-cal-modes .btn {
+  flex: 1 1 0;
+}
+
+.gh-cal-modes .btn.is-active {
+  border-color: var(--gh-gold);
+  background: var(--gh-gold-soft);
+  color: var(--gh-gold-text);
+  font-weight: 600;
+}
+
+.gh-cal-grid.is-range {
+  touch-action: none;
+  user-select: none;
+}
+
+.gh-cal-grid.is-month-0 {
+  animation: gh-cal-fade-a 0.22s ease-out;
+}
+
+.gh-cal-grid.is-month-1 {
+  animation: gh-cal-fade-b 0.22s ease-out;
+}
+
+@keyframes gh-cal-fade-a {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px);
+  }
+}
+
+@keyframes gh-cal-fade-b {
+  from {
+    opacity: 0.4;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gh-cal-grid.is-month-0,
+  .gh-cal-grid.is-month-1 {
+    animation: none;
+  }
+}
+
+.gh-cal-grid.is-range {
+  column-gap: 0;
+}
+
+.gh-cal-grid.is-range .gh-cal-day.is-selected,
+.gh-cal-grid.is-range .gh-cal-day.is-preview {
+  border-radius: 0;
+}
+
+.gh-cal-grid.is-range .gh-cal-day.is-start:not(.is-end) {
+  border-radius: 0.5rem 0 0 0.5rem;
+}
+
+.gh-cal-grid.is-range .gh-cal-day.is-end:not(.is-start) {
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+
+.gh-cal-day.is-preview,
+.gh-cal-day.is-preview-edge {
+  background: var(--gh-gold-soft);
+  color: var(--gh-gold-text);
+}
+
+.gh-cal-day.is-preview-edge {
+  box-shadow: inset 0 0 0 2px var(--gh-ink);
+  font-weight: 700;
 }
 
 .gh-cal-day {
@@ -1589,7 +1685,9 @@ h3 {
     transform: translateX(-100%);
     box-shadow: 0 0 2.5rem rgba(0, 0, 0, 0.2);
     visibility: hidden;
-    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+    transition:
+      transform 0.25s ease,
+      visibility 0s linear 0.25s;
   }
 
   .gh-sidebar.is-open,
@@ -1678,11 +1776,6 @@ h3 {
     width: auto;
     max-height: calc(100dvh - 4.5rem);
     overflow-y: auto;
-  }
-
-  .gh-filter-panel {
-    width: min(24rem, calc(100vw - 1.5rem));
-    max-width: calc(100vw - 1.5rem);
   }
 
   .gh-filter-select,
@@ -1779,12 +1872,458 @@ h3 {
   }
 }
 
+/* Laporan keuangan cetak (A4, monokrom, ringkas satu lembar) */
+.gh-report {
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: 24px 28px 20px;
+  background: #fff;
+  color: #111;
+  border: 1px solid var(--gh-border);
+  border-radius: var(--gh-radius-lg);
+  box-shadow: var(--gh-shadow-sm);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.gh-report-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  border-bottom: 2px solid #111;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+}
+
+.gh-report-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.gh-report-logo {
+  width: 52px;
+  height: 52px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.gh-report-brand-text {
+  min-width: 0;
+}
+
+.gh-report-eyebrow {
+  margin: 0 0 2px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #555;
+}
+
+.gh-report-header h1 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: 0.04em;
+  color: #111;
+  line-height: 1.15;
+}
+
+.gh-report-subtitle {
+  margin: 3px 0 0;
+  font-size: 10px;
+  color: #555;
+}
+
+.gh-report-meta {
+  border-collapse: collapse;
+  font-size: 10px;
+  flex-shrink: 0;
+}
+
+.gh-report-meta th {
+  padding: 1px 8px 1px 0;
+  text-align: left;
+  font-weight: 600;
+  color: #555;
+  white-space: nowrap;
+}
+
+.gh-report-meta td {
+  padding: 1px 0 1px 4px;
+  color: #111;
+  white-space: nowrap;
+}
+
+.gh-report-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 22px;
+}
+
+.gh-report-section {
+  margin-bottom: 11px;
+  break-inside: avoid;
+}
+
+.gh-report-section h2 {
+  margin: 0 0 4px;
+  padding-bottom: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-bottom: 1px solid #111;
+}
+
+.gh-report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.gh-report-table th,
+.gh-report-table td {
+  padding: 2px 5px;
+  vertical-align: top;
+}
+
+.gh-report-table th[scope='row'] {
+  text-align: left;
+  font-weight: 500;
+}
+
+.gh-report-table-numeric td {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gh-report-table-numeric tbody td:nth-child(2) {
+  width: 34%;
+}
+
+.gh-report-pct {
+  width: 16%;
+  text-align: right !important;
+  white-space: nowrap;
+  color: #444;
+}
+
+.gh-report-table thead th {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: left;
+  border-bottom: 1px solid #111;
+}
+
+.gh-report-table thead th:nth-child(2),
+.gh-report-table thead th:nth-child(3) {
+  text-align: right;
+}
+
+.gh-report-table tbody tr + tr th,
+.gh-report-table tbody tr + tr td {
+  border-top: 1px dotted #dcdcdc;
+}
+
+.gh-report-table .is-heading th {
+  padding-top: 8px;
+  padding-bottom: 2px;
+  font-weight: 700;
+  border-top: none;
+  border-bottom: 1px solid #111;
+}
+
+.gh-report-table .is-total th,
+.gh-report-table .is-total td {
+  font-weight: 700;
+  border-top: 1px solid #111;
+}
+
+.gh-report-table tfoot th,
+.gh-report-table tfoot td {
+  font-weight: 700;
+  border-top: 1.5px solid #111;
+  border-bottom: 1.5px solid #111;
+}
+
+.gh-report-table .is-negative {
+  color: #111;
+}
+
+.gh-report-indent {
+  display: inline-block;
+  padding-left: 16px;
+}
+
+.gh-report-note {
+  margin: 4px 0 0;
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: #555;
+}
+
+.gh-report-fees-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 16px;
+  align-items: start;
+}
+
+.gh-report-fee-item {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 1.5px 0;
+  border-bottom: 1px dotted #dcdcdc;
+  font-size: 9.5px;
+  line-height: 1.3;
+}
+
+.gh-report-fee-no {
+  flex: 0 0 16px;
+  color: #777;
+  font-variant-numeric: tabular-nums;
+}
+
+.gh-report-fee-label {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gh-report-fee-value {
+  flex: 0 0 auto;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gh-report-fee-total {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1.5px solid #111;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.gh-report-fee-total > span:first-child {
+  flex: 1 1 auto;
+}
+
+.gh-report-fee-total > span:nth-child(2) {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gh-report-revenue {
+  display: grid;
+  gap: 3px;
+}
+
+.gh-report-highlight {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 4px 10px;
+  border: 1px solid #cfcfcf;
+  border-radius: 4px;
+  background: #fafafa;
+  font-size: 11px;
+}
+
+.gh-report-highlight-label small {
+  margin-left: 4px;
+  font-size: 8.5px;
+  color: #666;
+}
+
+.gh-report-highlight-value {
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gh-report-highlight.is-strong {
+  border: 2px solid #111;
+  background: #f0ede4;
+  font-size: 12px;
+  padding: 6px 10px;
+}
+
+.gh-report-highlight.is-strong .gh-report-highlight-value {
+  font-size: 15px;
+}
+
+.gh-report-empty {
+  margin: 0;
+  font-size: 12px;
+  color: #555;
+}
+
+.gh-report-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 24px;
+  padding-top: 8px;
+  border-top: 1px solid #111;
+  font-size: 10.5px;
+  color: #555;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 8mm;
+  }
+
+  .gh-print-hide {
+    display: none !important;
+  }
+
+  .gh-report {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 8px;
+    line-height: 1.25;
+  }
+
+  .gh-report-header {
+    break-after: avoid;
+    padding-bottom: 5px;
+    margin-bottom: 7px;
+    gap: 12px;
+  }
+
+  .gh-report-logo {
+    width: 34px;
+    height: 34px;
+  }
+
+  .gh-report-header h1 {
+    font-size: 13px;
+  }
+
+  .gh-report-eyebrow {
+    font-size: 7px;
+  }
+
+  .gh-report-subtitle {
+    font-size: 7.2px;
+  }
+
+  .gh-report-meta {
+    font-size: 7px;
+  }
+
+  .gh-report-section {
+    margin-bottom: 5px;
+    break-inside: avoid;
+  }
+
+  .gh-report-section h2 {
+    break-after: avoid;
+    font-size: 7.8px;
+    margin-bottom: 2px;
+    padding-bottom: 1px;
+  }
+
+  .gh-report-table {
+    font-size: 7.4px;
+  }
+
+  .gh-report-table th,
+  .gh-report-table td {
+    padding: 0.5px 3px;
+  }
+
+  .gh-report-table .is-heading th {
+    padding-top: 3px;
+    padding-bottom: 0;
+  }
+
+  .gh-report-table thead {
+    display: table-header-group;
+  }
+
+  .gh-report-table tr {
+    break-inside: avoid;
+  }
+
+  .gh-report-note {
+    font-size: 6.7px;
+    line-height: 1.3;
+    margin-top: 2px;
+  }
+
+  .gh-report-footer {
+    margin-top: 6px;
+    padding-top: 3px;
+    font-size: 6.8px;
+  }
+
+  .gh-report-fee-item {
+    font-size: 6.9px;
+    padding: 0.4px 0;
+    line-height: 1.25;
+  }
+
+  .gh-report-fee-no {
+    flex-basis: 11px;
+  }
+
+  .gh-report-fee-total {
+    font-size: 8px;
+    margin-top: 2px;
+    padding-top: 2px;
+  }
+
+  .gh-report-highlight {
+    padding: 2px 7px;
+    font-size: 8px;
+  }
+
+  .gh-report-highlight.is-strong {
+    padding: 3px 7px;
+    font-size: 8.6px;
+  }
+
+  .gh-report-highlight.is-strong .gh-report-highlight-value {
+    font-size: 11px;
+  }
+
+  .gh-report-highlight-label small {
+    font-size: 6.4px;
+  }
+
+  .gh-report-note,
+  .gh-report-footer,
+  .gh-report-pct {
+    color: #333;
+  }
+}
+
 @media print {
   .gh-sidebar,
   .gh-topbar,
   .gh-footer,
   .gh-toasts,
   .gh-download-row,
+  .gh-tab-nav,
   .gh-skip-link,
   .gh-backdrop {
     display: none !important;

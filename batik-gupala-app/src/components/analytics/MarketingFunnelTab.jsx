@@ -37,7 +37,11 @@ export default function MarketingFunnelTab({ productList }) {
   ];
 
   const uniqueStages = [
-    { name: 'Impresi produk unik', value: funnel.uniqueImpressions || 0, color: COLORS.gold },
+    {
+      name: 'Impresi produk unik',
+      value: funnel.uniqueImpressions || 0,
+      color: COLORS.gold,
+    },
     { name: 'Klik unik', value: funnel.uniqueClicks || 0, color: COLORS.goldDark },
     { name: 'Pembeli ATC unik', value: funnel.uniqueAtcBuyers || 0, color: COLORS.brown },
   ];
@@ -48,7 +52,10 @@ export default function MarketingFunnelTab({ productList }) {
     <>
       <div className="row g-3 mb-4">
         <div className="col-12 col-sm-6 col-xl-3">
-          <StatCard label="Impresi Produk" value={formatNumber(funnel.impressions || 0)} />
+          <StatCard
+            label="Impresi Produk"
+            value={formatNumber(funnel.impressions || 0)}
+          />
         </div>
         <div className="col-12 col-sm-6 col-xl-3">
           <StatCard
@@ -127,15 +134,21 @@ export default function MarketingFunnelTab({ productList }) {
             <thead>
               <tr>
                 <th scope="col">{t('Tahap Funnel')}</th>
-                <th scope="col" className="text-end">{t('Metrik Non-Unik')}</th>
-                <th scope="col" className="text-end">{t('Metrik Unik')}</th>
+                <th scope="col" className="text-end">
+                  {t('Metrik Non-Unik')}
+                </th>
+                <th scope="col" className="text-end">
+                  {t('Metrik Unik')}
+                </th>
               </tr>
             </thead>
             <tbody>
               <tr>
                 <th scope="row">Impresi</th>
                 <td className="text-end">{formatNumber(funnel.impressions || 0)}</td>
-                <td className="text-end">{formatNumber(funnel.uniqueImpressions || 0)}</td>
+                <td className="text-end">
+                  {formatNumber(funnel.uniqueImpressions || 0)}
+                </td>
               </tr>
               <tr>
                 <th scope="row">Klik (CTR tertimbang)</th>
@@ -143,7 +156,8 @@ export default function MarketingFunnelTab({ productList }) {
                   {formatNumber(funnel.clicks || 0)} ({formatRate(funnel.ctr)})
                 </td>
                 <td className="text-end">
-                  {formatNumber(funnel.uniqueClicks || 0)} ({formatRate(funnel.uniqueCtr)})
+                  {formatNumber(funnel.uniqueClicks || 0)} ({formatRate(funnel.uniqueCtr)}
+                  )
                 </td>
               </tr>
               <tr>
@@ -152,17 +166,17 @@ export default function MarketingFunnelTab({ productList }) {
                   {formatNumber(funnel.atc || 0)} ({formatRate(funnel.atcRate)})
                 </td>
                 <td className="text-end">
-                  {formatNumber(funnel.uniqueAtcBuyers || 0)} ({formatRate(funnel.uniqueAtcRate)})
+                  {formatNumber(funnel.uniqueAtcBuyers || 0)} (
+                  {formatRate(funnel.uniqueAtcRate)})
                 </td>
               </tr>
               <tr>
                 <th scope="row">Pesanan (CTOR tertimbang)</th>
                 <td className="text-end">
-                  {formatNumber(funnel.skuOrders || 0)} Pesanan SKU ({formatRate(funnel.ctor)})
+                  {formatNumber(funnel.skuOrders || 0)} Pesanan SKU (
+                  {formatRate(funnel.ctor)})
                 </td>
-                <td className="text-end text-muted-gh">
-                  Tidak tersedia di Product List
-                </td>
+                <td className="text-end text-muted-gh">Tidak tersedia di Product List</td>
               </tr>
             </tbody>
           </table>

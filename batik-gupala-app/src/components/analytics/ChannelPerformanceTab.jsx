@@ -63,7 +63,9 @@ export default function ChannelPerformanceTab({ productList, attribution }) {
           id="pl-channels-empty"
           className="mb-4"
           title={t('Performa Kanal Pemasaran (Product List)')}
-          subtitle={t('LIVE Penjual · Video Penjual · Kreator / Afiliasi · Kartu Produk · Store Tab')}
+          subtitle={t(
+            'LIVE Penjual · Video Penjual · Kreator / Afiliasi · Kartu Produk · Store Tab',
+          )}
         >
           <EmptyState
             icon="analytics"
@@ -81,16 +83,43 @@ export default function ChannelPerformanceTab({ productList, attribution }) {
                 id="ch-seller-live"
                 title="LIVE Penjual"
                 metrics={[
-                  { label: 'GMV (Kolom E)', value: formatRupiah(channels.sellerLive.gmv || 0) },
-                  { label: 'Perolehan GMV (AY)', value: formatRupiah(channels.sellerLive.reportedGmv || 0) },
-                  { label: 'Attributed Orders', value: formatNumber(channels.sellerLive.attributedOrders || 0) },
-                  { label: 'SKU Orders', value: formatNumber(channels.sellerLive.skuOrders || 0) },
-                  { label: 'Units Sold', value: formatNumber(channels.sellerLive.unitsSold || 0) },
-                  { label: 'Impressions', value: formatNumber(channels.sellerLive.impressions || 0) },
-                  { label: 'Clicks', value: formatNumber(channels.sellerLive.clicks || 0) },
+                  {
+                    label: 'GMV (Kolom E)',
+                    value: formatRupiah(channels.sellerLive.gmv || 0),
+                  },
+                  {
+                    label: 'Perolehan GMV (AY)',
+                    value: formatRupiah(channels.sellerLive.reportedGmv || 0),
+                  },
+                  {
+                    label: 'Attributed Orders',
+                    value: formatNumber(channels.sellerLive.attributedOrders || 0),
+                  },
+                  {
+                    label: 'SKU Orders',
+                    value: formatNumber(channels.sellerLive.skuOrders || 0),
+                  },
+                  {
+                    label: 'Units Sold',
+                    value: formatNumber(channels.sellerLive.unitsSold || 0),
+                  },
+                  {
+                    label: 'Impressions',
+                    value: formatNumber(channels.sellerLive.impressions || 0),
+                  },
+                  {
+                    label: 'Clicks',
+                    value: formatNumber(channels.sellerLive.clicks || 0),
+                  },
                   { label: 'CTR Tertimbang', value: formatRate(channels.sellerLive.ctr) },
-                  { label: 'ATC Rate Tertimbang', value: formatRate(channels.sellerLive.atcRate) },
-                  { label: 'CTOR Tertimbang', value: formatRate(channels.sellerLive.ctor) },
+                  {
+                    label: 'ATC Rate Tertimbang',
+                    value: formatRate(channels.sellerLive.atcRate),
+                  },
+                  {
+                    label: 'CTOR Tertimbang',
+                    value: formatRate(channels.sellerLive.ctor),
+                  },
                 ]}
               />
             </div>
@@ -99,16 +128,46 @@ export default function ChannelPerformanceTab({ productList, attribution }) {
                 id="ch-seller-video"
                 title="Video Penjual"
                 metrics={[
-                  { label: 'GMV (Kolom H)', value: formatRupiah(channels.sellerVideo.gmv || 0) },
-                  { label: 'Perolehan GMV (BX)', value: formatRupiah(channels.sellerVideo.reportedGmv || 0) },
-                  { label: 'Attributed Orders', value: formatNumber(channels.sellerVideo.attributedOrders || 0) },
-                  { label: 'SKU Orders', value: formatNumber(channels.sellerVideo.skuOrders || 0) },
-                  { label: 'Units Sold', value: formatNumber(channels.sellerVideo.unitsSold || 0) },
-                  { label: 'Impressions', value: formatNumber(channels.sellerVideo.impressions || 0) },
-                  { label: 'Clicks', value: formatNumber(channels.sellerVideo.clicks || 0) },
-                  { label: 'CTR Tertimbang', value: formatRate(channels.sellerVideo.ctr) },
-                  { label: 'ATC Rate Tertimbang', value: formatRate(channels.sellerVideo.atcRate) },
-                  { label: 'CTOR Tertimbang', value: formatRate(channels.sellerVideo.ctor) },
+                  {
+                    label: 'GMV (Kolom H)',
+                    value: formatRupiah(channels.sellerVideo.gmv || 0),
+                  },
+                  {
+                    label: 'Perolehan GMV (BX)',
+                    value: formatRupiah(channels.sellerVideo.reportedGmv || 0),
+                  },
+                  {
+                    label: 'Attributed Orders',
+                    value: formatNumber(channels.sellerVideo.attributedOrders || 0),
+                  },
+                  {
+                    label: 'SKU Orders',
+                    value: formatNumber(channels.sellerVideo.skuOrders || 0),
+                  },
+                  {
+                    label: 'Units Sold',
+                    value: formatNumber(channels.sellerVideo.unitsSold || 0),
+                  },
+                  {
+                    label: 'Impressions',
+                    value: formatNumber(channels.sellerVideo.impressions || 0),
+                  },
+                  {
+                    label: 'Clicks',
+                    value: formatNumber(channels.sellerVideo.clicks || 0),
+                  },
+                  {
+                    label: 'CTR Tertimbang',
+                    value: formatRate(channels.sellerVideo.ctr),
+                  },
+                  {
+                    label: 'ATC Rate Tertimbang',
+                    value: formatRate(channels.sellerVideo.atcRate),
+                  },
+                  {
+                    label: 'CTOR Tertimbang',
+                    value: formatRate(channels.sellerVideo.ctor),
+                  },
                 ]}
               />
             </div>
@@ -117,16 +176,46 @@ export default function ChannelPerformanceTab({ productList, attribution }) {
                 id="ch-creators"
                 title="Kreator / Afiliasi"
                 metrics={[
-                  { label: 'GMV (Kolom K)', value: formatRupiah(channels.creatorAffiliate.gmv || 0) },
-                  { label: 'LIVE GMV (CX)', value: formatRupiah(channels.creatorAffiliate.liveGmv || 0) },
-                  { label: 'Video GMV (DA)', value: formatRupiah(channels.creatorAffiliate.videoGmv || 0) },
-                  { label: 'Attributed Orders', value: formatNumber(channels.creatorAffiliate.attributedOrders || 0) },
-                  { label: 'SKU Orders', value: formatNumber(channels.creatorAffiliate.skuOrders || 0) },
-                  { label: 'Units Sold', value: formatNumber(channels.creatorAffiliate.unitsSold || 0) },
-                  { label: 'Impressions', value: formatNumber(channels.creatorAffiliate.impressions || 0) },
-                  { label: 'Clicks', value: formatNumber(channels.creatorAffiliate.clicks || 0) },
-                  { label: 'CTR Tertimbang', value: formatRate(channels.creatorAffiliate.ctr) },
-                  { label: 'CTOR Tertimbang', value: formatRate(channels.creatorAffiliate.ctor) },
+                  {
+                    label: 'GMV (Kolom K)',
+                    value: formatRupiah(channels.creatorAffiliate.gmv || 0),
+                  },
+                  {
+                    label: 'LIVE GMV (CX)',
+                    value: formatRupiah(channels.creatorAffiliate.liveGmv || 0),
+                  },
+                  {
+                    label: 'Video GMV (DA)',
+                    value: formatRupiah(channels.creatorAffiliate.videoGmv || 0),
+                  },
+                  {
+                    label: 'Attributed Orders',
+                    value: formatNumber(channels.creatorAffiliate.attributedOrders || 0),
+                  },
+                  {
+                    label: 'SKU Orders',
+                    value: formatNumber(channels.creatorAffiliate.skuOrders || 0),
+                  },
+                  {
+                    label: 'Units Sold',
+                    value: formatNumber(channels.creatorAffiliate.unitsSold || 0),
+                  },
+                  {
+                    label: 'Impressions',
+                    value: formatNumber(channels.creatorAffiliate.impressions || 0),
+                  },
+                  {
+                    label: 'Clicks',
+                    value: formatNumber(channels.creatorAffiliate.clicks || 0),
+                  },
+                  {
+                    label: 'CTR Tertimbang',
+                    value: formatRate(channels.creatorAffiliate.ctr),
+                  },
+                  {
+                    label: 'CTOR Tertimbang',
+                    value: formatRate(channels.creatorAffiliate.ctor),
+                  },
                 ]}
               />
             </div>
@@ -135,16 +224,46 @@ export default function ChannelPerformanceTab({ productList, attribution }) {
                 id="ch-product-cards"
                 title="Kartu Produk"
                 metrics={[
-                  { label: 'GMV (Kolom R)', value: formatRupiah(channels.productCards.gmv || 0) },
-                  { label: 'Perolehan GMV (EV)', value: formatRupiah(channels.productCards.reportedGmv || 0) },
-                  { label: 'Attributed Orders', value: formatNumber(channels.productCards.attributedOrders || 0) },
-                  { label: 'SKU Orders', value: formatNumber(channels.productCards.skuOrders || 0) },
-                  { label: 'Units Sold', value: formatNumber(channels.productCards.unitsSold || 0) },
-                  { label: 'Impressions', value: formatNumber(channels.productCards.impressions || 0) },
-                  { label: 'Clicks', value: formatNumber(channels.productCards.clicks || 0) },
-                  { label: 'CTR Tertimbang', value: formatRate(channels.productCards.ctr) },
-                  { label: 'ATC Rate Tertimbang', value: formatRate(channels.productCards.atcRate) },
-                  { label: 'CTOR Tertimbang', value: formatRate(channels.productCards.ctor) },
+                  {
+                    label: 'GMV (Kolom R)',
+                    value: formatRupiah(channels.productCards.gmv || 0),
+                  },
+                  {
+                    label: 'Perolehan GMV (EV)',
+                    value: formatRupiah(channels.productCards.reportedGmv || 0),
+                  },
+                  {
+                    label: 'Attributed Orders',
+                    value: formatNumber(channels.productCards.attributedOrders || 0),
+                  },
+                  {
+                    label: 'SKU Orders',
+                    value: formatNumber(channels.productCards.skuOrders || 0),
+                  },
+                  {
+                    label: 'Units Sold',
+                    value: formatNumber(channels.productCards.unitsSold || 0),
+                  },
+                  {
+                    label: 'Impressions',
+                    value: formatNumber(channels.productCards.impressions || 0),
+                  },
+                  {
+                    label: 'Clicks',
+                    value: formatNumber(channels.productCards.clicks || 0),
+                  },
+                  {
+                    label: 'CTR Tertimbang',
+                    value: formatRate(channels.productCards.ctr),
+                  },
+                  {
+                    label: 'ATC Rate Tertimbang',
+                    value: formatRate(channels.productCards.atcRate),
+                  },
+                  {
+                    label: 'CTOR Tertimbang',
+                    value: formatRate(channels.productCards.ctor),
+                  },
                 ]}
               />
             </div>
@@ -230,15 +349,23 @@ export default function ChannelPerformanceTab({ productList, attribution }) {
               id="store-tab-separate"
               className="mb-4"
               title="Store Tab (AQ:AX) — Sumber Terpisah"
-              subtitle={t('Tidak dijumlahkan ke empat grup GMV utama (D = E + H + K + R).')}
+              subtitle={t(
+                'Tidak dijumlahkan ke empat grup GMV utama (D = E + H + K + R).',
+              )}
               titleBadge={<span className="gh-badge gh-badge-neutral">AQ:AX</span>}
             >
               <div className="row g-3">
                 <div className="col-6 col-md-3">
-                  <StatCard label="Store Tab GMV" value={formatRupiah(storeTab.gmv || 0)} />
+                  <StatCard
+                    label="Store Tab GMV"
+                    value={formatRupiah(storeTab.gmv || 0)}
+                  />
                 </div>
                 <div className="col-6 col-md-3">
-                  <StatCard label="Units Sold" value={formatNumber(storeTab.unitsSold || 0)} />
+                  <StatCard
+                    label="Units Sold"
+                    value={formatNumber(storeTab.unitsSold || 0)}
+                  />
                 </div>
                 <div className="col-6 col-md-3">
                   <StatCard
@@ -314,7 +441,9 @@ export default function ChannelPerformanceTab({ productList, attribution }) {
 
         {attribution.overlaps.length > 0 && (
           <div className="mt-3 pt-3 border-top">
-            <h3 className="gh-label mb-2">{t('Kombinasi Overlap Kanal pada Order ID')}</h3>
+            <h3 className="gh-label mb-2">
+              {t('Kombinasi Overlap Kanal pada Order ID')}
+            </h3>
             <div className="d-flex flex-wrap gap-2">
               {attribution.overlaps.map((item) => (
                 <span key={item.pair} className="gh-badge gh-badge-gold">

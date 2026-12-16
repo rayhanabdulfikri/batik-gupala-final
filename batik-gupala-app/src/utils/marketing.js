@@ -1,8 +1,13 @@
-import { isValid, lineRevenue, lineUnits } from './metrics.js';
+import { diffDays } from './format.js';
 import {
-  parseIndonesianNumber,
-  PRODUCT_LIST_CHANNEL_COLS,
-} from './productListParser.js';
+  filterByRange,
+  hppTotals,
+  isValid,
+  lineRevenue,
+  lineUnits,
+  summarize,
+} from './metrics.js';
+import { parseIndonesianNumber, PRODUCT_LIST_CHANNEL_COLS } from './productListParser.js';
 
 /**
  * Pure frontend view-model selectors for Marketing Analytics.
@@ -35,7 +40,8 @@ function normalizeProductRow(p) {
 
   return {
     ...p,
-    productId: p.productId !== null && p.productId !== undefined ? String(p.productId) : '',
+    productId:
+      p.productId !== null && p.productId !== undefined ? String(p.productId) : '',
     gmv,
     liveGmv,
     videoGmv,
@@ -73,10 +79,7 @@ function buildChannelsSummary(products) {
   for (const chDef of PRODUCT_LIST_CHANNEL_COLS) {
     const key = chDef.key;
     const sumField = (field) =>
-      products.reduce(
-        (sum, p) => sum + toNumOrZero(p.channelMetrics?.[key]?.[field]),
-        0,
-      );
+      products.reduce((sum, p) => sum + toNumOrZero(p.channelMetrics?.[key]?.[field]), 0);
 
     const gmvFallbackField =
       key === 'sellerLive'
@@ -88,10 +91,7 @@ function buildChannelsSummary(products) {
             : 'productCardGmv';
 
     const gmvFromChannel = sumField('gmv');
-    const gmvFromMain = products.reduce(
-      (sum, p) => sum + (p[gmvFallbackField] ?? 0),
-      0,
-    );
+    const gmvFromMain = products.reduce((sum, p) => sum + (p[gmvFallbackField] ?? 0), 0);
     const impressions = sumField('impressions');
     const clicks = sumField('clicks');
     const atc = sumField('atc');
@@ -159,8 +159,7 @@ function buildStoreTabSummary(products) {
 }
 
 function buildFunnelSummary(products) {
-  const sumMain = (field) =>
-    products.reduce((sum, p) => sum + (p[field] ?? 0), 0);
+  const sumMain = (field) => products.reduce((sum, p) => sum + (p[field] ?? 0), 0);
 
   const impressions = sumMain('impressions');
   const clicks = sumMain('clicks');
@@ -194,7 +193,14 @@ function buildQualityChecks(products, pctOver100FromImport = 0) {
   let gmvPositiveZeroLabel = 0;
   let pctOver100 = pctOver100FromImport;
 
-  const pctFields = ['ctr', 'atcRate', 'ctor', 'uniqueCtr', 'uniqueAtcRate', 'uniqueCtor'];
+  const pctFields = [
+    'ctr',
+    'atcRate',
+    'ctor',
+    'uniqueCtr',
+    'uniqueAtcRate',
+    'uniqueCtor',
+  ];
 
   for (const p of products) {
     if (!p.productId) {
@@ -215,7 +221,10 @@ function buildQualityChecks(products, pctOver100FromImport = 0) {
       gmvReconciliationErrors += 1;
     }
     const label = String(p.classification || '').toLowerCase();
-    if (total > 0 && (label.includes('= 0') || label.includes('=0') || label.includes('0 produk'))) {
+    if (
+      total > 0 &&
+      (label.includes('= 0') || label.includes('=0') || label.includes('0 produk'))
+    ) {
       gmvPositiveZeroLabel += 1;
     }
     if (!pctOver100FromImport) {
@@ -288,11 +297,17 @@ function buildQualityChecks(products, pctOver100FromImport = 0) {
 }
 
 export function getProductListReports(store) {
-  const reports = Array.isArray(store?.productListReports) ? store.productListReports : [];
+  const reports = Array.isArray(store?.productListReports)
+    ? store.productListReports
+    : [];
   if (reports.length > 0) {
     return reports;
   }
-  if (store?.productList && Array.isArray(store.productList.products) && store.productList.products.length > 0) {
+  if (
+    store?.productList &&
+    Array.isArray(store.productList.products) &&
+    store.productList.products.length > 0
+  ) {
     return [
       {
         reportId: store.productList.reportId || 'pl-default',
@@ -494,5 +509,157 @@ export function getAdvertisingAvailability(store) {
     spend: null,
     attributedRevenue: null,
     roas: null,
+  };
+}
+
+const amountOf = (invoice) =>
+  Number(invoice.amountWithTax ?? invoice.amountNoTax ?? 0) || 0;
+
+/**
+ * Rentang biaya iklan (tanggal issue invoice) dan rentang laporan Product List.
+ * ROAS dan metrik iklan hanya boleh dihitung pada periode yang sama persis,
+ * sehingga fungsi ini menghitung irisan (periode cocok) dan selisihnya.
+ */
+export function getAdvertisingCoverage(store, reportId = null) {
+  const reports = getProductListReports(store);
+  const report =
+    (reportId && reports.find((r) => r.reportId === reportId)) || reports[0] || null;
+  const invoices = Array.isArray(store?.marketingInvoices) ? store.marketingInvoices : [];
+  const dates = invoices
+    .map((invoice) => invoice.date)
+    .filter(Boolean)
+    .sort();
+  const invoiceFrom = dates[0] || null;
+  const invoiceTo = dates[dates.length - 1] || null;
+  const invoiceTotal = invoices.reduce((sum, invoice) => sum + amountOf(invoice), 0);
+
+  const productFrom = report?.reportStartDate || null;
+  const productTo = report?.reportEndDate || null;
+
+  const alignedFrom =
+    invoiceFrom && productFrom
+      ? invoiceFrom > productFrom
+        ? invoiceFrom
+        : productFrom
+      : null;
+  const alignedTo =
+    invoiceTo && productTo ? (invoiceTo < productTo ? invoiceTo : productTo) : null;
+  const hasOverlap = Boolean(alignedFrom && alignedTo && alignedFrom <= alignedTo);
+  const exact = Boolean(
+    invoiceFrom && productFrom && invoiceFrom === productFrom && invoiceTo === productTo,
+  );
+  const invoiceDaysOutside = dates.filter(
+    (day) => !(productFrom && productTo && day >= productFrom && day <= productTo),
+  ).length;
+
+  const status =
+    !productFrom && !invoiceFrom
+      ? 'empty'
+      : !productFrom
+        ? 'noProductList'
+        : !invoiceFrom
+          ? 'noInvoice'
+          : exact
+            ? 'exact'
+            : hasOverlap
+              ? 'partial'
+              : 'none';
+
+  return {
+    report,
+    reportId: report?.reportId || null,
+    reportLabel: report?.reportingPeriod || '',
+    invoiceFrom,
+    invoiceTo,
+    invoiceCount: invoices.length,
+    invoiceDays: invoiceFrom ? diffDays(invoiceFrom, invoiceTo) + 1 : 0,
+    invoiceTotal,
+    productFrom,
+    productTo,
+    productDays:
+      report?.reportDays ||
+      (productFrom && productTo ? diffDays(productFrom, productTo) + 1 : 0),
+    alignedFrom,
+    alignedTo,
+    alignedDays: hasOverlap ? diffDays(alignedFrom, alignedTo) + 1 : 0,
+    hasOverlap,
+    exact,
+    invoiceDaysOutside,
+    status,
+  };
+}
+
+/**
+ * Metrik iklan memakai periode irisan invoice dan Product List (harus sama persis).
+ * Revenue, omzet, order, dan unit diambil dari pesanan pada periode yang sama
+ * sehingga ROAS/MER/ACoS/CPA dapat dibandingkan apel ke apel.
+ */
+export function getAdvertisingMetrics(store, reportId = null) {
+  const coverage = getAdvertisingCoverage(store, reportId);
+  const from = coverage.alignedFrom;
+  const to = coverage.alignedTo;
+  if (!from || !to || from > to) {
+    return {
+      available: false,
+      coverage,
+      from: null,
+      to: null,
+      spend: 0,
+      invoiceCount: 0,
+      revenue: 0,
+      omzet: 0,
+      orders: 0,
+      units: 0,
+      grossProfit: 0,
+      roas: null,
+      mer: null,
+      acos: null,
+      cpa: null,
+      costPerProduct: null,
+      revenuePerProduct: null,
+      netProfit: null,
+      netProfitPerProduct: null,
+      bepRoas: null,
+      margin: null,
+    };
+  }
+
+  const invoiceRows = filterByRange(store.marketingInvoices || [], from, to, 'date');
+  const spend = invoiceRows.reduce((sum, invoice) => sum + amountOf(invoice), 0);
+  const lines = filterByRange(store.orders || [], from, to, 'date');
+  const summary = summarize(lines);
+  const hpp = hppTotals(lines, store?.productMap || {}, store?.productCategories);
+  const grossProfit = summary.revenue - hpp.total;
+  const netProfit = grossProfit - spend;
+  const margin = summary.revenue ? grossProfit / summary.revenue : null;
+  const safeRatio = (num, den) => (den > 0 ? num / den : null);
+
+  return {
+    available: spend > 0,
+    coverage,
+    from,
+    to,
+    days: coverage.alignedDays,
+    spend,
+    invoiceCount: invoiceRows.length,
+    invoices: invoiceRows,
+    revenue: summary.revenue,
+    omzet: summary.omzet,
+    fees: summary.fees,
+    orders: summary.orders,
+    units: summary.units,
+    hpp: hpp.total,
+    hppMissing: hpp.missing,
+    grossProfit,
+    netProfit,
+    margin,
+    roas: safeRatio(summary.revenue, spend),
+    mer: safeRatio(summary.omzet, spend),
+    acos: safeRatio(spend, summary.revenue),
+    cpa: safeRatio(spend, summary.orders),
+    costPerProduct: safeRatio(spend, summary.units),
+    revenuePerProduct: safeRatio(summary.revenue, summary.units),
+    netProfitPerProduct: safeRatio(netProfit, summary.units),
+    bepRoas: margin && margin > 0 ? 1 / margin : null,
   };
 }

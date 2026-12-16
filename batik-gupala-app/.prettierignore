@@ -1,0 +1,4 @@
+dist
+node_modules
+src/dummy/seed-tiktok.json
+package-lock.json

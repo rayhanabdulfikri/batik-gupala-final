@@ -25,7 +25,13 @@ function SidebarLink({ item, isRail, onNavigate }) {
   );
 }
 
-export default function AppSidebar({ isOpen, isRail, onClose, onToggleRail, onOpenHelp }) {
+export default function AppSidebar({
+  isOpen,
+  isRail,
+  onClose,
+  onToggleRail,
+  onOpenHelp,
+}) {
   const { menu } = useAuth();
   const { profile, importHistory, dataSource } = useData();
   const { t } = useLanguage();

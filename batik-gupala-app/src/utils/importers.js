@@ -1,13 +1,99 @@
 // Importer file ekspor TikTok Shop (.xlsx / .csv). Seluruh proses berjalan di browser.
 // Data pribadi pembeli (nama, telepon, alamat) sengaja TIDAK dibaca/disimpan.
 import * as XLSX from 'xlsx';
-import { parseSellerSku, productKey, productName, normalizeSize } from './normalizers.js';
+import {
+  normalizeSellerSku,
+  normalizeSize,
+  parseSellerSku,
+  productKey,
+  productName,
+} from './normalizers.js';
 import { isProductListMatrix, parseProductListRows } from './productListParser.js';
+import { FEE_COMPONENT_ALIASES, PLATFORM_FEE_COMPONENTS } from './constants.js';
 
 const toNum = (v) => {
   const n = Number(String(v ?? '').replace(/[^\d.-]/g, ''));
   return Number.isFinite(n) ? n : 0;
 };
+
+// Kolom biaya platform dari file onhold/status pembayaran (aturan PIC: 41 komponen).
+export const PLATFORM_FEE_COLUMNS = [
+  'Biaya komisi platform',
+  'Estimasi komisi platform',
+  'Biaya layanan pre-order',
+  'Biaya layanan Mall',
+  'Biaya Pembayaran',
+  'Estimasi biaya pembayaran',
+  'Credit card installment - Handling fee',
+  'Ongkir',
+  'Perkiraan ongkir',
+  'Biaya produk sesuai jarak dari Program Horison+',
+  'Biaya pengiriman sesuai jarak dari Program Horison+',
+  'Ongkir yang ditalangi penyedia jasa logistik',
+  'Ongkir penggantian (ditanggung pembeli)',
+  'Ongkir penukaran (ditanggung pembeli)',
+  'Ongkir yang ditanggung platform',
+  'Ongkir yang ditanggung pembeli',
+  'Pengembalian ongkir yang dibayar pembeli',
+  'Ongkir pengembalian barang (yang ditanggung pembeli)',
+  'Subsidi ongkir',
+  'Biaya layanan logistik',
+  'Penggantian biaya asuransi',
+  'Estimasi komisi afiliasi',
+  'Komisi mitra afiliasi',
+  'Komisi Iklan Toko afiliasi',
+  'Deposit komisi afiliasi',
+  'Pengembalian dana komisi afiliasi',
+  'Komisi iklan toko Mitra Afiliasi',
+  'Biaya layanan Program Bebas Ongkir',
+  'Komisi dinamis',
+  'Biaya layanan Program Growth Xtra',
+  'Biaya layanan Khusus LIVE',
+  'Biaya layanan Growth Xtra Program Super',
+  'Biaya pemrosesan pesanan',
+  'Biaya layanan Program EAMS',
+  'Biaya layanan Brands Crazy Deal/Flash Sale',
+  'Biaya Dilayani Tokopedia',
+  'Biaya penanganan Dilayani Tokopedia',
+  'Biaya program PayLater',
+  'Biaya sumber daya campaign',
+  'Biaya layanan penginstalan',
+  'PPh Pasal 22 dipungut',
+  'Biaya layanan khusus platform',
+  'Biaya iklan GMV Max',
+  'Voucher GMV Max',
+  'Program layanan terkelola (Pajak penjualan)',
+  'Program layanan terkelola (Biaya per pesanan)',
+];
+
+// Jumlahkan 41 komponen biaya platform resmi pada satu baris (alias dipetakan).
+// Fallback ke Total Biaya bila komponen tidak tersedia/bernilai nol. Kolom di luar
+// 41 komponen (mis. "Perkiraan ongkir") tidak ikut dihitung agar tidak dobel.
+export function platformFeeTotal(row) {
+  const values = Object.values(extractFeeComponents(row));
+  const sum = values.reduce((total, value) => total + value, 0);
+  const totalBiaya = toNum(row['Total Biaya']);
+  if (!values.length || (sum === 0 && totalBiaya !== 0)) {
+    return totalBiaya;
+  }
+  return sum;
+}
+
+// Periode pada sheet Laporan, mis. "2026/10/01-2026/11/20" -> { from, to }.
+export function parseReportPeriod(v) {
+  const tokens = String(v ?? '').match(/\d{1,4}[/-]\d{1,2}[/-]\d{1,4}/g);
+  if (!tokens || tokens.length < 2) {
+    return null;
+  }
+  const normalize = (token) => {
+    const [a, b, c] = token.split(/[/-]/);
+    const pad = (n) => String(n).padStart(2, '0');
+    return a.length === 4
+      ? `${a}-${pad(b)}-${pad(c)}`
+      : `${c}-${pad(b)}-${pad(a)}`;
+  };
+  return { from: normalize(tokens[0]), to: normalize(tokens[1]) };
+}
 
 // "01/10/2026 07:05:49" -> "2026-10-01"
 export function parseOrderDate(v) {
@@ -53,6 +139,10 @@ export function detectFileKind(workbook) {
   if (names.some((n) => n.startsWith('Pesanan yang belum'))) {
     return 'unsettled';
   }
+  const firstHeader = sheetRows(workbook.Sheets[names[0]])[0] || [];
+  if (firstHeader.includes('Invoice No.')) {
+    return 'invoice';
+  }
   const plSheetName = names.includes('Sheet1') ? 'Sheet1' : names[0];
   if (plSheetName && isProductListMatrix(sheetRows(workbook.Sheets[plSheetName]))) {
     return 'productList';
@@ -94,6 +184,14 @@ const ORDER_REQUIRED = [
   'Created Time',
 ];
 
+// Ekspor asli TikTok Shop memiliki baris penjelasan kolom di bawah header. File yang sudah
+// dibersihkan tidak memilikinya, sehingga baris itu hanya dilewati bila Order ID bukan angka.
+function hasDescriptionRow(rows) {
+  const orderIdIndex = (rows[0] || []).indexOf('Order ID');
+  const firstValue = String(rows[1]?.[orderIdIndex] ?? '').trim();
+  return firstValue !== '' && !/^\d+$/.test(firstValue);
+}
+
 export function parseOrders(workbook) {
   const rows = sheetRows(workbook.Sheets.OrderSKUList);
   const header = rows[0] || [];
@@ -105,8 +203,7 @@ export function parseOrders(workbook) {
       rejected: [],
     };
   }
-  // Baris ke-2 pada file TikTok Shop berisi penjelasan kolom, jadi dilewati.
-  const objs = rowsToObjects(rows, 0, 1);
+  const objs = rowsToObjects(rows, 0, hasDescriptionRow(rows) ? 1 : 0);
   const lines = [];
   const rejected = [];
   objs.forEach((o) => {
@@ -128,24 +225,30 @@ export function parseOrders(workbook) {
     if (qty <= 0) {
       return rejected.push({ row: o.__row, reason: 'Quantity harus lebih dari 0' });
     }
-    const sku = parseSellerSku(o['Seller SKU']);
+    const sellerSku = normalizeSellerSku(o['Seller SKU']);
+    const sku = parseSellerSku(sellerSku);
     lines.push({
       key: `${id}|${o['SKU ID'] ?? o['Seller SKU']}`,
       orderId: id,
+      // SKU ID berasal dari platform (read-only); SKU Seller ditentukan penjual.
+      skuId: String(o['SKU ID'] ?? '').trim(),
       date,
       status: o['Order Status'] || 'Selesai',
       substatus: o['Order Substatus'] ? String(o['Order Substatus']).trim() : null,
       cancelType: o['Cancelation/Return Type'] || null,
-      sellerSku: String(o['Seller SKU']).trim(),
+      sellerSku,
       productKey: productKey(sku.typeCode, sku.motif),
       productName: productName(sku.type, sku.motif),
       motif: sku.motif,
       type: sku.type,
       size: normalizeSize(o.Variation),
+      tracking: String(o['Tracking ID'] ?? '').trim(),
       qty,
       returnQty: Math.min(toNum(o['Sku Quantity of return']), qty),
       unitPrice: toNum(o['SKU Unit Original Price']),
       gross: toNum(o['SKU Subtotal Before Discount']),
+      sellerDiscount: toNum(o['SKU Seller Discount']),
+      platformDiscount: toNum(o['SKU Platform Discount']),
       discount: toNum(o['SKU Platform Discount']) + toNum(o['SKU Seller Discount']),
       net: toNum(o['SKU Subtotal After Discount']),
       shipFee: toNum(o['Shipping Fee After Discount']),
@@ -162,6 +265,46 @@ export function parseOrders(workbook) {
     });
   });
   return { lines, rejected };
+}
+
+// Mengambil 41 komponen biaya resmi dari satu baris "Detail pesanan".
+// Label sumber (mis. "Biaya komisi platform") dipetakan ke nama resmi di laporan
+// lewat FEE_COMPONENT_ALIASES; kolom di luar 41 komponen diabaikan.
+const normalizeFeeKey = (value) =>
+  String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+
+const FEE_CANONICAL_BY_KEY = new Map(
+  PLATFORM_FEE_COMPONENTS.map((label) => [normalizeFeeKey(label), label]),
+);
+
+const FEE_ALIAS_BY_KEY = new Map(
+  Object.entries(FEE_COMPONENT_ALIASES).map(([source, target]) => [
+    normalizeFeeKey(source),
+    target,
+  ]),
+);
+
+export function extractFeeComponents(row = {}) {
+  const totals = new Map();
+  Object.entries(row).forEach(([key, value]) => {
+    const normalized = normalizeFeeKey(key);
+    const canonical =
+      FEE_ALIAS_BY_KEY.get(normalized) || FEE_CANONICAL_BY_KEY.get(normalized);
+    if (canonical) {
+      totals.set(canonical, (totals.get(canonical) || 0) + toNum(value));
+    }
+  });
+  // Simpan hanya komponen bernilai tidak nol agar data tersimpan lebih ringkas.
+  const result = {};
+  totals.forEach((value, label) => {
+    if (value !== 0) {
+      result[label] = value;
+    }
+  });
+  return result;
 }
 
 export function parseEarnings(workbook) {
@@ -185,6 +328,7 @@ export function parseEarnings(workbook) {
       commission: toNum(o['Biaya komisi platform']),
       preorderFee: toNum(o['Biaya layanan pre-order']),
       shipping: toNum(o.Ongkir),
+      fees: extractFeeComponents(o),
     });
   });
   const summary = [];
@@ -253,7 +397,10 @@ export function parseUnsettled(workbook) {
     };
   }
   const downloaded = rows.find((r) =>
-    String(r[0] ?? '').trim().toLowerCase().startsWith('waktu pengunduhan'),
+    String(r[0] ?? '')
+      .trim()
+      .toLowerCase()
+      .startsWith('waktu pengunduhan'),
   );
   const records = [];
   const rejected = [];
@@ -283,10 +430,55 @@ export function parseUnsettled(workbook) {
       productName: o['Nama produk'] ? String(o['Nama produk']).trim() : '',
       skuName: o['Nama SKU'] ? String(o['Nama SKU']).trim() : '',
       revenue: toNum(o['Total Pendapatan']),
-      estFee: toNum(o['Total Biaya']),
+      estFee: platformFeeTotal(o),
+      totalFee: platformFeeTotal(o),
+      fees: extractFeeComponents(o),
     });
   });
   return { records, rejected, downloadedAt: downloaded ? downloaded[1] : null };
+}
+
+export function parseInvoices(workbook) {
+  const ws = workbook.Sheets[workbook.SheetNames[0]];
+  const rows = sheetRows(ws);
+  const headerIndex = rows.findIndex((r) => (r || []).includes('Invoice No.'));
+  if (headerIndex < 0) {
+    return {
+      fatal: 'Header Invoice No. tidak ditemukan pada file invoice.',
+      records: [],
+      rejected: [],
+    };
+  }
+  const records = [];
+  const rejected = [];
+  rowsToObjects(rows, headerIndex).forEach((o) => {
+    const invoiceNo = String(o['Invoice No.'] ?? '').trim();
+    if (!invoiceNo) {
+      return rejected.push({ row: o.__row, reason: 'Invoice No. kosong' });
+    }
+    const amountNoTax = toNum(o['Invoice amount (w/o tax)']);
+    const tax = toNum(o['Total tax amount']);
+    records.push({
+      id: invoiceNo,
+      invoiceNo,
+      date: parseOrderDate(o['Issue date']),
+      accountName: o['Account name'] ? String(o['Account name']).trim() : '',
+      currency: o.Currency || 'IDR',
+      amountNoTax,
+      tax,
+      amountWithTax: toNum(o['Invoice amount (w/ tax)']) || amountNoTax + tax,
+      status: o['Invoice status'] ? String(o['Invoice status']).trim() : '',
+      paymentStatus: o['Payment status'] ? String(o['Payment status']).trim() : '',
+      unpaid: toNum(o['Unpaid amount']),
+      invoiceGroupId: o['Invoice group ID']
+        ? String(o['Invoice group ID']).trim()
+        : '',
+      linkedTransactionNo: o['Linked transaction report No.']
+        ? String(o['Linked transaction report No.']).trim()
+        : '',
+    });
+  });
+  return { records, rejected };
 }
 
 export function parseProductList(workbook, fileName) {
@@ -330,10 +522,13 @@ export async function importFile(file) {
   if (kind === 'unsettled') {
     return { kind, fileName: file.name, ...parseUnsettled(wb) };
   }
+  if (kind === 'invoice') {
+    return { kind, fileName: file.name, ...parseInvoices(wb) };
+  }
   if (kind === 'productList') {
     return { kind, fileName: file.name, ...parseProductList(wb, file.name) };
   }
   throw new Error(
-    'Struktur file tidak dikenali. Unggah ekspor "Semua pesanan", "Pendapatan", "Status pembayaran", atau "Product List" dari TikTok Shop.',
+    'Struktur file tidak dikenali. Unggah ekspor "Semua pesanan", "Pendapatan", "Status pembayaran", "Product List", atau "Invoice" dari TikTok Shop.',
   );
 }

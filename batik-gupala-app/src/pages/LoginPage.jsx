@@ -18,9 +18,7 @@ const featureList = [
 /*
  * DUMMY-DATA: akun demo untuk pengujian peran. Hapus daftar ini sebelum deployment.
  */
-const demoAccounts = [
-  { role: 'Executive', email: 'executive@gupala.id' },
-];
+const demoAccounts = [{ role: 'Executive', email: 'executive@gupala.id' }];
 
 export default function LoginPage() {
   const { user, login } = useAuth();

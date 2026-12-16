@@ -41,7 +41,6 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
-  Store,
   Trash2,
   Upload,
   UserRoundPlus,

@@ -1,4 +1,6 @@
 // Centralized TikTok Receivables (Piutang TikTok) calculator
+// Mengikuti aturan bisnis GUPALA BUSINESS HUB & DataContext tanpa data dummy.
+
 const DAY_MS = 86400000;
 
 export function parseIsoDate(value) {
@@ -61,12 +63,19 @@ function todayJakartaIso() {
 }
 
 function normalizeText(v) {
-  return String(v ?? '').trim().toLowerCase();
+  return String(v ?? '')
+    .trim()
+    .toLowerCase();
 }
 
 function isReturnType(cancelType) {
   const c = normalizeText(cancelType);
-  return c.includes('return') || c.includes('retur') || c.includes('refund') || c.includes('pengembalian');
+  return (
+    c.includes('return') ||
+    c.includes('retur') ||
+    c.includes('refund') ||
+    c.includes('pengembalian')
+  );
 }
 
 function isCancelType(cancelType) {
@@ -201,7 +210,9 @@ export function calculateReceivables({
     const hasCancel = isCancelType(order.cancelType);
     const statusMismatch =
       (hasReturn || hasCancel) &&
-      (statusNorm === 'selesai' || statusNorm === 'dikirim' || statusNorm === 'perlu dikirim');
+      (statusNorm === 'selesai' ||
+        statusNorm === 'dikirim' ||
+        statusNorm === 'perlu dikirim');
 
     if (hasReturn) {
       returns.push({
@@ -213,7 +224,12 @@ export function calculateReceivables({
       return;
     }
 
-    if (statusNorm === 'dibatalkan' || hasCancel || statusNorm === 'belum dibayar' || statusNorm === 'selesai') {
+    if (
+      statusNorm === 'dibatalkan' ||
+      hasCancel ||
+      statusNorm === 'belum dibayar' ||
+      statusNorm === 'selesai'
+    ) {
       return;
     }
 
@@ -284,7 +300,8 @@ export function calculateReceivables({
       paymentMethod: order.paymentMethod || '-',
       shippingProvider: order.shippingProvider || '-',
       estSettlementDate,
-      reason: u?.reason || (hasUnsettledRecord ? 'Menunggu' : 'Nominal belum direkonsiliasi'),
+      reason:
+        u?.reason || (hasUnsettledRecord ? 'Menunggu' : 'Nominal belum direkonsiliasi'),
       nominal,
       estFee: u ? u.estFee : 0,
       hasUnsettledRecord,
@@ -431,7 +448,10 @@ export function calculateReceivables({
       inTransitCount: inTransitItems.length,
       inTransitAmount: inTransitItems.reduce((s, i) => s + (i.nominal ?? 0), 0),
       deliveredWaitingCount: deliveredWaitingItems.length,
-      deliveredWaitingAmount: deliveredWaitingItems.reduce((s, i) => s + (i.nominal ?? 0), 0),
+      deliveredWaitingAmount: deliveredWaitingItems.reduce(
+        (s, i) => s + (i.nominal ?? 0),
+        0,
+      ),
       overdueCount: overdueItems.length,
       overdueAmount: overdueItems.reduce((s, i) => s + (i.nominal ?? 0), 0),
       unreconciledCount: filteredItems.filter((i) => !i.hasUnsettledRecord).length,
