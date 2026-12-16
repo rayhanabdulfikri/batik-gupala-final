@@ -1,4 +1,6 @@
 // Centralized TikTok Earnings & Withdrawal (Penarikan & Settlement) calculator
+// Mengikuti aturan bisnis GUPALA BUSINESS HUB & DataContext tanpa data dummy.
+
 const SUCCESS_STATUSES = new Set([
   'selesai',
   'berhasil',
@@ -24,7 +26,9 @@ export function maskBankAccount(account) {
 }
 
 function normalizeType(type) {
-  const t = String(type ?? '').trim().toLowerCase();
+  const t = String(type ?? '')
+    .trim()
+    .toLowerCase();
   if (t.includes('earning') || t.includes('pendapatan')) {
     return 'Earnings';
   }
@@ -35,7 +39,9 @@ function normalizeType(type) {
 }
 
 export function isWithdrawalSuccess(row) {
-  const s = String(row?.status ?? '').trim().toLowerCase();
+  const s = String(row?.status ?? '')
+    .trim()
+    .toLowerCase();
   const hasSuccessStatus = SUCCESS_STATUSES.has(s);
   const hasSuccessDate = Boolean(row?.successDate || row?.successDateTime);
   if (row?.successDate !== undefined) {
@@ -57,7 +63,9 @@ export function calculateWithdrawals({
     if (!row || !row.id) {
       return;
     }
-    const kind = normalizeType(row.type || (Number(row.amount) >= 0 ? 'Earnings' : 'Withdrawal'));
+    const kind = normalizeType(
+      row.type || (Number(row.amount) >= 0 ? 'Earnings' : 'Withdrawal'),
+    );
     const realized = isWithdrawalSuccess(row);
     const effectiveDate = realized
       ? row.successDate || row.date || null
@@ -103,9 +111,10 @@ export function calculateWithdrawals({
     return true;
   });
 
-  inPeriod.sort((a, b) =>
-    (b.effectiveDate || '').localeCompare(a.effectiveDate || '') ||
-    b.id.localeCompare(a.id),
+  inPeriod.sort(
+    (a, b) =>
+      (b.effectiveDate || '').localeCompare(a.effectiveDate || '') ||
+      b.id.localeCompare(a.id),
   );
 
   // 3. Pisahkan Earnings vs Withdrawal dan hitung realisasi (hanya transaksi berhasil)
@@ -120,7 +129,8 @@ export function calculateWithdrawals({
   const rawWithdrawalSum = realizedWithdrawals.reduce((s, i) => s + i.amount, 0);
   const totalWithdrawal = Math.abs(rawWithdrawalSum);
   // Net Movement = Earnings + Withdrawal bertanda negatif (= totalEarnings - totalWithdrawal)
-  const netMovement = totalEarnings + (rawWithdrawalSum <= 0 ? rawWithdrawalSum : -rawWithdrawalSum);
+  const netMovement =
+    totalEarnings + (rawWithdrawalSum <= 0 ? rawWithdrawalSum : -rawWithdrawalSum);
 
   const latestEarnings = realizedEarnings[0] || earningsItems[0] || null;
   const latestWithdrawal = realizedWithdrawals[0] || withdrawalItems[0] || null;
@@ -128,7 +138,9 @@ export function calculateWithdrawals({
   // 4. Rekonsiliasi dengan sheet Laporan!F6 (Jumlah penyelesaian pembayaran)
   const laporanSettlementRow = (feeSummary || []).find(
     (row) =>
-      String(row.label ?? '').trim().toLowerCase() === 'jumlah penyelesaian pembayaran',
+      String(row.label ?? '')
+        .trim()
+        .toLowerCase() === 'jumlah penyelesaian pembayaran',
   );
   const laporanSettlementTotal = laporanSettlementRow
     ? Number(laporanSettlementRow.value) || 0

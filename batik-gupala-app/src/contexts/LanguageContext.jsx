@@ -1,4 +1,11 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
 import { FALLBACK_USD_RATE, fetchExchangeRate } from '../services/api.js';
 import { configureFormat } from '../utils/format.js';
 import { useData } from './DataContext.jsx';

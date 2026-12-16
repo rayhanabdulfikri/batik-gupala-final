@@ -58,7 +58,9 @@ export function resolveRange(preset, bounds, custom) {
 
 export function isContiguous(days) {
   const sorted = [...days].sort();
-  return sorted.every((day, index) => index === 0 || diffDays(sorted[index - 1], day) === 1);
+  return sorted.every(
+    (day, index) => index === 0 || diffDays(sorted[index - 1], day) === 1,
+  );
 }
 
 export function formatDaySelection(days) {

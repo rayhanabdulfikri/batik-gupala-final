@@ -5,7 +5,7 @@ import Icon from '../components/Icons.jsx';
 import NoDataGuard from '../components/NoDataGuard.jsx';
 import PageHeader from '../components/PageHeader.jsx';
 import SectionCard from '../components/SectionCard.jsx';
-import { CompareBars, HBars, ProfitBars } from '../components/Charts.jsx';
+import { CompareBars, HBars, ProfitBars, TrendChart } from '../components/Charts.jsx';
 import ProductPerformanceTab from '../components/analytics/ProductPerformanceTab.jsx';
 import ChannelPerformanceTab from '../components/analytics/ChannelPerformanceTab.jsx';
 import MarketingFunnelTab from '../components/analytics/MarketingFunnelTab.jsx';
@@ -18,18 +18,22 @@ import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import usePeriodData from '../hooks/usePeriodData.js';
 import {
   buildOrderAttribution,
-  getAdvertisingAvailability,
+  getAdvertisingMetrics,
   getProductListData,
   getProductListReports,
 } from '../utils/marketing.js';
 import {
+  buildPnl,
   dailyProfit,
+  dailySeries,
   filterByRange,
   groupLines,
   growth,
+  hppTotals,
   summarize,
 } from '../utils/metrics.js';
 import {
+  formatDate,
   formatDateRange,
   formatNumber,
   formatPercent,
@@ -161,7 +165,10 @@ function AnalyticsContent() {
     'advertising-performance',
   ].includes(activeTab);
   const attribution = useMemo(() => buildOrderAttribution(period.lines), [period.lines]);
-  const advertising = useMemo(() => getAdvertisingAvailability(store), [store]);
+  const advertising = useMemo(
+    () => getAdvertisingMetrics(store, activeReportId),
+    [store, activeReportId],
+  );
 
   const linesA = useMemo(
     () => filterByRange(store.orders, periodA.from, periodA.to),
@@ -180,6 +187,62 @@ function AnalyticsContent() {
     periodB.to &&
     periodA.from <= periodA.to &&
     periodB.from <= periodB.to;
+  const pnlA = useMemo(
+    () =>
+      periodA.from && periodA.to && periodA.from <= periodA.to
+        ? buildPnl(store, periodA.from, periodA.to)
+        : null,
+    [store, periodA],
+  );
+  const pnlB = useMemo(
+    () =>
+      periodB.from && periodB.to && periodB.from <= periodB.to
+        ? buildPnl(store, periodB.from, periodB.to)
+        : null,
+    [store, periodB],
+  );
+  const seriesA = useMemo(
+    () =>
+      periodA.from && periodA.to && periodA.from <= periodA.to
+        ? dailySeries(linesA, periodA.from, periodA.to)
+        : [],
+    [linesA, periodA],
+  );
+  const seriesB = useMemo(
+    () =>
+      periodB.from && periodB.to && periodB.from <= periodB.to
+        ? dailySeries(linesB, periodB.from, periodB.to)
+        : [],
+    [linesB, periodB],
+  );
+  const hppByDateA = useMemo(
+    () => hppTotals(linesA, store.productMap, store.productCategories).byDate,
+    [linesA, store.productMap, store.productCategories],
+  );
+  const hppByDateB = useMemo(
+    () => hppTotals(linesB, store.productMap, store.productCategories).byDate,
+    [linesB, store.productMap, store.productCategories],
+  );
+  const omzetCompare = useMemo(
+    () =>
+      seriesB.map((day, index) => ({
+        label: formatDate(day.date, false),
+        current: Math.round(day.omzet),
+        prev: seriesA[index] ? Math.round(seriesA[index].omzet) : null,
+      })),
+    [seriesA, seriesB],
+  );
+  const grossCompare = useMemo(
+    () =>
+      seriesB.map((day, index) => ({
+        label: formatDate(day.date, false),
+        current: Math.round(day.revenue - (hppByDateB[day.date] || 0)),
+        prev: seriesA[index]
+          ? Math.round(seriesA[index].revenue - (hppByDateA[seriesA[index].date] || 0))
+          : null,
+      })),
+    [seriesA, seriesB, hppByDateA, hppByDateB],
+  );
 
   const groupKey = groupBy === 'type' ? (line) => line.type : (line) => line.motif;
   const totalsA = Object.fromEntries(
@@ -199,18 +262,54 @@ function AnalyticsContent() {
     .slice(0, 7);
 
   const profitData = useMemo(
-    () => dailyProfit(store, period.range.from, period.range.to, period.range.days),
-    [store, period.range],
+    () =>
+      periodB.from && periodB.to && periodB.from <= periodB.to
+        ? dailyProfit(store, periodB.from, periodB.to)
+        : [],
+    [store, periodB],
   );
   const lossDays = profitData.filter((item) => item.profit < 0).length;
-  const sizes = groupLines(period.lines, (line) => line.size).sort(
+  const sizes = groupLines(linesB, (line) => line.size).sort(
     (x, y) => sizeOrder.indexOf(x.name) - sizeOrder.indexOf(y.name),
   );
-  const provinces = groupLines(period.lines, (line) => line.province).slice(0, 7);
-  const channels = groupLines(period.lines, (line) => line.channel);
+  const provinces = groupLines(linesB, (line) => line.province).slice(0, 7);
+  const channels = groupLines(linesB, (line) => line.channel);
+
+  const marketingA = pnlA?.marketing.total || 0;
+  const marketingB = pnlB?.marketing.total || 0;
+  const hppTotalA = pnlA?.hpp.total || 0;
+  const hppTotalB = pnlB?.hpp.total || 0;
+  const grossProfitA = pnlA?.grossProfit || 0;
+  const grossProfitB = pnlB?.grossProfit || 0;
+  const costPerA = summaryA.units ? marketingA / summaryA.units : 0;
+  const costPerB = summaryB.units ? marketingB / summaryB.units : 0;
+  const revenuePerA = summaryA.units ? summaryA.revenue / summaryA.units : 0;
+  const revenuePerB = summaryB.units ? summaryB.revenue / summaryB.units : 0;
+  const netPerA = summaryA.units ? (grossProfitA - marketingA) / summaryA.units : 0;
+  const netPerB = summaryB.units ? (grossProfitB - marketingB) / summaryB.units : 0;
 
   const metricRows = [
+    { label: t('Omzet'), a: summaryA.omzet, b: summaryB.omzet, format: formatRupiah },
     { label: 'Revenue', a: summaryA.revenue, b: summaryB.revenue, format: formatRupiah },
+    { label: t('HPP'), a: hppTotalA, b: hppTotalB, format: formatRupiah },
+    {
+      label: t('GPM (laba kotor)'),
+      a: grossProfitA,
+      b: grossProfitB,
+      format: formatRupiah,
+    },
+    {
+      label: t('Margin kotor'),
+      a: summaryA.revenue ? grossProfitA / summaryA.revenue : null,
+      b: summaryB.revenue ? grossProfitB / summaryB.revenue : null,
+      format: formatPercent,
+    },
+    {
+      label: t('Total fee platform'),
+      a: pnlA?.fees.total || 0,
+      b: pnlB?.fees.total || 0,
+      format: formatRupiah,
+    },
     {
       label: t('Jumlah order'),
       a: summaryA.orders,
@@ -235,6 +334,14 @@ function AnalyticsContent() {
       b: summaryB.aov,
       format: formatRupiah,
     },
+    { label: 'Cost/Product', a: costPerA, b: costPerB, format: formatRupiah },
+    {
+      label: 'Revenue/Product',
+      a: revenuePerA,
+      b: revenuePerB,
+      format: formatRupiah,
+    },
+    { label: 'Net Profit/Product', a: netPerA, b: netPerB, format: formatRupiah },
   ];
 
   const handleExport = async () => {
@@ -348,165 +455,202 @@ function AnalyticsContent() {
       {activeTab === 'sales-comparison' && (
         <>
           <SectionCard
-        id="compare"
-        className="mb-4"
-        title={t('Perbandingan antarperiode')}
-        subtitle={t('Pilih dua periode untuk melihat selisih dan persentase')}
-        action={
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-secondary gh-icon-text"
-            onClick={handleExport}
-            disabled={!isValidPeriod}
-          >
-            <Icon name="download" size={16} /> {t('Ekspor analitik')}
-          </button>
-        }
-      >
-        <div className="row g-3 mb-3">
-          <div className="col-lg-6">
-            <PeriodInputs
-              legend={t('Periode A')}
-              value={periodA}
-              onChange={setPeriodA}
-              bounds={store.bounds}
-            />
-          </div>
-          <div className="col-lg-6">
-            <PeriodInputs
-              legend={t('Periode B')}
-              value={periodB}
-              onChange={setPeriodB}
-              bounds={store.bounds}
-            />
-          </div>
-        </div>
-        {isValidPeriod ? (
-          <div
-            className="table-responsive gh-scroll"
-            tabIndex={0}
-            role="region"
-            aria-label={t('Perbandingan metrik periode A dan B')}
-          >
-            <table className="table gh-table mb-0">
-              <caption className="visually-hidden">
-                {t('Perbandingan metrik periode A dan B')}
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">{t('Metrik')}</th>
-                  <th scope="col" className="text-end">
-                    {t('Periode A')}
-                  </th>
-                  <th scope="col" className="text-end">
-                    {t('Periode B')}
-                  </th>
-                  <th scope="col" className="text-end">
-                    {t('Selisih')}
-                  </th>
-                  <th scope="col" className="text-end">
-                    {t('Perubahan')}
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {metricRows.map((row) => (
-                  <tr key={row.label}>
-                    <th scope="row">{row.label}</th>
-                    <td className="text-end">{row.format(row.a)}</td>
-                    <td className="text-end">{row.format(row.b)}</td>
-                    <td className="text-end">
-                      {row.b - row.a >= 0 ? '+' : '-'}
-                      {row.format(Math.abs(row.b - row.a))}
-                    </td>
-                    <td className="text-end">
-                      <DeltaBadge value={growth(row.b, row.a)} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="text-danger-gh mb-0" role="alert">
-            {t(
-              'Lengkapi kedua periode; tanggal mulai tidak boleh setelah tanggal akhir.',
-            )}
-          </p>
-        )}
-      </SectionCard>
-
-      <div className="row g-3 mb-4">
-        <div className="col-lg-7">
-          <SectionCard
-            id="groups"
-            title={t('Revenue per kelompok')}
-            subtitle={t('Periode A dibanding periode B')}
+            id="compare"
+            className="mb-4"
+            title={t('Perbandingan antarperiode')}
+            subtitle={t('Pilih dua periode untuk melihat selisih dan persentase')}
             action={
-              <FilterSelect
-                legend={t('Kelompokkan berdasarkan')}
-                name="group-by"
-                value={groupBy}
-                options={groupOptions}
-                onChange={setGroupBy}
-              />
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary gh-icon-text"
+                onClick={handleExport}
+                disabled={!isValidPeriod}
+              >
+                <Icon name="download" size={16} /> {t('Ekspor analitik')}
+              </button>
             }
           >
-            <CompareBars
-              data={compareData}
-              label={t('Revenue per kelompok produk')}
-              aLabel={t('Periode A')}
-              bLabel={t('Periode B')}
-            />
+            <div className="row g-3 mb-3">
+              <div className="col-lg-6">
+                <PeriodInputs
+                  legend={t('Periode A')}
+                  value={periodA}
+                  onChange={setPeriodA}
+                  bounds={store.bounds}
+                />
+              </div>
+              <div className="col-lg-6">
+                <PeriodInputs
+                  legend={t('Periode B')}
+                  value={periodB}
+                  onChange={setPeriodB}
+                  bounds={store.bounds}
+                />
+              </div>
+            </div>
+            {isValidPeriod ? (
+              <div
+                className="table-responsive gh-scroll"
+                tabIndex={0}
+                role="region"
+                aria-label={t('Perbandingan metrik periode A dan B')}
+              >
+                <table className="table gh-table mb-0">
+                  <caption className="visually-hidden">
+                    {t('Perbandingan metrik periode A dan B')}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{t('Metrik')}</th>
+                      <th scope="col" className="text-end">
+                        {t('Periode A')}
+                      </th>
+                      <th scope="col" className="text-end">
+                        {t('Periode B')}
+                      </th>
+                      <th scope="col" className="text-end">
+                        {t('Selisih')}
+                      </th>
+                      <th scope="col" className="text-end">
+                        {t('Perubahan')}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {metricRows.map((row) => (
+                      <tr key={row.label}>
+                        <th scope="row">{row.label}</th>
+                        <td className="text-end">{row.format(row.a)}</td>
+                        <td className="text-end">{row.format(row.b)}</td>
+                        <td className="text-end">
+                          {row.b - row.a >= 0 ? '+' : '-'}
+                          {row.format(Math.abs(row.b - row.a))}
+                        </td>
+                        <td className="text-end">
+                          <DeltaBadge value={growth(row.b, row.a)} />
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <p className="text-danger-gh mb-0" role="alert">
+                {t(
+                  'Lengkapi kedua periode; tanggal mulai tidak boleh setelah tanggal akhir.',
+                )}
+              </p>
+            )}
           </SectionCard>
-        </div>
-        <div className="col-lg-5">
-          <SectionCard
-            id="sizes"
-            title={t('Penjualan per ukuran')}
-            subtitle={t('Unit terjual · {range}', {
-              range: formatDateRange(period.range.from, period.range.to),
-            })}
-          >
-            <HBars
-              data={sizes}
-              valueKey="units"
-              money={false}
-              label={t('Unit terjual per ukuran')}
-            />
-          </SectionCard>
-        </div>
-      </div>
 
-      <SectionCard
-        id="profit"
-        className="mb-4"
-        title={t('Laba bersih harian')}
-        subtitle={profitSubtitle}
-      >
-        <ProfitBars data={profitData} label={t('Laba bersih')} />
-      </SectionCard>
+          <div className="row g-3 mb-4">
+            <div className="col-lg-6">
+              <SectionCard
+                id="omzet-compare"
+                className="h-100"
+                title={t('Perbandingan Omzet')}
+                subtitle={t('Omzet harian · {current} dibanding {previous}', {
+                  current: formatDateRange(periodB.from, periodB.to),
+                  previous: formatDateRange(periodA.from, periodA.to),
+                })}
+              >
+                <TrendChart
+                  data={omzetCompare}
+                  currentLabel={t('Omzet berjalan')}
+                  prevLabel={t('Omzet pembanding')}
+                />
+              </SectionCard>
+            </div>
+            <div className="col-lg-6">
+              <SectionCard
+                id="gross-compare"
+                className="h-100"
+                title={t('Perbandingan Laba Kotor')}
+                subtitle={t('Revenue dikurangi HPP · {current} dibanding {previous}', {
+                  current: formatDateRange(periodB.from, periodB.to),
+                  previous: formatDateRange(periodA.from, periodA.to),
+                })}
+              >
+                <TrendChart
+                  data={grossCompare}
+                  currentLabel={t('Laba kotor berjalan')}
+                  prevLabel={t('Laba kotor pembanding')}
+                />
+              </SectionCard>
+            </div>
+          </div>
 
-      <div className="row g-3">
-        <div className="col-lg-6">
+          <div className="row g-3 mb-4">
+            <div className="col-lg-7">
+              <SectionCard
+                id="groups"
+                title={t('Revenue per kelompok')}
+                subtitle={t('Periode A dibanding periode B')}
+                action={
+                  <FilterSelect
+                    legend={t('Kelompokkan berdasarkan')}
+                    name="group-by"
+                    value={groupBy}
+                    options={groupOptions}
+                    onChange={setGroupBy}
+                  />
+                }
+              >
+                <CompareBars
+                  data={compareData}
+                  label={t('Revenue per kelompok produk')}
+                  aLabel={t('Periode A')}
+                  bLabel={t('Periode B')}
+                />
+              </SectionCard>
+            </div>
+            <div className="col-lg-5">
+              <SectionCard
+                id="sizes"
+                title={t('Penjualan per ukuran')}
+                subtitle={t('Unit terjual · {range}', {
+                  range: formatDateRange(periodB.from, periodB.to),
+                })}
+              >
+                <HBars
+                  data={sizes}
+                  valueKey="units"
+                  money={false}
+                  label={t('Unit terjual per ukuran')}
+                />
+              </SectionCard>
+            </div>
+          </div>
+
           <SectionCard
-            id="provinces"
-            title={t('Provinsi teratas')}
-            subtitle={t('Berdasarkan revenue')}
+            id="profit"
+            className="mb-4"
+            title={t('Laba bersih harian')}
+            subtitle={profitSubtitle}
           >
-            <HBars data={provinces} label={t('Revenue per provinsi')} />
+            <ProfitBars data={profitData} label={t('Laba bersih')} />
           </SectionCard>
-        </div>
-        <div className="col-lg-6">
-          <SectionCard
-            id="channels"
-            title={t('Kanal penjualan')}
-            subtitle={t('Asal pesanan di TikTok Shop')}
-          >
-            <HBars data={channels} label={t('Revenue per kanal')} />
-          </SectionCard>
-        </div>
-      </div>
+
+          <div className="row g-3">
+            <div className="col-lg-6">
+              <SectionCard
+                id="provinces"
+                title={t('Provinsi teratas')}
+                subtitle={t('Berdasarkan revenue')}
+              >
+                <HBars data={provinces} label={t('Revenue per provinsi')} />
+              </SectionCard>
+            </div>
+            <div className="col-lg-6">
+              <SectionCard
+                id="channels"
+                title={t('Kanal penjualan')}
+                subtitle={t('Asal pesanan di TikTok Shop')}
+              >
+                <HBars data={channels} label={t('Revenue per kanal')} />
+              </SectionCard>
+            </div>
+          </div>
         </>
       )}
     </>

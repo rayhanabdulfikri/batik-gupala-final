@@ -67,11 +67,38 @@ export function formatPercent(v, digits = 1) {
 }
 
 export const MONTHS_BY_LANG = {
-  id: ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'],
-  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  id: [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'Mei',
+    'Jun',
+    'Jul',
+    'Agu',
+    'Sep',
+    'Okt',
+    'Nov',
+    'Des',
+  ],
+  en: [
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ],
 };
 
-export const getMonthName = (monthIndex) => MONTHS_BY_LANG[formatSettings.lang][monthIndex];
+export const getMonthName = (monthIndex) =>
+  MONTHS_BY_LANG[formatSettings.lang][monthIndex];
 
 const ZONE_LABELS = {
   'Asia/Jakarta': 'WIB',
@@ -92,6 +119,9 @@ export function formatDate(iso, withYear = true) {
 export function formatDateRange(from, to) {
   if (!from || !to) {
     return 'Semua data';
+  }
+  if (from === to) {
+    return formatDate(from);
   }
   const [fy, fm] = from.split('-').map(Number);
   const [ty, tm] = to.split('-').map(Number);

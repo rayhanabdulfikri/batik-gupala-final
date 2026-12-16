@@ -31,11 +31,23 @@ const sourceCards = [
     description: 'Laporan agregat performa produk, kanal, dan funnel pemasaran.',
     countKey: 'productList',
   },
+  {
+    kind: 'Biaya Iklan',
+    description: 'Invoice biaya iklan untuk menghitung cost dan net profit per produk.',
+    countKey: 'marketingInvoices',
+  },
 ];
 
 export default function ImportDataPage() {
   const { t } = useLanguage();
-  const { importHistory, orders, earnings, unsettled, productListReports } = useData();
+  const {
+    importHistory,
+    orders,
+    earnings,
+    unsettled,
+    productListReports,
+    marketingInvoices,
+  } = useData();
   const { results, isProcessing, importFiles } = useFileImport();
   useDocumentTitle(t('Impor Data'));
 
@@ -48,6 +60,7 @@ export default function ImportDataPage() {
     earnings: earnings.length,
     unsettled: unsettled.length,
     productList: productListRows,
+    marketingInvoices: (marketingInvoices || []).length,
   };
   const failedCount = importHistory.filter((item) => item.status === 'Gagal').length;
   const rowsProcessed = importHistory.reduce((sum, item) => sum + item.accepted, 0);
@@ -67,7 +80,9 @@ export default function ImportDataPage() {
       <DataManagementHeading
         current="/data/import"
         title={t('Impor Data')}
-        description={t('Pilih file XLSX atau CSV hasil ekspor Seller Center, lalu lihat hasilnya.')}
+        description={t(
+          'Pilih file XLSX atau CSV hasil ekspor Seller Center, lalu lihat hasilnya.',
+        )}
         actions={
           <>
             {/* DUMMY-DATA: hapus tombol ini sebelum deployment */}
@@ -105,7 +120,9 @@ export default function ImportDataPage() {
       <SectionCard
         id="import-picker"
         title={t('Unggah file')}
-        subtitle={t('Seret file ke area ini atau pilih dari perangkat. Data pembeli tidak dibaca.')}
+        subtitle={t(
+          'Seret file ke area ini atau pilih dari perangkat. Data pembeli tidak dibaca.',
+        )}
       >
         <FileDropzone onFiles={importFiles} disabled={isProcessing} />
         {results.length > 0 && (
@@ -120,12 +137,15 @@ export default function ImportDataPage() {
                   <strong className="d-block">{result.name}</strong>
                   {result.ok ? (
                     <span>
-                      {t('{kind}: {accepted} baru, {duplicates} diperbarui, {rejected} ditolak', {
-                        kind: t(result.kind),
-                        accepted: formatNumber(result.accepted),
-                        duplicates: formatNumber(result.duplicates),
-                        rejected: formatNumber(result.rejected.length),
-                      })}
+                      {t(
+                        '{kind}: {accepted} baru, {duplicates} diperbarui, {rejected} ditolak',
+                        {
+                          kind: t(result.kind),
+                          accepted: formatNumber(result.accepted),
+                          duplicates: formatNumber(result.duplicates),
+                          rejected: formatNumber(result.rejected.length),
+                        },
+                      )}
                     </span>
                   ) : (
                     <span>{t(result.error)}</span>

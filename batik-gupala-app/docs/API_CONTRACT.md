@@ -46,8 +46,8 @@ Auth: `Authorization: Bearer <token>`. Rentang tanggal: `from`, `to` (`YYYY-MM-D
 
 ## Definisi metrik
 - Pesanan terhitung: status ≠ "Dibatalkan".
-- Revenue = Σ penjualan bersih (setelah diskon penjual − refund). Unit = Σ(qty − qty retur). Revenue/pcs = revenue ÷ unit.
-- Laba bersih = revenue − biaya platform − HPP − biaya iklan − biaya manual.
+- Omzet = Σ(Before Discount − Seller Discount) − Σ(Before Discount − Platform Discount) untuk batal/retur. Revenue = Omzet − total biaya platform. Unit = Σ(qty − qty retur). Revenue/pcs = revenue ÷ unit.
+- Laba bersih = revenue − HPP − biaya iklan − biaya manual.
 - ROAS = pendapatan iklan ÷ biaya iklan (kosong jika biaya iklan 0).
 - Perbandingan: satu bulan penuh vs bulan sebelumnya; selain itu vs rentang sama panjang sebelumnya.
 - Kelompok biaya platform: komisi, afiliasi, layanan, ongkir, pajak, lainnya (rekonsiliasi dengan "Total Biaya").

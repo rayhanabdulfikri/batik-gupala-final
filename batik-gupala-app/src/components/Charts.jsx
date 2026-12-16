@@ -30,6 +30,7 @@ export const COLORS = {
   danger: '#DC2626',
   info: '#2563EB',
 };
+
 export const PALETTE = [
   '#E09F1F',
   '#885134',
@@ -47,6 +48,7 @@ const axis = {
   tickLine: false,
   axisLine: false,
 };
+
 const tooltipStyle = {
   borderRadius: 10,
   border: '1px solid var(--gh-border)',
@@ -57,11 +59,13 @@ const tooltipStyle = {
   whiteSpace: 'normal',
   wordBreak: 'break-word',
 };
+
 const tooltipWrapperStyle = {
   zIndex: 20,
   maxWidth: 280,
   pointerEvents: 'none',
 };
+
 const gridStroke = 'var(--gh-border)';
 
 function ChartFrame({ label, summary, height, isEmpty = false, children }) {
@@ -87,12 +91,13 @@ function ChartFrame({ label, summary, height, isEmpty = false, children }) {
   );
 }
 
-// Tren pendapatan harian: periode berjalan vs pembanding (disejajarkan per urutan hari)
+// Tren pendapatan harian: periode berjalan vs pembanding
 export function TrendChart({
   data,
   height = 280,
   currentLabel = 'Periode berjalan',
   prevLabel = 'Periode pembanding',
+  showPrev = true,
 }) {
   const total = data.reduce((s, d) => s + d.current, 0);
   return (
@@ -117,7 +122,11 @@ export function TrendChart({
           tickFormatter={(v) => formatCompactRupiah(v).replace('Rp', '')}
         />
         <Tooltip contentStyle={tooltipStyle} formatter={(v, n) => [formatRupiah(v), n]} />
-        <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} formatter={legendText} />
+        <Legend
+          iconType="circle"
+          wrapperStyle={{ fontSize: 12 }}
+          formatter={legendText}
+        />
         <Area
           type="monotone"
           dataKey="current"
@@ -127,15 +136,17 @@ export function TrendChart({
           fill="url(#gGold)"
           dot={false}
         />
-        <Line
-          type="monotone"
-          dataKey="prev"
-          name={prevLabel}
-          stroke={COLORS.muted}
-          strokeWidth={1.8}
-          strokeDasharray="5 4"
-          dot={false}
-        />
+        {showPrev && (
+          <Line
+            type="monotone"
+            dataKey="prev"
+            name={prevLabel}
+            stroke={COLORS.muted}
+            strokeWidth={1.8}
+            strokeDasharray="5 4"
+            dot={false}
+          />
+        )}
       </ComposedChart>
     </ChartFrame>
   );
@@ -165,7 +176,11 @@ export function CompareBars({
           tickFormatter={(v) => formatCompactRupiah(v).replace('Rp', '')}
         />
         <Tooltip contentStyle={tooltipStyle} formatter={(v, n) => [formatRupiah(v), n]} />
-        <Legend iconType="circle" wrapperStyle={{ fontSize: 12 }} formatter={legendText} />
+        <Legend
+          iconType="circle"
+          wrapperStyle={{ fontSize: 12 }}
+          formatter={legendText}
+        />
         <Bar dataKey="a" name={aLabel} fill={COLORS.muted} radius={[6, 6, 0, 0]} />
         <Bar dataKey="b" name={bLabel} fill={COLORS.gold} radius={[6, 6, 0, 0]} />
       </BarChart>
@@ -237,9 +252,7 @@ function HBarsTooltip({ active, payload, label, formatTooltip, maxWidth }) {
         color: 'var(--gh-ink)',
       }}
     >
-      <div style={{ fontWeight: 600, marginBottom: 4, lineHeight: 1.35 }}>
-        {title}
-      </div>
+      <div style={{ fontWeight: 600, marginBottom: 4, lineHeight: 1.35 }}>{title}</div>
       <div style={{ color: 'var(--gh-ink-soft)' }}>
         {item?.name}: <strong>{formatTooltip(item?.value)}</strong>
       </div>
@@ -298,12 +311,16 @@ export function HBars({
             axisLine={false}
             width={yAxisWidth}
             interval={0}
-            tick={<SingleLineYAxisTick maxChars={maxLabelChars} fontSize={tickFontSize} />}
+            tick={
+              <SingleLineYAxisTick maxChars={maxLabelChars} fontSize={tickFontSize} />
+            }
           />
           <Tooltip
             allowEscapeViewBox={{ x: false, y: true }}
             wrapperStyle={{ ...tooltipWrapperStyle, maxWidth: tooltipWidth }}
-            content={<HBarsTooltip formatTooltip={formatTooltip} maxWidth={tooltipWidth} />}
+            content={
+              <HBarsTooltip formatTooltip={formatTooltip} maxWidth={tooltipWidth} />
+            }
           />
           <Bar dataKey={valueKey} name={label} radius={[0, 6, 6, 0]} barSize={16}>
             {data.map((d, i) => (

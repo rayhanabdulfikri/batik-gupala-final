@@ -8,10 +8,8 @@ const OverviewPage = lazy(() => import('./pages/OverviewPage.jsx'));
 const TransactionsPage = lazy(() => import('./pages/TransactionsPage.jsx'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage.jsx'));
 const ProductsPage = lazy(() => import('./pages/ProductsPage.jsx'));
-const ExpensesPage = lazy(() => import('./pages/ExpensesPage.jsx'));
 const ReportsPage = lazy(() => import('./pages/ReportsPage.jsx'));
-const ReceivablesPage = lazy(() => import('./pages/ReceivablesPage.jsx'));
-const WithdrawalsPage = lazy(() => import('./pages/WithdrawalsPage.jsx'));
+const FundsPage = lazy(() => import('./pages/FundsPage.jsx'));
 const ImportDataPage = lazy(() => import('./pages/ImportDataPage.jsx'));
 const ImportHistoryPage = lazy(() => import('./pages/ImportHistoryPage.jsx'));
 const DataQualityPage = lazy(() => import('./pages/DataQualityPage.jsx'));
@@ -29,10 +27,17 @@ export default function App() {
           <Route path="transactions" element={<TransactionsPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
           <Route path="products" element={<ProductsPage />} />
-          <Route path="expenses" element={<ExpensesPage />} />
           <Route path="reports" element={<ReportsPage />} />
-          <Route path="receivables" element={<ReceivablesPage />} />
-          <Route path="withdrawals" element={<WithdrawalsPage />} />
+          <Route path="funds" element={<FundsPage />} />
+          <Route path="expenses" element={<Navigate to="/reports" replace />} />
+          <Route
+            path="receivables"
+            element={<Navigate to="/funds?tab=receivables" replace />}
+          />
+          <Route
+            path="withdrawals"
+            element={<Navigate to="/funds?tab=withdrawals" replace />}
+          />
           <Route path="data/import" element={<ImportDataPage />} />
           <Route path="data/history" element={<ImportHistoryPage />} />
           <Route path="data/quality" element={<DataQualityPage />} />

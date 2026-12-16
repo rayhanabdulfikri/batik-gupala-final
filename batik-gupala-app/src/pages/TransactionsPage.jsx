@@ -17,7 +17,7 @@ import { useUI } from '../contexts/UIContext.jsx';
 import useDebounce from '../hooks/useDebounce.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import usePeriodData from '../hooks/usePeriodData.js';
-import { buildFeeMaps, growth, isValid, lineRevenue } from '../utils/metrics.js';
+import { buildFeeMaps, feeComponentsForOrder, growth, isValid, lineRevenue } from '../utils/metrics.js';
 import {
   formatDate,
   formatNumber,
@@ -38,6 +38,7 @@ function groupLinesIntoOrders(lines, feeMaps) {
         channel: line.channel,
         courier: line.courier,
         payment: line.payment,
+        tracking: line.tracking || '',
         lines: [],
         qty: 0,
         revenue: 0,
@@ -46,6 +47,9 @@ function groupLinesIntoOrders(lines, feeMaps) {
     }
     const order = orderMap.get(line.orderId);
     order.lines.push(line);
+    if (!order.tracking && line.tracking) {
+      order.tracking = line.tracking;
+    }
     order.qty += line.qty;
     order.revenue += lineRevenue(line);
     order.amount = line.orderAmount || order.amount;
@@ -66,6 +70,10 @@ const sortOptions = [
   { value: 'revenue-desc', label: 'Revenue tertinggi' },
   { value: 'revenue-asc', label: 'Revenue terendah' },
 ];
+
+// Halaman lacak resi (pola cekresi.com) dibuka di tab baru saat nomor resi diklik.
+const trackingUrl = (tracking) =>
+  `https://cekresi.com/?r=w&noresi=${encodeURIComponent(tracking)}`;
 
 function TransactionsContent() {
   const { t } = useLanguage();
@@ -88,6 +96,15 @@ function TransactionsContent() {
 
   const feeMaps = useMemo(() => buildFeeMaps(earnings, unsettled), [earnings, unsettled]);
   const allOrders = useMemo(() => groupLinesIntoOrders(lines, feeMaps), [lines, feeMaps]);
+  const selectedFees = useMemo(
+    () =>
+      feeComponentsForOrder({
+        orderId: selectedOrder?.orderId,
+        earnings,
+        unsettled,
+      }),
+    [selectedOrder, earnings, unsettled],
+  );
 
   const visibleOrders = useMemo(() => {
     const filtered = allOrders.filter((order) => {
@@ -95,18 +112,24 @@ function TransactionsContent() {
         filters.statuses.length === 0 || filters.statuses.includes(order.status);
       const matchesChannel =
         filters.channels.length === 0 || filters.channels.includes(order.channel);
-      const matchesProvince = filters.province === 'all' || order.province === filters.province;
+      const matchesProvince =
+        filters.province === 'all' || order.province === filters.province;
       const matchesAmount =
         (filters.amount.min === '' || order.revenue >= Number(filters.amount.min)) &&
         (filters.amount.max === '' || order.revenue <= Number(filters.amount.max));
       const matchesQuery =
         !debouncedQuery ||
         order.orderId.includes(debouncedQuery) ||
+        (order.tracking || '').toLowerCase().includes(debouncedQuery) ||
         order.lines.some((line) =>
           `${line.productName} ${line.sellerSku}`.toLowerCase().includes(debouncedQuery),
         );
       return (
-        matchesStatus && matchesChannel && matchesProvince && matchesAmount && matchesQuery
+        matchesStatus &&
+        matchesChannel &&
+        matchesProvince &&
+        matchesAmount &&
+        matchesQuery
       );
     });
     const [field, direction] = sortBy.split('-');
@@ -142,7 +165,9 @@ function TransactionsContent() {
         ...toOptions(allOrders.map((order) => order.province)),
       ],
     },
-    ...(showMoney ? [{ key: 'amount', label: 'Nilai pesanan', type: 'range', unit: 'Rp' }] : []),
+    ...(showMoney
+      ? [{ key: 'amount', label: 'Nilai pesanan', type: 'range', unit: 'Rp' }]
+      : []),
   ];
   const completedCount = allOrders.filter((order) => order.status === 'Selesai').length;
 
@@ -160,6 +185,7 @@ function TransactionsContent() {
         'ID pesanan': order.orderId,
         Tanggal: order.date,
         Status: order.status,
+        'No. Resi': order.tracking || '',
         Produk: order.summary,
         Unit: order.qty,
         Revenue: Math.round(order.revenue),
@@ -200,6 +226,25 @@ function TransactionsContent() {
       key: 'orderId',
       header: t('ID pesanan'),
       render: (order) => <span className="gh-mono">{order.orderId.slice(-10)}</span>,
+    },
+    {
+      key: 'tracking',
+      header: t('No. Resi'),
+      hideOnMobile: true,
+      render: (order) =>
+        order.tracking ? (
+          <a
+            href={trackingUrl(order.tracking)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="gh-mono"
+            onClick={(event) => event.stopPropagation()}
+          >
+            {order.tracking}
+          </a>
+        ) : (
+          <span className="text-muted-gh">-</span>
+        ),
     },
     { key: 'date', header: t('Tanggal'), render: (order) => formatDate(order.date) },
     {
@@ -296,7 +341,7 @@ function TransactionsContent() {
           searchId="transaction-search"
           searchName="transactionSearch"
           searchLabel={t('Cari transaksi')}
-          searchPlaceholder={t('Cari ID pesanan atau produk')}
+          searchPlaceholder={t('Cari ID pesanan, no. resi, atau produk')}
           searchValue={query}
           onSearchChange={handleSearchChange}
         >
@@ -374,6 +419,19 @@ function TransactionsContent() {
               {selectedOrder.payment && (
                 <span className="gh-badge gh-badge-neutral">{selectedOrder.payment}</span>
               )}
+              {selectedOrder.tracking && (
+                <span className="gh-badge gh-badge-neutral">
+                  {t('No. Resi')}:{' '}
+                  <a
+                    href={trackingUrl(selectedOrder.tracking)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="gh-mono"
+                  >
+                    {selectedOrder.tracking}
+                  </a>
+                </span>
+              )}
             </div>
             <div
               className="table-responsive gh-scroll mb-3"
@@ -417,26 +475,82 @@ function TransactionsContent() {
               </table>
             </div>
             {showMoney && (
-              <dl className="row g-2 mb-0">
-                <div className="col-sm-4">
-                  <dt className="fw-normal text-muted-gh">
-                    {t('Total dibayar pembeli')}
-                  </dt>
-                  <dd className="fw-bold">{formatRupiah(selectedOrder.amount)}</dd>
-                </div>
-                <div className="col-sm-4">
-                  <dt className="fw-normal text-muted-gh">{t('Biaya platform')}</dt>
-                  <dd className="fw-bold">
-                    {selectedOrder.fee === null
-                      ? t('Belum tersedia')
-                      : formatRupiah(Math.abs(selectedOrder.fee))}
-                  </dd>
-                </div>
-                <div className="col-sm-4">
-                  <dt className="fw-normal text-muted-gh">{t('Revenue bersih')}</dt>
-                  <dd className="fw-bold">{formatRupiah(selectedOrder.revenue)}</dd>
-                </div>
-              </dl>
+              <>
+                <dl className="row g-2 mb-0">
+                  <div className="col-sm-4">
+                    <dt className="fw-normal text-muted-gh">
+                      {t('Total dibayar pembeli')}
+                    </dt>
+                    <dd className="fw-bold">{formatRupiah(selectedOrder.amount)}</dd>
+                  </div>
+                  <div className="col-sm-4">
+                    <dt className="fw-normal text-muted-gh">{t('Biaya platform')}</dt>
+                    <dd className="fw-bold">
+                      {selectedFees
+                        ? formatRupiah(Math.abs(selectedFees.total))
+                        : selectedOrder.fee === null
+                          ? t('Belum tersedia')
+                          : formatRupiah(Math.abs(selectedOrder.fee))}
+                    </dd>
+                  </div>
+                  <div className="col-sm-4">
+                    <dt className="fw-normal text-muted-gh">{t('Revenue bersih')}</dt>
+                    <dd className="fw-bold">{formatRupiah(selectedOrder.revenue)}</dd>
+                  </div>
+                </dl>
+                {selectedFees && (
+                  <div className="mt-3">
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                      <strong>{t('Rincian 41 biaya potongan platform')}</strong>
+                      <span className="fw-bold">
+                        {formatRupiah(Math.abs(selectedFees.total))}
+                      </span>
+                    </div>
+                    <div
+                      className="table-responsive gh-scroll"
+                      style={{ maxHeight: 240 }}
+                      tabIndex={0}
+                      role="region"
+                      aria-label={t('Rincian 41 biaya potongan platform')}
+                    >
+                      <table className="table table-sm gh-table mb-0">
+                        <tbody>
+                          {selectedFees.components.map((row, index) => (
+                            <tr key={row.label}>
+                              <td className="small">
+                                <span className="text-muted-gh me-1">{index + 1}.</span>
+                                {row.label}
+                              </td>
+                              <td
+                                className={
+                                  row.value < 0
+                                    ? 'text-end small text-danger'
+                                    : 'text-end small'
+                                }
+                              >
+                                {formatRupiah(row.value)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                        <tfoot>
+                          <tr>
+                            <th scope="row">{t('Total 41 komponen')}</th>
+                            <th className="text-end">
+                              {formatRupiah(Math.abs(selectedFees.total))}
+                            </th>
+                          </tr>
+                        </tfoot>
+                      </table>
+                    </div>
+                    <p className="small text-muted-gh mb-0 mt-2">
+                      {t(
+                        'Hanya 41 komponen ini yang mengurangi Omzet menjadi Revenue. Baris biaya lain tidak masuk laporan.',
+                      )}
+                    </p>
+                  </div>
+                )}
+              </>
             )}
           </>
         )}

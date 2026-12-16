@@ -340,7 +340,9 @@ function PreferenceSection() {
             name="currency"
             value={prefs.currency || 'IDR'}
             onChange={(event) => handleSelect('currency', event.target.value)}
-            hint={t('Konversi kurs diatur Back-End. Saat ini nilai tetap tampil dalam Rupiah.')}
+            hint={t(
+              'Konversi kurs diatur Back-End. Saat ini nilai tetap tampil dalam Rupiah.',
+            )}
           >
             {currencyOptions.map((option) => (
               <option key={option.value} value={option.value}>
@@ -404,7 +406,9 @@ function PreferenceSection() {
         className={`gh-security-link ${isTwoFactorOn ? 'is-on' : 'is-off'}`}
         onClick={() => setIsSecurityOpen(true)}
       >
-        {isTwoFactorOn ? t('Autentikasi dua faktor aktif') : t('Autentikasi dua faktor nonaktif')}
+        {isTwoFactorOn
+          ? t('Autentikasi dua faktor aktif')
+          : t('Autentikasi dua faktor nonaktif')}
       </button>
 
       <ModalDialog
@@ -433,7 +437,9 @@ function PreferenceSection() {
         }
       >
         <p className="mb-0">
-          {t('Pengaturan penyedia (kode QR dan kode cadangan) dikerjakan Back-End. Tombol ini hanya mengubah status demo.')}
+          {t(
+            'Pengaturan penyedia (kode QR dan kode cadangan) dikerjakan Back-End. Tombol ini hanya mengubah status demo.',
+          )}
         </p>
       </ModalDialog>
     </SectionCard>

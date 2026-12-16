@@ -4,6 +4,8 @@ import {
   buildPnl,
   dailySeries,
   filterByRange,
+  groupLines,
+  marketingTotals,
   previousRange,
   productRanking,
   summarize,
@@ -17,8 +19,9 @@ const shiftToPreviousMonth = (iso) => {
   return toIso(new Date(year, month - 2, Math.min(day, lastDay)));
 };
 
-// Menghitung seluruh metrik untuk periode terpilih + periode pembanding (satu sumber untuk banyak halaman)
-export default function usePeriodData() {
+// Menghitung seluruh metrik untuk periode terpilih + periode pembanding (satu sumber untuk banyak halaman).
+// `rangeOverride` dipakai untuk cetak laporan dengan periode bebas tanpa mengubah filter topbar.
+export default function usePeriodData(rangeOverride = null) {
   const {
     orders,
     earnings,
@@ -26,19 +29,39 @@ export default function usePeriodData() {
     products,
     campaigns,
     expenses,
-    range,
+    marketingInvoices,
+    productCategories,
+    range: globalRange,
     productMap,
   } = useData();
+  const range = rangeOverride || globalRange;
   return useMemo(() => {
     const prevRange = previousRange(range);
     const lines = filterByRange(orders, range.from, range.to, 'date', range.days);
     const prevDays = range.days ? range.days.map(shiftToPreviousMonth) : null;
-    const prevLines = filterByRange(orders, prevRange.from, prevRange.to, 'date', prevDays);
+    const prevLines = filterByRange(
+      orders,
+      prevRange.from,
+      prevRange.to,
+      'date',
+      prevDays,
+    );
     const cur = summarize(lines);
     const prev = summarize(prevLines);
-    const store = { orders, earnings, unsettled, products, campaigns, expenses };
+    const store = {
+      orders,
+      earnings,
+      unsettled,
+      products,
+      productCategories,
+      campaigns,
+      expenses,
+      marketingInvoices,
+    };
     const pnl = range.from ? buildPnl(store, range.from, range.to, range.days) : null;
-    const curSeries = range.from ? dailySeries(lines, range.from, range.to, range.days) : [];
+    const curSeries = range.from
+      ? dailySeries(lines, range.from, range.to, range.days)
+      : [];
     const prevSeries = prevRange.from
       ? dailySeries(prevLines, prevRange.from, prevRange.to, prevDays)
       : [];
@@ -48,6 +71,16 @@ export default function usePeriodData() {
       prev: prevSeries[i] ? Math.round(prevSeries[i].revenue) : null,
     }));
     const ranking = productRanking(lines, prevLines, productMap);
+    const typeTotals = groupLines(lines, (line) => line.type).map((item) => ({
+      ...item,
+      name: item.name || 'Lainnya',
+    }));
+    const marketing = marketingTotals(
+      marketingInvoices,
+      range.from,
+      range.to,
+      range.days,
+    );
     return {
       range,
       prevRange,
@@ -59,6 +92,19 @@ export default function usePeriodData() {
       curSeries,
       trend,
       ranking,
+      typeTotals,
+      marketing,
     };
-  }, [orders, earnings, unsettled, products, campaigns, expenses, range, productMap]);
+  }, [
+    orders,
+    earnings,
+    unsettled,
+    products,
+    campaigns,
+    expenses,
+    marketingInvoices,
+    productCategories,
+    range,
+    productMap,
+  ]);
 }

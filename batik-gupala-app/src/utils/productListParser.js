@@ -1,4 +1,6 @@
 // Parser & normalizer untuk workbook Product List TikTok Shop (Sheet1, A1:FS*)
+// Mengikuti aturan GUPALA BUSINESS HUB & referensi analisis_visual_product_list_gupala.py.
+
 const MONTHS_ID = [
   'Jan',
   'Feb',
@@ -86,7 +88,9 @@ export function parseIndonesianNumber(value) {
  */
 export function parseReportingPeriod(value) {
   const text = String(value ?? '').trim();
-  const match = text.match(/(\d{2})\/(\d{2})\/(\d{4})\s*[~–-]\s*(\d{2})\/(\d{2})\/(\d{4})/);
+  const match = text.match(
+    /(\d{2})\/(\d{2})\/(\d{4})\s*[~–-]\s*(\d{2})\/(\d{2})\/(\d{4})/,
+  );
   if (!match) {
     return {
       raw: text,
@@ -267,11 +271,38 @@ export const PRODUCT_LIST_CHANNEL_COLS = [
 ];
 
 const PERCENTAGE_COLS = [
-  'Z', 'AB', 'AC', 'AF', 'AH', 'AI', 'AU', 'AV',
-  'BN', 'BP', 'BQ', 'BT', 'BV', 'BW',
-  'CM', 'CO', 'CP', 'CS', 'CU', 'CV',
-  'DN', 'DP', 'DQ', 'DT', 'DV', 'DW',
-  'FJ', 'FL', 'FM', 'FP', 'FR', 'FS',
+  'Z',
+  'AB',
+  'AC',
+  'AF',
+  'AH',
+  'AI',
+  'AU',
+  'AV',
+  'BN',
+  'BP',
+  'BQ',
+  'BT',
+  'BV',
+  'BW',
+  'CM',
+  'CO',
+  'CP',
+  'CS',
+  'CU',
+  'CV',
+  'DN',
+  'DP',
+  'DQ',
+  'DT',
+  'DV',
+  'DW',
+  'FJ',
+  'FL',
+  'FM',
+  'FP',
+  'FR',
+  'FS',
 ].map(colLettersToIndex);
 
 /**
@@ -307,11 +338,16 @@ export function isProductListMatrix(rows) {
 /**
  * Parse matriks sel Sheet1 Product List menjadi satu objek report agregat.
  */
-export function parseProductListRows(rows, fileName = 'product_list.xlsx', sheetName = 'Sheet1') {
+export function parseProductListRows(
+  rows,
+  fileName = 'product_list.xlsx',
+  sheetName = 'Sheet1',
+) {
   const headerIdx = findProductListHeaderIndex(rows);
   if (headerIdx < 0) {
     return {
-      fatal: 'Struktur header tidak sesuai format Product List TikTok Shop (Nama, ID Produk, GMV).',
+      fatal:
+        'Struktur header tidak sesuai format Product List TikTok Shop (Nama, ID Produk, GMV).',
       products: [],
       rejected: [],
     };
@@ -342,8 +378,10 @@ export function parseProductListRows(rows, fileName = 'product_list.xlsx', sheet
     const excelRow = i + 1;
     const rawName = row[IDX.name];
     const rawId = row[IDX.productId];
-    if ((rawName === null || rawName === undefined || rawName === '') &&
-        (rawId === null || rawId === undefined || rawId === '')) {
+    if (
+      (rawName === null || rawName === undefined || rawName === '') &&
+      (rawId === null || rawId === undefined || rawId === '')
+    ) {
       continue;
     }
 

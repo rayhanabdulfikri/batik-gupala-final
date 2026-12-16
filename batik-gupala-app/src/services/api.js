@@ -26,7 +26,8 @@ export const ENDPOINTS = {
   settings: 'GET|PUT /api/v1/settings',
   insight:
     'POST /api/v1/insights  (Gen AI diakses via Back-End, angka berasal dari metrics)',
-  translate: 'POST /api/v1/translate  { text, source, target } -> { text }  (proxy Google Cloud Translation)',
+  translate:
+    'POST /api/v1/translate  { text, source, target } -> { text }  (proxy Google Cloud Translation)',
   exchangeRate: 'GET /api/v1/exchange-rate?base=IDR&target=USD  -> { rate }',
   syncStatus: 'GET /api/v1/sync/status  (batch harian 00.00 WIB)',
 };
@@ -42,7 +43,9 @@ export const FALLBACK_USD_RATE = 0.000062;
 
 export async function fetchExchangeRate() {
   try {
-    const response = await fetch(`${API_BASE_URL}/api/v1/exchange-rate?base=IDR&target=USD`);
+    const response = await fetch(
+      `${API_BASE_URL}/api/v1/exchange-rate?base=IDR&target=USD`,
+    );
     if (!response.ok) {
       throw new Error('Kurs tidak tersedia');
     }

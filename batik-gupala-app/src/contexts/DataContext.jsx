@@ -9,15 +9,32 @@ import {
   useState,
 } from 'react';
 import { loadStored, saveStored, clearStored } from '../utils/local-data.js';
-import { dataBounds } from '../utils/metrics.js';
+import {
+  attachFees,
+  buildOrderFees,
+  dataBounds,
+} from '../utils/metrics.js';
 import { resolveRange } from '../utils/dateRange.js';
 import { formatDateTime, uid } from '../utils/format.js';
-import { KIND_LABEL, ROLES } from '../utils/constants.js';
+import {
+  KIND_LABEL,
+  ROLES,
+  DEFAULT_CATEGORIES,
+  PRODUCT_TYPES,
+} from '../utils/constants.js';
+import { parseSellerSku, normalizeSellerSku, productKey, productName } from '../utils/normalizers.js';
 
 const DataContext = createContext(null);
 export const useData = () => useContext(DataContext);
 
 const MAX_LOG_ITEMS = 30;
+
+// Kategori resmi (KMJ/HEM/KAIN) selalu diambil dari kode SKU Seller agar konsisten di database.
+const withProductCategory = (product) => ({
+  ...product,
+  sellerSku: product.sellerSku || product.key,
+  typeCode: product.typeCode || parseSellerSku(product.key).typeCode,
+});
 
 /*
  * Akun awal untuk login tanpa Back-End.
@@ -49,6 +66,9 @@ const emptyBusinessData = {
   unsettledSnapshots: [],
   products: [],
   productListReports: [],
+  // Kategori produk (KMJ/HEM/KAIN + tambahan dari penjual).
+  productCategories: DEFAULT_CATEGORIES.map((item) => ({ ...item })),
+  marketingInvoices: [],
   expenses: [],
   campaigns: [],
   importHistory: [],
@@ -108,16 +128,25 @@ function mergeOrders(state, result) {
   const knownKeys = new Set(state.products.map((product) => product.key));
   const newProducts = [];
   result.lines.forEach((line) => {
-    if (knownKeys.has(line.productKey)) {
+    if (knownKeys.has(line.sellerSku)) {
       return;
     }
-    knownKeys.add(line.productKey);
+    knownKeys.add(line.sellerSku);
     newProducts.push({
-      key: line.productKey,
-      name: line.productName,
+      key: line.sellerSku,
+      name: line.sellerSku,
+      // SKU ID dari platform disimpan sebagai referensi read-only.
+      skuId: line.skuId || '',
       motif: line.motif,
       type: line.type,
-      price: line.unitPrice,
+      // Kategori resmi diambil dari kode SKU Seller (KMJ/HEM/KAIN) dan disimpan ke database.
+      typeCode: line.productKey
+        ? String(line.productKey).split('|')[0]
+        : parseSellerSku(line.sellerSku).typeCode,
+      price: Math.round(
+        (Number(line.unitPrice) || 0) -
+          (Number(line.sellerDiscount) || 0) / (Number(line.qty) || 1),
+      ),
       hpp: 0,
       hppDummy: false,
       active: true,
@@ -163,7 +192,9 @@ function mergeEarnings(state, result) {
 }
 
 function mergeUnsettled(state, result) {
-  const existing = Array.isArray(state.unsettledSnapshots) ? state.unsettledSnapshots : [];
+  const existing = Array.isArray(state.unsettledSnapshots)
+    ? state.unsettledSnapshots
+    : [];
   const totalAmount = result.records.reduce((s, r) => s + (r.estSettlement || 0), 0);
   const orderCount = new Set(result.records.map((r) => r.orderId).filter(Boolean)).size;
   const snapshotKey = result.downloadedAt || result.fileName;
@@ -189,8 +220,31 @@ function mergeUnsettled(state, result) {
   };
 }
 
+function mergeInvoices(state, result) {
+  const existing = Array.isArray(state.marketingInvoices)
+    ? state.marketingInvoices
+    : [];
+  const invoiceMap = new Map(existing.map((row) => [row.id, row]));
+  let accepted = 0;
+  let duplicates = 0;
+  result.records.forEach((record) => {
+    if (invoiceMap.has(record.id)) {
+      duplicates += 1;
+    } else {
+      accepted += 1;
+    }
+    invoiceMap.set(record.id, record);
+  });
+  return {
+    changes: { marketingInvoices: [...invoiceMap.values()] },
+    report: { accepted, duplicates },
+  };
+}
+
 function mergeProductList(state, result) {
-  const existing = Array.isArray(state.productListReports) ? state.productListReports : [];
+  const existing = Array.isArray(state.productListReports)
+    ? state.productListReports
+    : [];
   const reportEntry = {
     reportId: result.reportId,
     sourceFileName: result.sourceFileName || result.fileName,
@@ -208,7 +262,9 @@ function mergeProductList(state, result) {
   };
   const isDuplicate = existing.some((item) => item.reportId === reportEntry.reportId);
   const nextReports = isDuplicate
-    ? existing.map((item) => (item.reportId === reportEntry.reportId ? reportEntry : item))
+    ? existing.map((item) =>
+        item.reportId === reportEntry.reportId ? reportEntry : item,
+      )
     : [reportEntry, ...existing];
   return {
     changes: {
@@ -239,6 +295,9 @@ function applyImportResult(state, result) {
   }
   if (result.kind === 'productList') {
     merged = mergeProductList(state, result);
+  }
+  if (result.kind === 'invoice') {
+    merged = mergeInvoices(state, result);
   }
 
   const historyItem = {
@@ -281,9 +340,29 @@ export function DataProvider({ children }) {
           ? { email: 'executive@gupala.id', isProtected: true }
           : {}),
       }));
+    // SKU ID platform dipulihkan dari data pesanan untuk produk yang belum menyimpannya.
+    const skuBySeller = new Map();
+    (merged.orders || []).forEach((line) => {
+      if (!line.sellerSku || skuBySeller.has(line.sellerSku)) {
+        return;
+      }
+      const skuId = line.skuId || String(line.key || '').split('|')[1] || '';
+      if (skuId) {
+        skuBySeller.set(line.sellerSku, skuId);
+      }
+    });
     return {
       ...merged,
       users: migratedUsers.length > 0 ? migratedUsers : initialUsers,
+      // Data lama belum punya kategori/SKU ID: lengkapi dari SKU Seller & pesanan.
+      productCategories:
+        Array.isArray(merged.productCategories) && merged.productCategories.length
+          ? merged.productCategories
+          : DEFAULT_CATEGORIES.map((item) => ({ ...item })),
+      products: (merged.products || []).map((product) => ({
+        ...withProductCategory(product),
+        skuId: product.skuId || skuBySeller.get(product.key) || '',
+      })),
     };
   });
   const [busy, setBusy] = useState(false);
@@ -303,8 +382,22 @@ export function DataProvider({ children }) {
     [preset, bounds, custom],
   );
   const productMap = useMemo(
-    () => Object.fromEntries(state.products.map((product) => [product.key, product])),
+    () =>
+      Object.fromEntries(
+        state.products.map((product) => {
+          const item = withProductCategory(product);
+          return [item.key, item];
+        }),
+      ),
     [state.products],
+  );
+  const feesByOrder = useMemo(
+    () => buildOrderFees(state.orders, state.earnings, state.unsettled),
+    [state.orders, state.earnings, state.unsettled],
+  );
+  const orders = useMemo(
+    () => attachFees(state.orders, feesByOrder),
+    [state.orders, feesByOrder],
   );
 
   const patch = useCallback((buildChanges) => {
@@ -315,6 +408,9 @@ export function DataProvider({ children }) {
     setState((current) => ({
       ...current,
       ...payload,
+      ...(Array.isArray(payload.products)
+        ? { products: payload.products.map(withProductCategory) }
+        : {}),
       dataSource: source,
       ...addLog(current, logTitle, logDetail),
     }));
@@ -355,10 +451,83 @@ export function DataProvider({ children }) {
         patch((s) => ({
           importHistory: s.importHistory.filter((item) => item.id !== id),
         })),
-      saveProduct: (product) =>
-        patch((s) => ({
-          products: upsertItem(s.products, { ...product, hppDummy: false }, 'key'),
-        })),
+      saveProduct: (input) =>
+        patch((s) => {
+          const categories =
+            Array.isArray(s.productCategories) && s.productCategories.length
+              ? s.productCategories
+              : DEFAULT_CATEGORIES;
+          const labelByCode = Object.fromEntries(
+            categories.map((item) => [item.code, item.label]),
+          );
+          const previousKey = input.previousKey || input.key;
+          const sellerSku = normalizeSellerSku(input.sellerSku ?? input.key);
+          const parsed = parseSellerSku(sellerSku);
+          // Kategori ditentukan penjual; bila kosong ikut kode SKU Seller.
+          const typeCode = labelByCode[input.typeCode]
+            ? input.typeCode
+            : parsed.typeCode;
+          const typeLabel = labelByCode[typeCode] || PRODUCT_TYPES[typeCode] || parsed.type;
+          const next = {
+            ...input,
+            key: sellerSku,
+            name: sellerSku,
+            sellerSku,
+            motif: parsed.motif,
+            type: typeLabel,
+            typeCode,
+            hppDummy: false,
+          };
+          delete next.previousKey;
+          const products = upsertItem(
+            previousKey !== sellerSku
+              ? s.products.filter((item) => item.key !== previousKey)
+              : s.products,
+            next,
+            'key',
+          );
+          // Baris pesanan ikut diperbarui agar kode SKU/kategori tetap sinkron.
+          const orders =
+            previousKey !== sellerSku || parsed.typeCode !== typeCode
+              ? s.orders.map((line) =>
+                  line.sellerSku === previousKey
+                    ? {
+                        ...line,
+                        sellerSku,
+                        productKey: productKey(typeCode, parsed.motif),
+                        productName: productName(typeLabel, parsed.motif),
+                        motif: parsed.motif,
+                        type: typeLabel,
+                      }
+                    : line,
+                )
+              : s.orders;
+          return { products, orders };
+        }),
+      // Kategori baru ditentukan penjual.
+      saveCategory: ({ code, label } = {}) =>
+        patch((s) => {
+          const cleanCode = String(code || '').trim().toUpperCase();
+          const cleanLabel = String(label || '').trim();
+          if (!cleanCode || !cleanLabel) {
+            return {};
+          }
+          const existing = Array.isArray(s.productCategories)
+            ? s.productCategories
+            : DEFAULT_CATEGORIES;
+          if (existing.some((item) => item.code === cleanCode)) {
+            return {};
+          }
+          return {
+            productCategories: [...existing, { code: cleanCode, label: cleanLabel }],
+            ...addLog(
+              s,
+              'Kategori produk ditambahkan',
+              `${cleanCode} · ${cleanLabel}`,
+            ),
+          };
+        }),
+      // HPP diinput manual per produk pada menu Produk.
       deleteProduct: (key) =>
         patch((s) => ({ products: s.products.filter((item) => item.key !== key) })),
       saveExpense: (expense) =>
@@ -418,6 +587,8 @@ export function DataProvider({ children }) {
   const value = useMemo(
     () => ({
       ...state,
+      orders,
+      feesByOrder,
       bounds,
       range,
       productMap,
@@ -435,7 +606,7 @@ export function DataProvider({ children }) {
         Boolean(state.productList?.products?.length),
       ...actions,
     }),
-    [state, bounds, range, productMap, busy, preset, custom, actions],
+    [state, orders, feesByOrder, bounds, range, productMap, busy, preset, custom, actions],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

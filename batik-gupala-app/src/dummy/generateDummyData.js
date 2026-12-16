@@ -1,6 +1,7 @@
 // Pembuat Data Dummy: memakai data asli hasil ekspor TikTok Shop (seed) lalu melengkapi data yang belum ada
 // (HPP, kampanye iklan/ROAS, pengeluaran) dengan nilai simulasi agar dashboard terisi dan bervariasi.
 import { uid } from '../utils/format.js';
+import { parseSellerSku } from '../utils/normalizers.js';
 
 function rng(seed) {
   let s = seed;
@@ -17,15 +18,16 @@ export async function generateDummyData() {
 
   const byKey = {};
   seed.orders.forEach((o) => {
-    byKey[o.productKey] ||= {
-      key: o.productKey,
-      name: o.productName,
+    byKey[o.sellerSku] ||= {
+      key: o.sellerSku,
+      name: o.sellerSku,
       motif: o.motif,
       type: o.type,
+      typeCode: parseSellerSku(o.sellerSku).typeCode,
       prices: {},
     };
-    byKey[o.productKey].prices[o.unitPrice] =
-      (byKey[o.productKey].prices[o.unitPrice] || 0) + 1;
+    byKey[o.sellerSku].prices[o.unitPrice] =
+      (byKey[o.sellerSku].prices[o.unitPrice] || 0) + 1;
   });
   // HPP simulasi sebagai persentase harga jual (produk batik dijual dengan diskon besar di TikTok Shop)
   const hppRatio = { Kemeja: [0.24, 0.3], Hem: [0.26, 0.32], Kain: [0.3, 0.36] };

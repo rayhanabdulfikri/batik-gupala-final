@@ -1,12 +1,9 @@
 import { useMemo, useState } from 'react';
 import DataTable from '../components/DataTable.jsx';
 import EmptyState from '../components/EmptyState.jsx';
-import FilterSelect from '../components/FilterSelect.jsx';
 import Icon from '../components/Icons.jsx';
 import ModalDialog from '../components/ModalDialog.jsx';
-import MultiFilter, { emptyFilterValue } from '../components/MultiFilter.jsx';
-import NoDataGuard from '../components/NoDataGuard.jsx';
-import PageHeader from '../components/PageHeader.jsx';
+import MultiFilter from '../components/MultiFilter.jsx';
 import SectionCard from '../components/SectionCard.jsx';
 import StatCard from '../components/StatCard.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
@@ -16,12 +13,16 @@ import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
 import useDebounce from '../hooks/useDebounce.js';
-import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { calculateReceivables } from '../utils/receivablesCalculator.js';
-import { formatDate, formatDateRange, formatNumber, formatRupiah } from '../utils/format.js';
+import {
+  formatDate,
+  formatDateRange,
+  formatNumber,
+  formatRupiah,
+} from '../utils/format.js';
 
 const sortOptions = [
-  { value: 'nominal-desc', label: 'Nominal tertinggi' },
+  { value: 'all', label: 'Nominal tertinggi (default)' },
   { value: 'nominal-asc', label: 'Nominal terendah' },
   { value: 'date-desc', label: 'Tanggal terbaru' },
   { value: 'date-asc', label: 'Tanggal terlama' },
@@ -43,14 +44,14 @@ const statusTone = (row) => {
   return 'neutral';
 };
 
-function ReceivablesContent() {
+export function ReceivablesContent() {
   const { t } = useLanguage();
   const { notify } = useUI();
-  const { orders, unsettled, earnings, unsettledAt, unsettledSnapshots, range } = useData();
+  const { orders, unsettled, earnings, unsettledAt, unsettledSnapshots, range } =
+    useData();
 
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebounce(query, 200).trim().toLowerCase();
-  const [sortBy, setSortBy] = useState('nominal-desc');
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   const calc = useMemo(
@@ -82,14 +83,20 @@ function ReceivablesContent() {
         options: [
           { value: 'Perlu Dikirim', label: 'Perlu Dikirim' },
           { value: 'Sedang Transit', label: 'Sedang Transit' },
-          { value: 'Terkirim, Menunggu Penyelesaian', label: 'Terkirim, Menunggu Penyelesaian' },
+          {
+            value: 'Terkirim, Menunggu Penyelesaian',
+            label: 'Terkirim, Menunggu Penyelesaian',
+          },
         ],
       },
       {
         key: 'substatus',
         label: 'Substatus',
         type: 'select',
-        options: [{ value: 'all', label: 'Semua substatus' }, ...uniqueVals(calc.items.map((i) => i.substatus))],
+        options: [
+          { value: 'all', label: 'Semua substatus' },
+          ...uniqueVals(calc.items.map((i) => i.substatus)),
+        ],
       },
       {
         key: 'aging',
@@ -105,15 +112,22 @@ function ReceivablesContent() {
         key: 'reason',
         label: 'Alasan Penunggakan',
         type: 'select',
-        options: [{ value: 'all', label: 'Semua alasan' }, ...uniqueVals(calc.items.map((i) => i.reason))],
+        options: [
+          { value: 'all', label: 'Semua alasan' },
+          ...uniqueVals(calc.items.map((i) => i.reason)),
+        ],
       },
       {
         key: 'payment',
         label: 'Payment Method',
         type: 'select',
-        options: [{ value: 'all', label: 'Semua metode' }, ...uniqueVals(calc.items.map((i) => i.paymentMethod))],
+        options: [
+          { value: 'all', label: 'Semua metode' },
+          ...uniqueVals(calc.items.map((i) => i.paymentMethod)),
+        ],
       },
       { key: 'nominal', label: 'Nominal Piutang', type: 'range', unit: 'Rp' },
+      { key: 'sort', label: 'Urutkan', type: 'select', options: sortOptions },
     ];
   }, [calc.items]);
 
@@ -124,6 +138,7 @@ function ReceivablesContent() {
     reason: 'all',
     payment: 'all',
     nominal: { min: '', max: '' },
+    sort: 'all',
   }));
 
   const filteredItems = useMemo(() => {
@@ -155,6 +170,7 @@ function ReceivablesContent() {
         return minOk && maxOk;
       });
 
+    const sortBy = filters.sort;
     return [...list].sort((a, b) => {
       if (sortBy === 'nominal-asc') {
         return (a.nominal ?? -1) - (b.nominal ?? -1);
@@ -167,7 +183,7 @@ function ReceivablesContent() {
       }
       return (b.nominal ?? -1) - (a.nominal ?? -1);
     });
-  }, [calc.items, debouncedQuery, filters, sortBy]);
+  }, [calc.items, debouncedQuery, filters]);
 
   const handleExport = async (type) => {
     try {
@@ -185,8 +201,11 @@ function ReceivablesContent() {
         'Shipping Provider': row.shippingProvider,
         'Estimasi Penyelesaian': row.estSettlementDate || '-',
         'Alasan Penunggakan': row.reason,
-        'Umur Piutang': row.agingDays !== null ? `${row.agingDays} hari (${row.agingBasis})` : '-',
-        'Nominal Piutang': row.hasUnsettledRecord ? row.nominal : 'Nominal belum direkonsiliasi',
+        'Umur Piutang':
+          row.agingDays !== null ? `${row.agingDays} hari (${row.agingBasis})` : '-',
+        'Nominal Piutang': row.hasUnsettledRecord
+          ? row.nominal
+          : 'Nominal belum direkonsiliasi',
       }));
       if (type === 'csv') {
         exportCsv(rows, 'piutang-tiktok-gupala.csv');
@@ -257,18 +276,13 @@ function ReceivablesContent() {
     },
   ];
 
-  const resetAll = () => {
-    setQuery('');
-    setFilters(emptyFilterValue(filterFields));
-    setSortBy('nominal-desc');
-  };
-
   return (
     <>
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div className="d-flex flex-wrap align-items-center gap-2">
           <span className="gh-badge gh-badge-gold">
-            Data piutang diperbarui pada: {calc.kpis.snapshotAt || 'Belum ada snapshot Status Pembayaran'}
+            Data piutang diperbarui pada:{' '}
+            {calc.kpis.snapshotAt || 'Belum ada snapshot Status Pembayaran'}
           </span>
           <span className="gh-badge gh-badge-neutral">
             Periode pesanan: {formatDateRange(range.from, range.to)}
@@ -419,36 +433,16 @@ function ReceivablesContent() {
           </div>
         }
       >
-        <div className="p-3 pb-0">
-          <TableToolbar
-            searchValue={query}
-            onSearchChange={setQuery}
-            searchPlaceholder="Cari Order ID atau alasan..."
-            filterSlot={
-              <div className="d-flex flex-wrap gap-2">
-                <MultiFilter
-                  fields={filterFields}
-                  value={filters}
-                  onChange={setFilters}
-                />
-                <FilterSelect
-                  legend="Urutkan piutang"
-                  name="rec-sort"
-                  value={sortBy}
-                  options={sortOptions}
-                  onChange={setSortBy}
-                />
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-secondary"
-                  onClick={resetAll}
-                >
-                  Reset
-                </button>
-              </div>
-            }
-          />
-        </div>
+        <TableToolbar
+          searchId="receivable-search"
+          searchName="receivableSearch"
+          searchLabel="Cari Order ID atau alasan"
+          searchPlaceholder="Cari Order ID atau alasan..."
+          searchValue={query}
+          onSearchChange={(event) => setQuery(event.target.value)}
+        >
+          <MultiFilter fields={filterFields} value={filters} onApply={setFilters} />
+        </TableToolbar>
         <DataTable
           caption="Tabel detail piutang TikTok per Order ID"
           columns={columns}
@@ -469,7 +463,11 @@ function ReceivablesContent() {
           <DataTable
             caption="Daftar pesanan retur"
             columns={[
-              { key: 'orderId', header: 'Order ID', render: (r) => <span className="gh-mono">{r.orderId}</span> },
+              {
+                key: 'orderId',
+                header: 'Order ID',
+                render: (r) => <span className="gh-mono">{r.orderId}</span>,
+              },
               { key: 'status', header: 'Status' },
               { key: 'cancelType', header: 'Tipe Return' },
               { key: 'reason', header: 'Keterangan' },
@@ -517,10 +515,15 @@ function ReceivablesContent() {
           </dl>
           {selectedOrder.skuLines?.length > 0 && (
             <>
-              <h3 className="gh-label mb-2">Rincian Baris SKU ({selectedOrder.skuLines.length})</h3>
+              <h3 className="gh-label mb-2">
+                Rincian Baris SKU ({selectedOrder.skuLines.length})
+              </h3>
               <ul className="list-group list-group-flush small">
                 {selectedOrder.skuLines.map((line, idx) => (
-                  <li key={`${line.key || line.skuId || idx}`} className="list-group-item px-0">
+                  <li
+                    key={`${line.key || line.skuId || idx}`}
+                    className="list-group-item px-0"
+                  >
                     <div className="fw-semibold">
                       {line.productName || line.sellerSku || line.skuName || 'SKU'}
                     </div>
@@ -537,21 +540,6 @@ function ReceivablesContent() {
           )}
         </ModalDialog>
       )}
-    </>
-  );
-}
-
-export default function ReceivablesPage() {
-  useDocumentTitle('Piutang TikTok');
-  return (
-    <>
-      <PageHeader
-        title="Piutang TikTok"
-        description="Pemantauan pesanan yang masih menjadi piutang, umur piutang, dan rekonsiliasi Status Pembayaran."
-      />
-      <NoDataGuard>
-        <ReceivablesContent />
-      </NoDataGuard>
     </>
   );
 }

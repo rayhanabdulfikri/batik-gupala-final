@@ -15,18 +15,20 @@ import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { PRODUCT_TYPES } from '../utils/constants.js';
+import { DEFAULT_CATEGORIES } from '../utils/constants.js';
+import { normalizeSellerSku } from '../utils/normalizers.js';
 import { groupLines } from '../utils/metrics.js';
 import { formatNumber, formatPercent, formatRupiah } from '../utils/format.js';
 
-const emptyProduct = { name: '', motif: '', type: 'Kemeja', price: '', hpp: '' };
-
-const productFilterFields = [
+const buildProductFilterFields = (categories) => [
   {
     key: 'types',
     label: 'Jenis produk',
     type: 'checkbox',
-    options: Object.values(PRODUCT_TYPES).map((type) => ({ value: type, label: type })),
+    options: categories.map((category) => ({
+      value: category.label,
+      label: category.label,
+    })),
   },
   {
     key: 'hppStatus',
@@ -50,17 +52,56 @@ function ProductsContent() {
   const { t } = useLanguage();
   const { can } = useAuth();
   const { notify, confirm } = useUI();
-  const { products, orders, saveProduct, deleteProduct } = useData();
+  const { products, orders, saveProduct, deleteProduct, productCategories, saveCategory } =
+    useData();
+  const categories =
+    Array.isArray(productCategories) && productCategories.length
+      ? productCategories
+      : DEFAULT_CATEGORIES;
+  const productFilterFields = useMemo(
+    () => buildProductFilterFields(categories),
+    [categories],
+  );
   const [query, setQuery] = useState('');
   const [filters, setFilters] = useState(() => emptyFilterValue(productFilterFields));
   const [form, setForm] = useState(null);
   const [errors, setErrors] = useState({});
+  const [catForm, setCatForm] = useState(null);
+  const [catErrors, setCatErrors] = useState({});
   const canEditHpp = can('product.hpp');
+
+  // HPP diinput manual per produk.
+  const effectiveHpp = (product) => Number(product.hpp) || 0;
+
+  // Harga jual = SKU Unit Original Price − SKU Seller Discount (per unit),
+  // diambil dari transaksi terbaru tiap SKU. Data lama di produk jadi cadangan.
+  const priceByProduct = useMemo(() => {
+    const latest = {};
+    orders.forEach((line) => {
+      const qty = Number(line.qty) || 0;
+      const unitPrice = Number(line.unitPrice) || 0;
+      // Abaikan baris hadiah/ gratis agar harga jual tidak menjadi 0.
+      if (!line.sellerSku || qty <= 0 || unitPrice <= 0) {
+        return;
+      }
+      const sellerDiscount = Number(line.sellerDiscount) || 0;
+      const price = Math.round(unitPrice - sellerDiscount / qty);
+      if (!latest[line.sellerSku] || line.date >= latest[line.sellerSku].date) {
+        latest[line.sellerSku] = { date: line.date, price };
+      }
+    });
+    return Object.fromEntries(
+      Object.entries(latest).map(([key, value]) => [key, value.price]),
+    );
+  }, [orders]);
+
+  const effectivePrice = (product) =>
+    priceByProduct[product.key] ?? (Number(product.price) || 0);
 
   const soldByProduct = useMemo(
     () =>
       Object.fromEntries(
-        groupLines(orders, (line) => line.productKey).map((item) => [
+        groupLines(orders, (line) => line.sellerSku).map((item) => [
           item.name,
           item.units,
         ]),
@@ -70,24 +111,29 @@ function ProductsContent() {
 
   const rows = products
     .filter((product) => product.name.toLowerCase().includes(query.toLowerCase()))
-    .filter((product) => filters.types.length === 0 || filters.types.includes(product.type))
+    .filter(
+      (product) => filters.types.length === 0 || filters.types.includes(product.type),
+    )
     .filter((product) => {
       if (filters.hppStatus === 'filled') {
-        return product.hpp > 0;
+        return effectiveHpp(product) > 0;
       }
       if (filters.hppStatus === 'missing') {
-        return !product.hpp;
+        return !effectiveHpp(product);
       }
       return true;
     })
-    .filter((product) => inRange(product.price, filters.price))
-    .filter((product) => inRange(product.hpp || 0, filters.hpp))
+    .filter((product) => inRange(effectivePrice(product), filters.price))
+    .filter((product) => inRange(effectiveHpp(product), filters.hpp))
     .sort((a, b) => (soldByProduct[b.key] || 0) - (soldByProduct[a.key] || 0));
 
-  const filledCount = products.filter((product) => product.hpp > 0).length;
+  const filledCount = products.filter((product) => effectiveHpp(product) > 0).length;
   const margins = products
-    .filter((product) => product.hpp > 0 && product.price > 0)
-    .map((product) => (product.price - product.hpp) / product.price);
+    .filter((product) => effectiveHpp(product) > 0 && effectivePrice(product) > 0)
+    .map(
+      (product) =>
+        (effectivePrice(product) - effectiveHpp(product)) / effectivePrice(product),
+    );
   const averageMargin =
     margins.length > 0
       ? margins.reduce((sum, value) => sum + value, 0) / margins.length
@@ -95,13 +141,23 @@ function ProductsContent() {
 
   const openForm = (product) => {
     setErrors({});
-    setForm(product ? { ...product } : { ...emptyProduct });
+    setForm({
+      ...product,
+      previousKey: product.key,
+      sellerSku: product.sellerSku || product.key,
+      price: effectivePrice(product),
+    });
   };
 
   const validateForm = () => {
     const nextErrors = {};
-    if (!form.key && !form.motif.trim()) {
-      nextErrors.motif = t('Nama motif wajib diisi.');
+    const sku = normalizeSellerSku(form.sellerSku);
+    if (!sku) {
+      nextErrors.sellerSku = t('SKU Seller wajib diisi.');
+    } else if (
+      products.some((product) => product.key === sku && product.key !== form.previousKey)
+    ) {
+      nextErrors.sellerSku = t('SKU Seller sudah dipakai produk lain.');
     }
     if (!(Number(form.price) > 0)) {
       nextErrors.price = t('Harga jual harus lebih dari 0.');
@@ -118,24 +174,41 @@ function ProductsContent() {
     if (Object.keys(nextErrors).length > 0) {
       return;
     }
-    const typeCode = Object.entries(PRODUCT_TYPES).find(
-      ([, label]) => label === form.type,
-    )[0];
-    const key = form.key || `${typeCode}|${form.motif.trim()}`;
-    if (!form.key && products.some((product) => product.key === key)) {
-      setErrors({ motif: t('Produk dengan motif dan jenis ini sudah ada.') });
-      return;
-    }
     saveProduct({
       ...form,
-      key,
-      name: form.key ? form.name : `${form.motif.trim()} · ${form.type}`,
+      sellerSku: normalizeSellerSku(form.sellerSku),
       price: Number(form.price),
       hpp: Number(form.hpp || 0),
       active: form.active ?? true,
     });
-    notify('success', form.key ? t('Produk diperbarui') : t('Produk ditambahkan'));
+    notify('success', t('Produk diperbarui'));
     setForm(null);
+  };
+
+  const openCategoryForm = () => {
+    setCatErrors({});
+    setCatForm({ code: '', label: '' });
+  };
+
+  const submitCategory = () => {
+    const code = String(catForm.code || '').trim().toUpperCase();
+    const label = String(catForm.label || '').trim();
+    const nextErrors = {};
+    if (!/^[A-Z0-9]{2,8}$/.test(code)) {
+      nextErrors.code = t('Kode 2–8 huruf/angka, contoh: TAS.');
+    } else if (categories.some((item) => item.code === code)) {
+      nextErrors.code = t('Kode kategori sudah dipakai.');
+    }
+    if (!label) {
+      nextErrors.label = t('Nama kategori wajib diisi.');
+    }
+    setCatErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      return;
+    }
+    saveCategory({ code, label });
+    notify('success', t('Kategori ditambahkan'));
+    setCatForm(null);
   };
 
   const handleDelete = async (product) => {
@@ -155,9 +228,28 @@ function ProductsContent() {
 
   const columns = [
     {
+      key: 'skuId',
+      header: t('SKU ID'),
+      hideOnMobile: true,
+      render: (product) =>
+        product.skuId ? <code>{product.skuId}</code> : '-',
+    },
+    {
       key: 'name',
-      header: t('Produk'),
-      render: (product) => <strong>{product.name}</strong>,
+      header: t('SKU Seller'),
+      render: (product) => <strong>{product.sellerSku || product.name}</strong>,
+    },
+    {
+      key: 'typeCode',
+      header: t('Kategori'),
+      render: (product) => (
+        <span>
+          <strong>{product.typeCode || '-'}</strong>
+          <span className="d-block gh-text-secondary text-muted-gh">
+            {product.type}
+          </span>
+        </span>
+      ),
     },
     {
       key: 'sold',
@@ -170,16 +262,16 @@ function ProductsContent() {
       key: 'price',
       header: t('Harga jual'),
       align: 'end',
-      render: (product) => formatRupiah(product.price),
+      render: (product) => formatRupiah(effectivePrice(product)),
     },
     {
       key: 'hpp',
       header: 'HPP',
       align: 'end',
       render: (product) =>
-        product.hpp ? (
+        effectiveHpp(product) ? (
           <span>
-            {formatRupiah(product.hpp)}
+            {formatRupiah(effectiveHpp(product))}
             {product.hppDummy && (
               <span className="d-block gh-text-secondary text-muted-gh">
                 {t('Simulasi')}
@@ -196,8 +288,10 @@ function ProductsContent() {
       align: 'end',
       hideOnMobile: true,
       render: (product) =>
-        product.hpp && product.price
-          ? formatPercent((product.price - product.hpp) / product.price)
+        effectiveHpp(product) && effectivePrice(product)
+          ? formatPercent(
+              (effectivePrice(product) - effectiveHpp(product)) / effectivePrice(product),
+            )
           : '-',
     },
     {
@@ -280,18 +374,18 @@ function ProductsContent() {
         action={
           <button
             type="button"
-            className="btn btn-gold btn-sm gh-icon-text"
-            onClick={() => openForm(null)}
+            className="btn btn-sm btn-outline-secondary"
+            onClick={openCategoryForm}
           >
-            <Icon name="plus" size={16} /> {t('Tambah produk')}
+            <Icon name="plus" size={16} /> {t('Tambah kategori')}
           </button>
         }
       >
         <TableToolbar
           searchId="product-search"
           searchName="productSearch"
-          searchLabel={t('Cari produk')}
-          searchPlaceholder={t('Cari produk')}
+          searchLabel={t('Cari SKU Seller')}
+          searchPlaceholder={t('Cari SKU Seller')}
           searchValue={query}
           onSearchChange={(event) => setQuery(event.target.value)}
         >
@@ -314,8 +408,8 @@ function ProductsContent() {
       <ModalDialog
         open={Boolean(form)}
         onClose={() => setForm(null)}
-        title={form?.key ? t('Ubah produk & HPP') : t('Tambah produk')}
-        subtitle={t('HPP dipakai untuk menghitung laba kotor dan margin.')}
+        title={t('Ubah produk')}
+        subtitle={t('HPP diinput manual per produk dan dipakai untuk menghitung laba kotor.')}
         footer={
           <>
             <button
@@ -333,58 +427,60 @@ function ProductsContent() {
       >
         {form && (
           <>
-            {form.key ? (
-              <p className="fw-semibold">{form.name}</p>
-            ) : (
-              <>
-                <FormField
-                  label={t('Motif')}
-                  name="motif"
-                  value={form.motif}
-                  error={errors.motif}
-                  onChange={(event) => setForm({ ...form, motif: event.target.value })}
-                  placeholder="Parang Godongan"
-                />
-                <FormField
-                  as="select"
-                  label={t('Jenis')}
-                  name="type"
-                  value={form.type}
-                  onChange={(event) => setForm({ ...form, type: event.target.value })}
-                >
-                  {Object.values(PRODUCT_TYPES).map((type) => (
-                    <option key={type} value={type}>
-                      {type}
-                    </option>
-                  ))}
-                </FormField>
-              </>
-            )}
-            <div className="row">
-              <div className="col-6">
-                <FormField
-                  type="number"
-                  min="0"
-                  label={t('Harga jual (Rp)')}
-                  name="price"
-                  value={form.price}
-                  error={errors.price}
-                  onChange={(event) => setForm({ ...form, price: event.target.value })}
-                />
-              </div>
-              <div className="col-6">
-                <FormField
-                  type="number"
-                  min="0"
-                  label={t('HPP per unit (Rp)')}
-                  name="hpp"
-                  value={form.hpp}
-                  error={errors.hpp}
-                  disabled={!canEditHpp}
-                  onChange={(event) => setForm({ ...form, hpp: event.target.value })}
-                />
-              </div>
-            </div>
+            <p className="fw-semibold">{form.name}</p>
+            <p className="gh-text-secondary text-muted-gh small">
+              {t('SKU ID (dari platform, tidak dapat diubah):')}{' '}
+              <code>{form.skuId || '-'}</code>
+            </p>
+            <FormField
+              label={t('SKU Seller (ditentukan penjual)')}
+              name="sellerSku"
+              value={form.sellerSku}
+              error={errors.sellerSku}
+              hint={t('Kode KMJ/HEM/KAIN pada SKU Seller menentukan kategori produk.')}
+              onChange={(event) => setForm({ ...form, sellerSku: event.target.value })}
+            />
+            <FormField
+              as="select"
+              label={t('Kategori')}
+              name="typeCode"
+              value={form.typeCode || ''}
+              onChange={(event) => setForm({ ...form, typeCode: event.target.value })}
+            >
+              {categories.map((category) => (
+                <option key={category.code} value={category.code}>
+                  {`${category.code} · ${category.label}`}
+                </option>
+              ))}
+            </FormField>
+            <FormField
+              type="number"
+              min="0"
+              label={t('Harga jual (Rp)')}
+              name="price"
+              value={form.price}
+              error={errors.price}
+              hint={t('Harga jual = SKU Unit Original Price − SKU Seller Discount.')}
+              onChange={(event) => setForm({ ...form, price: event.target.value })}
+            />
+            <FormField
+              type="number"
+              min="0"
+              label={t('HPP per produk (Rp)')}
+              name="hpp"
+              value={form.hpp ?? ''}
+              error={errors.hpp}
+              disabled={!canEditHpp}
+              hint={t(
+                'HPP diinput manual per produk. Di laporan, HPP dijumlahkan per kategori KMJ/HEM/KAIN.',
+              )}
+              onChange={(event) => setForm({ ...form, hpp: event.target.value })}
+            />
+            <p className="gh-text-secondary text-muted-gh small">
+              {t(
+                'SKU ID dan Order ID berasal dari file pesanan dan tidak dapat diubah dari sini.',
+              )}
+            </p>
             <div className="form-check form-switch">
               <input
                 id="product-active"
@@ -399,6 +495,55 @@ function ProductsContent() {
                 {t('Produk aktif')}
               </label>
             </div>
+          </>
+        )}
+      </ModalDialog>
+
+      <ModalDialog
+        open={Boolean(catForm)}
+        onClose={() => setCatForm(null)}
+        title={t('Tambah kategori produk')}
+        subtitle={t('Kategori baru dapat dipakai untuk mengelompokkan produk dan HPP.')}
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={() => setCatForm(null)}
+            >
+              {t('Batal')}
+            </button>
+            <button type="button" className="btn btn-gold" onClick={submitCategory}>
+              {t('Simpan kategori')}
+            </button>
+          </>
+        }
+      >
+        {catForm && (
+          <>
+            <FormField
+              label={t('Kode kategori (2–8 huruf/angka)')}
+              name="categoryCode"
+              value={catForm.code}
+              error={catErrors.code}
+              placeholder="TAS"
+              hint={t('Kode ini dipakai pada SKU Seller, misalnya TAS-...')}
+              onChange={(event) =>
+                setCatForm({ ...catForm, code: event.target.value.toUpperCase() })
+              }
+            />
+            <FormField
+              label={t('Nama kategori')}
+              name="categoryLabel"
+              value={catForm.label}
+              error={catErrors.label}
+              placeholder={t('Tas')}
+              onChange={(event) => setCatForm({ ...catForm, label: event.target.value })}
+            />
+            <p className="gh-text-secondary text-muted-gh small mb-0">
+              {t('Kategori tersedia saat ini:')}{' '}
+              {categories.map((item) => `${item.code} · ${item.label}`).join(', ')}
+            </p>
           </>
         )}
       </ModalDialog>
