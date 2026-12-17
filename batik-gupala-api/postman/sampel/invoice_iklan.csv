@@ -1,0 +1,4 @@
+Invoice No.,Issue date,Invoice amount (w/o tax),Total tax amount,Invoice amount (w/ tax),Account name,Currency,Invoice status,Payment status,Unpaid amount,Invoice group ID,Linked transaction report No.
+INV-001,2026/10/15,1000000,110000,1110000,Batik Gupala Ads,IDR,Issued,Paid,0,G1,TR-001
+INV-002,2026/10/31,500000,55000,555000,Batik Gupala Ads,IDR,Issued,Unpaid,555000,G1,
+,2026/10/31,1,0,1,x,IDR,,,,,

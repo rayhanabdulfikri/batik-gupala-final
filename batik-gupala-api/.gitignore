@@ -3,3 +3,5 @@ node_modules
 # data UMKM tidak boleh masuk repositori
 *.csv
 *.xlsx
+# kecuali sampel palsu untuk koleksi Postman
+!postman/sampel/*

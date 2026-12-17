@@ -1,0 +1,1231 @@
+{
+  "info": {
+    "_postman_id": "273f4603-b584-4882-a8e2-a82362513321",
+    "name": "Batik Gupala API - Data Management",
+    "description": "Pengujian endpoint Data Management (Impor Data, Riwayat Impor, Kualitas Data, Kosongkan Data) dan /api/orders.\n\n**Persiapan sekali saja**\n1. Jalankan API (`npm run dev`) dan pastikan `baseUrl` sesuai.\n2. Jalankan folder **0. Auth** sekali untuk mendaftarkan dua akun.\n3. Jadikan akun admin superadmin lewat SQL:\n   `UPDATE \"user\" SET role = 'superadmin' WHERE email = 'admin@uji.local';`\n4. Postman desktop: Settings → General → Working directory diarahkan ke folder `postman/` di repo ini,\n   supaya file di `sampel/` terbaca. Atau pilih file sendiri di tab Body.\n\n**Catatan**\n- Login memakai cookie; Postman menyimpannya otomatis.\n- Header `Origin` ditambahkan otomatis oleh script koleksi (dibutuhkan Better Auth untuk POST/DELETE).\n- File di `sampel/` berisi data palsu, sebagian barisnya sengaja rusak untuk menguji penolakan baris.\n- \"Kosongkan semua data\" dilewati kecuali variabel `izinkanKosongkan` diisi `ya`.\n- Folder **6. Hak Akses** mengganti sesi ke executive lalu logout; login ulang superadmin setelahnya.\n\nPostman CLI (dari folder `postman/`):\n`postman collection run batik-gupala-api.postman_collection.json --working-dir .`",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "origin",
+      "value": "http://localhost:5173",
+      "description": "Harus ada di CORS_ORIGIN"
+    },
+    {
+      "key": "adminEmail",
+      "value": "admin@uji.local"
+    },
+    {
+      "key": "adminPassword",
+      "value": "rahasia-uji-123"
+    },
+    {
+      "key": "execEmail",
+      "value": "exec@uji.local"
+    },
+    {
+      "key": "execPassword",
+      "value": "rahasia-uji-123"
+    },
+    {
+      "key": "izinkanKosongkan",
+      "value": "tidak",
+      "description": "Isi 'ya' untuk menjalankan Kosongkan semua data"
+    },
+    {
+      "key": "importId",
+      "value": ""
+    },
+    {
+      "key": "gagalId",
+      "value": ""
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Better Auth menolak POST/DELETE tanpa Origin yang dipercaya.",
+          "pm.request.headers.upsert({ key: \"Origin\", value: pm.variables.get(\"origin\") });"
+        ]
+      }
+    },
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Semua endpoint selain /api/auth memakai format { status, data } / { status: \"fail\", code, message }.",
+          "if (!pm.request.url.getPath().startsWith(\"/api/auth\")) {",
+          "  pm.test(\"format respons { status, ... }\", () => {",
+          "    const body = pm.response.json();",
+          "    pm.expect([\"success\", \"fail\"]).to.include(body.status);",
+          "    if (body.status === \"fail\") pm.expect(body).to.have.keys([\"status\", \"code\", \"message\"].concat(body.errors ? [\"errors\"] : []));",
+          "    else pm.expect(body).to.have.property(\"data\");",
+          "  });",
+          "}"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Auth",
+      "description": "Jalankan sekali di awal. Akun yang sudah terdaftar akan ditolak, itu wajar.",
+      "item": [
+        {
+          "name": "Daftar akun superadmin (sekali)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"terdaftar atau sudah ada\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 422]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-up/email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sign-up",
+                "email"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Admin Uji\",\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Akun baru selalu berperan executive. Setelah daftar, jadikan superadmin lewat SQL (lihat deskripsi koleksi)."
+          }
+        },
+        {
+          "name": "Daftar akun executive (sekali)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"terdaftar atau sudah ada\", () => pm.expect(pm.response.code).to.be.oneOf([200, 400, 422]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-up/email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sign-up",
+                "email"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Eksekutif Uji\",\n  \"email\": \"{{execEmail}}\",\n  \"password\": \"{{execPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login superadmin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-in/email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sign-in",
+                "email"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cek sesi dan peran",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"akun berperan superadmin\", () => {",
+                  "  const role = pm.response.json()?.user?.role;",
+                  "  pm.expect(role, \"Jalankan: UPDATE \\\"user\\\" SET role = 'superadmin' WHERE email = '\" + pm.variables.get(\"adminEmail\") + \"';\").to.eql(\"superadmin\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/get-session",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "get-session"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Impor Data",
+      "description": "POST /api/imports menerima field `files` (multipart, maks. 10 file × 25 MB).",
+      "item": [
+        {
+          "name": "Upload satu file (Semua pesanan)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const [hasil] = pm.response.json().data;",
+                  "pm.test(\"dikenali sebagai Semua pesanan\", () => pm.expect(hasil.jenis).to.eql(\"orders\"));",
+                  "pm.test(\"baris rusak ditolak dengan nomor barisnya\", () => {",
+                  "  pm.expect(hasil.ditolak).to.be.above(0);",
+                  "  pm.expect(hasil.barisDitolak[0]).to.have.keys([\"baris\", \"alasan\"]);",
+                  "});",
+                  "pm.collectionVariables.set(\"importId\", hasil.idImpor);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "sampel/semua_pesanan.xlsx"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload banyak file sekaligus",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const body = pm.response.json();",
+                  "const harapan = {",
+                  "  \"pesanan_bersih.csv\": \"orders\",",
+                  "  \"pendapatan.xlsx\": \"earnings\",",
+                  "  \"status_pembayaran.xlsx\": \"unsettled\",",
+                  "  \"invoice_iklan.csv\": \"invoice\",",
+                  "  \"product_list.xlsx\": \"productList\",",
+                  "  \"tidak_dikenal.xlsx\": null,",
+                  "};",
+                  "pm.test(\"meta berisi jumlah file\", () => pm.expect(body.meta.totalFile).to.eql(body.data.length));",
+                  "body.data.forEach((h) => {",
+                  "  if (!(h.namaFile in harapan)) return;",
+                  "  pm.test(h.namaFile + \" → \" + (harapan[h.namaFile] ?? \"Gagal\"), () => {",
+                  "    pm.expect(h.jenis).to.eql(harapan[h.namaFile]);",
+                  "    if (harapan[h.namaFile] === null) pm.expect(h.status).to.eql(\"Gagal\");",
+                  "  });",
+                  "});",
+                  "const gagal = body.data.find((h) => h.status === \"Gagal\");",
+                  "if (gagal) pm.collectionVariables.set(\"gagalId\", gagal.idImpor);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "sampel/pesanan_bersih.csv"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "sampel/pendapatan.xlsx"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "sampel/status_pembayaran.xlsx"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "sampel/invoice_iklan.csv"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "sampel/product_list.xlsx"
+                },
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "sampel/tidak_dikenal.xlsx"
+                }
+              ]
+            },
+            "description": "File diproses berurutan, satu transaksi per file. File yang tidak dikenali tercatat dengan status Gagal."
+          }
+        },
+        {
+          "name": "Upload ulang file yang sama (duplikat)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "const [hasil] = pm.response.json().data;",
+                  "pm.test(\"tidak ada data baru, semua dihitung duplikat\", () => {",
+                  "  pm.expect(hasil.diterima).to.eql(0);",
+                  "  pm.expect(hasil.duplikat).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "sampel/semua_pesanan.xlsx"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload file tidak didukung (.txt)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "      pm.test(\"kode error UNSUPPORTED_FILE\", () => pm.expect(pm.response.json().code).to.eql(\"UNSUPPORTED_FILE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "files",
+                  "type": "file",
+                  "src": "sampel/catatan.txt"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload tanpa file",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+                  "      pm.test(\"kode error NO_FILE\", () => pm.expect(pm.response.json().code).to.eql(\"NO_FILE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": []
+            }
+          }
+        },
+        {
+          "name": "Ringkasan impor",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"5 sumber data\", () => pm.expect(pm.response.json().data.sumber).to.have.length(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports/ringkasan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports",
+                "ringkasan"
+              ]
+            },
+            "description": "Kartu ringkasan di halaman Impor Data: total batch, baris diproses, dan baris tersimpan per sumber."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Riwayat Impor",
+      "description": "",
+      "item": [
+        {
+          "name": "Daftar riwayat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"ada meta halaman\", () => pm.expect(pm.response.json().meta).to.include.keys([\"page\", \"limit\", \"total\", \"totalPages\"]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Nomor halaman"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Maks. 100"
+                },
+                {
+                  "key": "q",
+                  "value": "pesanan",
+                  "description": "Cari ID batch atau nama file",
+                  "disabled": true
+                },
+                {
+                  "key": "jenis",
+                  "value": "orders",
+                  "description": "orders | earnings | unsettled | productList | invoice",
+                  "disabled": true
+                },
+                {
+                  "key": "status",
+                  "value": "Sebagian",
+                  "description": "Selesai | Sebagian | Gagal",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter: hanya yang Gagal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"semua berstatus Gagal\", () => pm.response.json().data.forEach((r) => pm.expect(r.status).to.eql(\"Gagal\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports?status=Gagal",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "Gagal",
+                  "description": "Selesai | Sebagian | Gagal"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detail batch",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"ada baris ditolak dan profil kualitas\", () => {",
+                  "  pm.expect(d.barisDitolak).to.be.an(\"array\");",
+                  "  pm.expect(d.kualitas).to.be.an(\"object\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports/{{importId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports",
+                "{{importId}}"
+              ],
+              "query": [
+                {
+                  "key": "limitDitolak",
+                  "value": "1000",
+                  "description": "Maks. baris ditolak yang dikembalikan",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Berisi baris ditolak beserta alasannya, dan profil kualitas file (hasil port cek_kualitas.py)."
+          }
+        },
+        {
+          "name": "Detail: ID tidak ada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "      pm.test(\"kode error NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"NOT_FOUND\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detail: ID bukan angka",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "      pm.test(\"kode error VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports",
+                "abc"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Hapus riwayat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"mengembalikan id yang dihapus\", () => pm.expect(String(pm.response.json().data.id)).to.eql(String(pm.collectionVariables.get(\"gagalId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports/{{gagalId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports",
+                "{{gagalId}}"
+              ]
+            },
+            "description": "Hanya menghapus catatan riwayat. Data yang sudah tersimpan dari file itu tetap ada."
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Kualitas Data",
+      "description": "",
+      "item": [
+        {
+          "name": "Kualitas semua sumber",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/data-quality",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data-quality"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Kualitas per jenis",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/data-quality?jenis=orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data-quality"
+              ],
+              "query": [
+                {
+                  "key": "jenis",
+                  "value": "orders",
+                  "description": "orders | earnings | unsettled | productList | invoice"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Pesanan",
+      "description": "Bisa diakses semua pengguna yang login.",
+      "item": [
+        {
+          "name": "Daftar pesanan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"waktu dalam WIB (+07:00)\", () => pm.response.json().data.forEach((o) => pm.expect(o.waktuDibuat).to.match(/\\+07:00$/)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders?page=1&limit=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Nomor halaman"
+                },
+                {
+                  "key": "limit",
+                  "value": "20",
+                  "description": "Maks. 100"
+                },
+                {
+                  "key": "status",
+                  "value": "Selesai",
+                  "description": "Status pesanan TikTok",
+                  "disabled": true
+                },
+                {
+                  "key": "dateFrom",
+                  "value": "2026-10-01",
+                  "description": "Tanggal awal (WIB), YYYY-MM-DD",
+                  "disabled": true
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2026-10-31",
+                  "description": "Tanggal akhir (WIB), YYYY-MM-DD",
+                  "disabled": true
+                },
+                {
+                  "key": "q",
+                  "value": "576",
+                  "description": "Cari Order ID",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter tanggal terbalik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "      pm.test(\"kode error VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders?dateFrom=2026-10-05&dateTo=2026-10-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2026-10-05",
+                  "description": ""
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2026-10-01",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Kosongkan Data",
+      "description": "Menghapus seluruh data bisnis dan riwayat impor. Tidak bisa dibatalkan.",
+      "item": [
+        {
+          "name": "Konfirmasi salah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "      pm.test(\"kode error VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"konfirmasi\": \"hapus\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Kosongkan semua data",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.variables.get(\"izinkanKosongkan\") !== \"ya\") {",
+                  "  console.log(\"Kosongkan semua data dilewati: isi izinkanKosongkan = ya untuk menjalankannya.\");",
+                  "  pm.execution.skipRequest();",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"daftar tabel yang dikosongkan\", () => pm.expect(pm.response.json().data.tabelDikosongkan).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/data",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "data"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"konfirmasi\": \"KOSONGKAN DATA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Dilewati kecuali variabel koleksi `izinkanKosongkan` bernilai `ya`."
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Hak Akses",
+      "description": "Mengganti sesi ke executive lalu logout. Jalankan Login superadmin lagi setelahnya.",
+      "item": [
+        {
+          "name": "Login executive",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-in/email",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sign-in",
+                "email"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{execEmail}}\",\n  \"password\": \"{{execPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Executive ke Data Management ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "      pm.test(\"kode error FORBIDDEN\", () => pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Executive boleh melihat pesanan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "orders"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/sign-out",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "sign-out"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tanpa login ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "      pm.test(\"kode error UNAUTHORIZED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/imports",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "imports"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
