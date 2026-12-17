@@ -281,33 +281,28 @@ function AnalyticsContent() {
     return values[metricId] ?? 0;
   };
 
-  const buildCompareSeries = (metricId) =>
-    seriesB.map((day, index) => ({
+  const buildCompareSeries = (metricId, series, hppMap, profitMap) =>
+    series.map((day) => ({
       label: formatDate(day.date, false),
-      current: Math.round(metricValue(metricId, day, hppByDateB, profitMapB)),
-      prev:
-        seriesA[index] !== undefined
-          ? Math.round(
-              metricValue(metricId, seriesA[index], hppByDateA, profitMapA),
-            )
-          : null,
+      current: Math.round(metricValue(metricId, day, hppMap, profitMap)),
     }));
 
   const metricMeta = (metricId) =>
     compareMetricOptions.find((item) => item.value === metricId) ||
     compareMetricOptions[0];
-  const compareSubtitleKeys = {
-    omzet: 'Omzet harian · {current} dibanding {previous}',
-    revenue: 'Revenue harian · {current} dibanding {previous}',
-    hpp: 'HPP harian · {current} dibanding {previous}',
-    grossProfit: 'Revenue dikurangi HPP · {current} dibanding {previous}',
-    fees: 'Total fee platform harian · {current} dibanding {previous}',
-    netProfit: 'Laba bersih harian · {current} dibanding {previous}',
-    orders: 'Jumlah order harian · {current} dibanding {previous}',
-    units: 'Unit terjual harian · {current} dibanding {previous}',
+  const compareSubtitleLabels = {
+    omzet: 'Omzet harian',
+    revenue: 'Revenue harian',
+    hpp: 'HPP harian',
+    grossProfit: 'Revenue dikurangi HPP',
+    fees: 'Total fee platform harian',
+    netProfit: 'Laba bersih harian',
+    orders: 'Jumlah order harian',
+    units: 'Unit terjual harian',
   };
   const compareSubtitle = (metricId) =>
-    t(compareSubtitleKeys[metricId] || compareSubtitleKeys.omzet, {
+    t('{label} · {current} dan {previous}', {
+      label: t(compareSubtitleLabels[metricId] || compareSubtitleLabels.omzet),
       current: formatDateRange(periodB.from, periodB.to),
       previous: formatDateRange(periodA.from, periodA.to),
     });
@@ -315,8 +310,10 @@ function AnalyticsContent() {
     value,
     label,
   }));
-  const chart1Data = buildCompareSeries(compareMetric1);
-  const chart2Data = buildCompareSeries(compareMetric2);
+  const chart1A = buildCompareSeries(compareMetric1, seriesA, hppByDateA, profitMapA);
+  const chart1B = buildCompareSeries(compareMetric1, seriesB, hppByDateB, profitMapB);
+  const chart2A = buildCompareSeries(compareMetric2, seriesA, hppByDateA, profitMapA);
+  const chart2B = buildCompareSeries(compareMetric2, seriesB, hppByDateB, profitMapB);
 
   const groupKey = groupBy === 'type' ? (line) => line.type : (line) => line.motif;
   const totalsA = Object.fromEntries(
@@ -686,16 +683,32 @@ function AnalyticsContent() {
                   />
                 }
               >
-                <TrendChart
-                  data={chart1Data}
-                  currentLabel={t('{metric} berjalan', {
-                    metric: metricMeta(compareMetric1).label,
-                  })}
-                  prevLabel={t('{metric} pembanding', {
-                    metric: metricMeta(compareMetric1).label,
-                  })}
-                  valueType={metricMeta(compareMetric1).type}
-                />
+                <div className="d-grid gap-3">
+                  <div>
+                    <h3 className="gh-label mb-1">
+                      {t('Periode A')} · {formatDateRange(periodA.from, periodA.to)}
+                    </h3>
+                    <TrendChart
+                      data={chart1A}
+                      height={190}
+                      currentLabel={t('Periode A')}
+                      showPrev={false}
+                      valueType={metricMeta(compareMetric1).type}
+                    />
+                  </div>
+                  <div>
+                    <h3 className="gh-label mb-1">
+                      {t('Periode B')} · {formatDateRange(periodB.from, periodB.to)}
+                    </h3>
+                    <TrendChart
+                      data={chart1B}
+                      height={190}
+                      currentLabel={t('Periode B')}
+                      showPrev={false}
+                      valueType={metricMeta(compareMetric1).type}
+                    />
+                  </div>
+                </div>
               </SectionCard>
             </div>
             <div className="col-lg-6">
@@ -716,16 +729,32 @@ function AnalyticsContent() {
                   />
                 }
               >
-                <TrendChart
-                  data={chart2Data}
-                  currentLabel={t('{metric} berjalan', {
-                    metric: metricMeta(compareMetric2).label,
-                  })}
-                  prevLabel={t('{metric} pembanding', {
-                    metric: metricMeta(compareMetric2).label,
-                  })}
-                  valueType={metricMeta(compareMetric2).type}
-                />
+                <div className="d-grid gap-3">
+                  <div>
+                    <h3 className="gh-label mb-1">
+                      {t('Periode A')} · {formatDateRange(periodA.from, periodA.to)}
+                    </h3>
+                    <TrendChart
+                      data={chart2A}
+                      height={190}
+                      currentLabel={t('Periode A')}
+                      showPrev={false}
+                      valueType={metricMeta(compareMetric2).type}
+                    />
+                  </div>
+                  <div>
+                    <h3 className="gh-label mb-1">
+                      {t('Periode B')} · {formatDateRange(periodB.from, periodB.to)}
+                    </h3>
+                    <TrendChart
+                      data={chart2B}
+                      height={190}
+                      currentLabel={t('Periode B')}
+                      showPrev={false}
+                      valueType={metricMeta(compareMetric2).type}
+                    />
+                  </div>
+                </div>
               </SectionCard>
             </div>
           </div>
