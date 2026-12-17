@@ -1,5 +1,10 @@
 import { HttpError } from "../lib/http-error.js";
 
+// Format gagal sesuai API_CONTRACT.md: { status: "fail", message, errors: [{ field, message }] }.
+// code tambahan supaya client bisa membedakan jenis galat tanpa membaca pesan.
+const fail = (res, status, code, message, errors) =>
+  res.status(status).json({ status: "fail", code, message, ...(errors?.length && { errors }) });
+
 export function notFound(req, _res, next) {
   next(new HttpError(404, "NOT_FOUND", `Rute ${req.method} ${req.originalUrl} tidak ditemukan`));
 }
@@ -7,17 +12,11 @@ export function notFound(req, _res, next) {
 // eslint-disable-next-line no-unused-vars
 export function errorHandler(err, _req, res, _next) {
   if (err instanceof HttpError) {
-    return res.status(err.status).json({
-      error: { code: err.code, message: err.message, details: err.details },
-    });
+    return fail(res, err.status, err.code, err.message, err.details);
   }
   if (err.type === "entity.parse.failed") {
-    return res.status(400).json({
-      error: { code: "INVALID_JSON", message: "Body bukan JSON yang valid" },
-    });
+    return fail(res, 400, "INVALID_JSON", "Body bukan JSON yang valid");
   }
   console.error(err);
-  res.status(500).json({
-    error: { code: "INTERNAL_ERROR", message: "Terjadi kesalahan pada server" },
-  });
+  return fail(res, 500, "INTERNAL_ERROR", "Terjadi kesalahan pada server");
 }

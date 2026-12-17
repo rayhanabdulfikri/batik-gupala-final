@@ -1,14 +1,15 @@
 # Batik Gupala API
 
-Backend dashboard UMKM Batik Gupala (Express 5, PostgreSQL, Better Auth, RabbitMQ).
-Data masuk lewat impor CSV ekspor TikTok Shop (bukan cron/API TikTok).
+Backend dashboard UMKM Batik Gupala (Express 5, PostgreSQL + pgvector, Better Auth).
+Data masuk lewat unggah file ekspor TikTok Shop (bukan cron/API TikTok). File diproses
+langsung di request unggah, tanpa message broker.
 
 ## Setup
 
 ```bash
 npm i
 cp .env.example .env          # isi BETTER_AUTH_SECRET (min. 32 karakter)
-docker compose up -d          # PostgreSQL + RabbitMQ
+docker compose up -d          # PostgreSQL 16 + pgvector di port 5433
 npm run migrate up
 npm run dev
 ```
@@ -23,17 +24,44 @@ db/schema.sql          skema lengkap (acuan; dipakai migrasi awal)
 migrations/            node-pg-migrate (ESM)
 src/routes/            definisi endpoint
 src/controller/        handler request/response
+src/services/          alur yang melibatkan beberapa repository (impor file)
 src/repositories/      query SQL (node-postgres)
-src/validations/       skema zod (query, body, baris CSV)
-src/middlewares/       auth, validate, error
+src/validations/       skema zod (query, body, response untuk /docs)
+src/middlewares/       auth, validate, upload, error
+src/lib/importers/     parser file TikTok Shop (port dari client)
+src/lib/cleaning/      aturan pembersihan data (port folder "cleaning data")
 src/lib/auth.js        konfigurasi Better Auth
 ```
 
+## Data Management (hanya superadmin)
+
+| Metode | Path | Fungsi |
+|---|---|---|
+| POST | `/api/imports` | Unggah file (`multipart/form-data`, field `files`, maks. 10 file × 25 MB) |
+| GET | `/api/imports` | Riwayat impor (`q`, `jenis`, `status`, `page`, `limit`) |
+| GET | `/api/imports/ringkasan` | Kartu ringkasan halaman Impor Data |
+| GET | `/api/imports/:id` | Detail batch, baris ditolak, dan profil kualitas file |
+| DELETE | `/api/imports/:id` | Hapus catatan riwayat (data tetap ada) |
+| GET | `/api/data-quality` | Metrik dan masalah kualitas data (`jenis` opsional) |
+| DELETE | `/api/data` | Kosongkan data bisnis, body `{ "konfirmasi": "KOSONGKAN DATA" }` |
+
+Jenis file dikenali dari nama sheet dan kolomnya, sama dengan client:
+`orders` (Semua pesanan), `earnings` (Pendapatan), `unsettled` (Status pembayaran),
+`productList` (Product List), dan `invoice` (Biaya Iklan).
+
+Aturan dari folder `cleaning data` yang dipakai saat impor (`src/lib/cleaning/`):
+
+- `bersihkan_pesanan.py`: pembersihan teks dan angka, klasifikasi status/retur
+  (disimpan di `item_pesanan.kelompok_status` dan `fase_alur`).
+- `bersihkan_wilayah.py`: provinsi dan kabupaten/kota dibakukan ke bahasa Indonesia.
+- `cek_kualitas.py`: profil kualitas tiap file disimpan di `riwayat_impor.kualitas`.
+- `wrangling.py`: pembersihan ID (akhiran `.0` dari Excel). Data gabungan tidak disimpan
+  karena tabel bisa di-join langsung.
+
 ## Catatan
 
-- Jadikan admin pertama lewat SQL:
-  `UPDATE "user" SET role = 'master_admin' WHERE email = '...';`
+- Jadikan superadmin pertama lewat SQL:
+  `UPDATE "user" SET role = 'superadmin' WHERE email = '...';`
   Setelah akun dibuat, matikan sign up publik (`emailAndPassword.disableSignUp`).
-- Skema CSV ada di `src/validations/import.validation.js`. Baris ke-2 file
-  "Semua pesanan" adalah deskripsi kolom; worker import harus melewatinya.
+- Baris ke-2 ekspor asli "Semua pesanan" adalah deskripsi kolom; parser melewatinya otomatis.
 - Jangan commit file CSV/XLSX UMKM (sudah ada di `.gitignore`).

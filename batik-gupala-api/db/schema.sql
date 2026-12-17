@@ -18,28 +18,67 @@ CREATE EXTENSION IF NOT EXISTS vector;
 -- BAGIAN 1. PENGGUNA, SESI, DAN PENGATURAN
 -- =====================================================================
 
-CREATE TABLE pengguna (
-  id               bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  nama             text NOT NULL,
-  email            text NOT NULL,
-  kata_sandi_hash  text NOT NULL,
-  peran            text NOT NULL DEFAULT 'Executive',
-  status           text NOT NULL DEFAULT 'Diundang' CHECK (status IN ('Aktif', 'Diundang', 'Nonaktif')),
-  dilindungi       boolean NOT NULL DEFAULT false,
-  avatar           text,
-  login_terakhir   timestamptz,
-  dibuat_pada      timestamptz NOT NULL DEFAULT now(),
-  diperbarui_pada  timestamptz NOT NULL DEFAULT now()
+-- Tabel user, session, account, dan verification dipakai Better Auth.
+-- Nama tabel dan kolomnya mengikuti default Better Auth, jadi tidak berbahasa Indonesia.
+-- Kalau versi Better Auth berubah, cek dengan: npx @better-auth/cli generate
+CREATE TABLE "user" (
+  id               text PRIMARY KEY,
+  name             text NOT NULL,
+  email            text NOT NULL UNIQUE,
+  "emailVerified"  boolean NOT NULL DEFAULT false,
+  image            text,
+  "createdAt"      timestamptz NOT NULL DEFAULT now(),
+  "updatedAt"      timestamptz NOT NULL DEFAULT now(),
+  role             text NOT NULL DEFAULT 'executive' CHECK (role IN ('superadmin', 'executive')),
+  status           text NOT NULL DEFAULT 'Aktif' CHECK (status IN ('Aktif', 'Diundang', 'Nonaktif')),
+  dilindungi       boolean NOT NULL DEFAULT false
 );
-CREATE UNIQUE INDEX pengguna_email_unik ON pengguna (lower(email));
-COMMENT ON COLUMN pengguna.peran IS
-  'Saat ini hanya Executive. Daftar peran dan izinnya ada di src/utils/constants.js di repo client.';
-COMMENT ON COLUMN pengguna.dilindungi IS
+COMMENT ON COLUMN "user".role IS
+  'superadmin = boleh mengelola data (impor, riwayat impor, kualitas data, kosongkan data). '
+  'Diisi lewat SQL, pengguna tidak bisa menentukan role sendiri saat sign up.';
+COMMENT ON COLUMN "user".dilindungi IS
   'Akun yang tidak boleh dihapus, dinonaktifkan, atau diubah perannya.';
-COMMENT ON COLUMN pengguna.avatar IS 'Data URL gambar yang sudah diperkecil di client, atau URL file.';
+
+CREATE TABLE session (
+  id           text PRIMARY KEY,
+  "expiresAt"  timestamptz NOT NULL,
+  token        text NOT NULL UNIQUE,
+  "createdAt"  timestamptz NOT NULL DEFAULT now(),
+  "updatedAt"  timestamptz NOT NULL DEFAULT now(),
+  "ipAddress"  text,
+  "userAgent"  text,
+  "userId"     text NOT NULL REFERENCES "user" (id) ON DELETE CASCADE
+);
+CREATE INDEX ON session ("userId");
+
+CREATE TABLE account (
+  id                       text PRIMARY KEY,
+  "accountId"              text NOT NULL,
+  "providerId"             text NOT NULL,
+  "userId"                 text NOT NULL REFERENCES "user" (id) ON DELETE CASCADE,
+  "accessToken"            text,
+  "refreshToken"           text,
+  "idToken"                text,
+  "accessTokenExpiresAt"   timestamptz,
+  "refreshTokenExpiresAt"  timestamptz,
+  scope                    text,
+  password                 text,
+  "createdAt"              timestamptz NOT NULL DEFAULT now(),
+  "updatedAt"              timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ON account ("userId");
+
+CREATE TABLE verification (
+  id           text PRIMARY KEY,
+  identifier   text NOT NULL,
+  value        text NOT NULL,
+  "expiresAt"  timestamptz NOT NULL,
+  "createdAt"  timestamptz NOT NULL DEFAULT now(),
+  "updatedAt"  timestamptz NOT NULL DEFAULT now()
+);
 
 CREATE TABLE preferensi_pengguna (
-  id_pengguna            bigint PRIMARY KEY REFERENCES pengguna ON DELETE CASCADE,
+  id_pengguna            text PRIMARY KEY REFERENCES "user" (id) ON DELETE CASCADE,
   ringkasan_harian       boolean NOT NULL DEFAULT true,
   peringatan_impor       boolean NOT NULL DEFAULT true,
   peringatan_hpp_rendah  boolean NOT NULL DEFAULT true,
@@ -50,27 +89,6 @@ CREATE TABLE preferensi_pengguna (
 );
 COMMENT ON COLUMN preferensi_pengguna.zona_waktu IS
   'auto = ikut browser, atau nama zona IANA seperti Asia/Jakarta.';
-
--- Untuk POST /auth/forgot-password. Simpan hash token, bukan token aslinya.
-CREATE TABLE token_reset_password (
-  id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  id_pengguna   bigint NOT NULL REFERENCES pengguna ON DELETE CASCADE,
-  token_hash    text NOT NULL UNIQUE,
-  kedaluwarsa   timestamptz NOT NULL,
-  dipakai_pada  timestamptz,
-  dibuat_pada   timestamptz NOT NULL DEFAULT now()
-);
-
--- Untuk POST /auth/logout. id dipakai sebagai klaim jti di JWT.
-CREATE TABLE sesi_login (
-  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  id_pengguna   bigint NOT NULL REFERENCES pengguna ON DELETE CASCADE,
-  dibuat_pada   timestamptz NOT NULL DEFAULT now(),
-  kedaluwarsa   timestamptz NOT NULL,
-  dicabut_pada  timestamptz
-);
-COMMENT ON TABLE sesi_login IS
-  'Token dengan jti di sini ditolak kalau dicabut_pada terisi atau sudah lewat kedaluwarsa.';
 
 -- Pengaturan toko. Tabel ini hanya punya satu baris.
 CREATE TABLE pengaturan_toko (
@@ -186,7 +204,7 @@ COMMENT ON COLUMN performa_produk.pengembalian_dana IS 'Hanya ada untuk sumber S
 COMMENT ON COLUMN performa_produk.ctr IS 'Dalam persen. 5.10 berarti 5,10%.';
 COMMENT ON COLUMN performa_produk.metrik_lain IS
   'Metrik yang hanya ada di sebagian sumber (jumlah LIVE, jumlah video, kreator harian, metrik tab toko, '
-  'GMV langsung/tidak langsung). Kuncinya nama kolom asli di Excel.';
+  'GMV langsung/tidak langsung). Kuncinya nama field parser Product List, misalnya liveCount.';
 
 -- Sumber: Semua_Pesanan (SKU ID, Seller SKU, Variation)
 CREATE TABLE sku (
@@ -219,8 +237,13 @@ CREATE TABLE pesanan (
   alasan_batal          text,
   id_pelacakan          text,
   jasa_kirim            text,
-  provinsi              text
+  provinsi              text,
+  kota                  text
 );
+COMMENT ON COLUMN pesanan.provinsi IS
+  'Sudah dibakukan ke bahasa Indonesia saat impor (West Java -> Jawa Barat). Kosong kalau tidak tercatat.';
+COMMENT ON COLUMN pesanan.kota IS
+  'Kolom Regency and City yang sudah dibakukan: tanpa Regency/City/Kab./Kota, arah dalam bahasa Indonesia.';
 COMMENT ON COLUMN pesanan.jenis_pesanan IS
   'Normal atau Pre-order. Pre-order yang dibatalkan tercatat Cancel walau berakhir sebagai retur.';
 
@@ -237,8 +260,16 @@ CREATE TABLE item_pesanan (
   diskon_penjual           numeric(14,2),
   diskon_platform          numeric(14,2),
   subtotal_setelah_diskon  numeric(14,2),
+  kelompok_status          text CHECK (kelompok_status IN
+                             ('Batal', 'Retur / Refund', 'Selesai', 'Sedang Berjalan', 'Lainnya')),
+  fase_alur                text,
   PRIMARY KEY (id_pesanan, id_sku)
 );
+COMMENT ON COLUMN item_pesanan.kelompok_status IS
+  'Hasil klasifikasi saat impor dari status, substatus, dan jenis batal/retur (port bersihkan_pesanan.py). '
+  'Lainnya berarti kombinasi status baru yang perlu dicek.';
+COMMENT ON COLUMN item_pesanan.fase_alur IS
+  'Phase 1 - Batal, Phase 1 - Proses Kirim, Phase 2 - Pengiriman, Phase 3 - Selesai, Retur, atau Perlu Dicek.';
 
 -- Sumber: income_CLEAN_GABUNGAN.xlsx, sheet Riwayat penarikan
 CREATE TABLE riwayat_penarikan (
@@ -440,7 +471,7 @@ CREATE TABLE pengeluaran (
   keterangan       text NOT NULL CHECK (char_length(keterangan) >= 3),
   jumlah           numeric(14,2) NOT NULL CHECK (jumlah >= 1000),
   is_dummy         boolean NOT NULL DEFAULT false,
-  dibuat_oleh      bigint REFERENCES pengguna ON DELETE SET NULL,
+  dibuat_oleh      text REFERENCES "user" (id) ON DELETE SET NULL,
   dibuat_pada      timestamptz NOT NULL DEFAULT now(),
   diperbarui_pada  timestamptz NOT NULL DEFAULT now()
 );
@@ -458,7 +489,7 @@ CREATE TABLE kampanye (
   biaya             numeric(14,2) NOT NULL DEFAULT 0 CHECK (biaya >= 0),
   pendapatan_iklan  numeric(14,2) NOT NULL DEFAULT 0 CHECK (pendapatan_iklan >= 0),
   is_dummy          boolean NOT NULL DEFAULT false,
-  dibuat_oleh       bigint REFERENCES pengguna ON DELETE SET NULL,
+  dibuat_oleh       text REFERENCES "user" (id) ON DELETE SET NULL,
   dibuat_pada       timestamptz NOT NULL DEFAULT now(),
   diperbarui_pada   timestamptz NOT NULL DEFAULT now(),
   CHECK (tanggal_selesai >= tanggal_mulai)
@@ -478,26 +509,35 @@ CREATE INDEX ON kampanye (tanggal_mulai, tanggal_selesai);
 CREATE TABLE riwayat_impor (
   id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   waktu        timestamptz NOT NULL DEFAULT now(),
-  jenis        text NOT NULL CHECK (jenis IN ('orders', 'earnings', 'unsettled', 'productList', 'invoice')),
+  jenis        text CHECK (jenis IN ('orders', 'earnings', 'unsettled', 'productList', 'invoice')),
   nama_file    text NOT NULL,
+  ukuran_byte  integer,
   diterima     integer NOT NULL DEFAULT 0,
   duplikat     integer NOT NULL DEFAULT 0,
   ditolak      integer NOT NULL DEFAULT 0,
   status       text NOT NULL CHECK (status IN ('Selesai', 'Sebagian', 'Gagal')),
   pesan_galat  text,
-  id_pengguna  bigint REFERENCES pengguna ON DELETE SET NULL
+  kualitas     jsonb NOT NULL DEFAULT '{}',
+  id_pengguna  text REFERENCES "user" (id) ON DELETE SET NULL
 );
 COMMENT ON COLUMN riwayat_impor.jenis IS
   'orders = Semua pesanan, earnings = Pendapatan, unsettled = Status pembayaran, '
-  'productList = Product List, invoice = Biaya Iklan.';
+  'productList = Product List, invoice = Biaya Iklan. Kosong kalau jenis file tidak dikenali.';
 COMMENT ON COLUMN riwayat_impor.pesan_galat IS 'Alasan kalau seluruh file ditolak, misalnya kolom wajib tidak ada.';
+COMMENT ON COLUMN riwayat_impor.kualitas IS
+  'Profil kualitas file saat diimpor (port cek_kualitas.py): nilai kosong per kolom, duplikat baris, '
+  'distribusi status, wilayah yang belum baku, dan kejanggalan Quantity/retur.';
 
 CREATE TABLE baris_ditolak_impor (
   id_impor     bigint NOT NULL REFERENCES riwayat_impor ON DELETE CASCADE,
+  sheet        text NOT NULL DEFAULT '',
   nomor_baris  integer NOT NULL,
   alasan       text NOT NULL,
-  PRIMARY KEY (id_impor, nomor_baris)
+  PRIMARY KEY (id_impor, sheet, nomor_baris)
 );
+COMMENT ON COLUMN baris_ditolak_impor.sheet IS
+  'Nama sheet untuk file dengan beberapa sheet (Pendapatan). Kosong untuk file satu sheet.';
+COMMENT ON COLUMN baris_ditolak_impor.nomor_baris IS 'Nomor baris di Excel, dihitung dari 1 termasuk header.';
 
 -- Log aktivitas untuk kartu Aktivitas terbaru dan sumber notifikasi.
 CREATE TABLE aktivitas (
@@ -506,14 +546,14 @@ CREATE TABLE aktivitas (
   judul        text NOT NULL,
   detail       text,
   level        text NOT NULL DEFAULT 'info' CHECK (level IN ('info', 'sukses', 'peringatan', 'galat')),
-  id_pengguna  bigint REFERENCES pengguna ON DELETE SET NULL
+  id_pengguna  text REFERENCES "user" (id) ON DELETE SET NULL
 );
 COMMENT ON COLUMN aktivitas.level IS 'Menentukan warna bullet di client, supaya tidak menebak dari judul.';
 
 -- Satu baris per aktivitas per penerima. Belum dibaca kalau dibaca_pada kosong.
 CREATE TABLE notifikasi (
   id_aktivitas  bigint NOT NULL REFERENCES aktivitas ON DELETE CASCADE,
-  id_pengguna   bigint NOT NULL REFERENCES pengguna ON DELETE CASCADE,
+  id_pengguna   text NOT NULL REFERENCES "user" (id) ON DELETE CASCADE,
   dibaca_pada   timestamptz,
   PRIMARY KEY (id_aktivitas, id_pengguna)
 );
@@ -525,7 +565,7 @@ CREATE TABLE laporan (
   periode_mulai    date NOT NULL,
   periode_selesai  date NOT NULL,
   isi              jsonb NOT NULL,
-  dibuat_oleh      bigint REFERENCES pengguna ON DELETE SET NULL,
+  dibuat_oleh      text REFERENCES "user" (id) ON DELETE SET NULL,
   dibuat_pada      timestamptz NOT NULL DEFAULT now(),
   CHECK (periode_selesai >= periode_mulai)
 );
@@ -541,7 +581,7 @@ CREATE TABLE insight (
   judul            text NOT NULL,
   ringkasan        text NOT NULL,
   poin             text[] NOT NULL DEFAULT '{}',
-  dibuat_oleh      bigint REFERENCES pengguna ON DELETE SET NULL,
+  dibuat_oleh      text REFERENCES "user" (id) ON DELETE SET NULL,
   dibuat_pada      timestamptz NOT NULL DEFAULT now(),
   CHECK (periode_selesai >= periode_mulai)
 );

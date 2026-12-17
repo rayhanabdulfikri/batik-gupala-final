@@ -13,7 +13,9 @@ router.get(
   "/",
   docs({
     summary: "Daftar pesanan",
-    description: "Pesanan hasil impor CSV TikTok Shop, terbaru lebih dulu. Filter tanggal memakai zona waktu WIB.",
+    description:
+      "Pesanan hasil impor file Semua pesanan, terbaru lebih dulu, beserta ringkasan item (jumlah barang, retur, " +
+      "kelompok status hasil cleaning data). Filter tanggal memakai zona waktu WIB.",
     tags: ["Orders"],
     responses: { 200: { description: "Daftar pesanan terpaginasi", schema: orderListResponse } },
   }),

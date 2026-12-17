@@ -15,8 +15,9 @@ export const validate = (schemas) =>
         const result = schemas[part].safeParse(req[part]);
         if (!result.success) {
           return next(
+            // 422 sesuai API_CONTRACT.md (kode untuk galat validasi)
             new HttpError(
-              400,
+              422,
               "VALIDATION_ERROR",
               "Data yang dikirim tidak valid",
               formatZodIssues(result.error.issues),

@@ -4,7 +4,6 @@ const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1, "DATABASE_URL wajib diisi"),
-  RABBITMQ_URL: z.string().min(1, "RABBITMQ_URL wajib diisi"),
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET minimal 32 karakter"),
   BETTER_AUTH_URL: z.url(),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),

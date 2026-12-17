@@ -1,201 +1,176 @@
 import { z } from "zod";
-import { IMPORT_SOURCE_TYPES } from "../constants.js";
 import {
-  countOrZero,
-  idString,
-  optionalText,
-  quantity,
-  requiredText,
-  rupiah,
-  rupiahOrZero,
-  slashDate,
-  wibDateTime,
-} from "./helpers.js";
+  CLEAR_DATA_CONFIRMATION,
+  IMPORT_KIND_KEYS,
+  IMPORT_KINDS,
+  IMPORT_LIMITS,
+  IMPORT_STATUSES,
+} from "../constants.js";
+import { paginationMeta, successResponse } from "../lib/response.js";
 
-// ---------- request upload ----------
-export const createImportBody = z.object({
-  sourceType: z.enum(IMPORT_SOURCE_TYPES, {
-    error: `sourceType harus salah satu dari: ${IMPORT_SOURCE_TYPES.join(", ")}`,
+const jenisDescription = `Jenis file: ${Object.entries(IMPORT_KINDS)
+  .map(([k, v]) => `${k} (${v})`)
+  .join(", ")}`;
+
+// ---------- request ----------
+export const listImportsQuery = z.object({
+  page: z.coerce.number().int().min(1).default(1).describe("Nomor halaman"),
+  limit: z.coerce.number().int().min(1).max(100).default(20).describe("Jumlah data per halaman (maks. 100)"),
+  q: z.string().trim().max(200).optional().describe("Cari ID batch atau nama file"),
+  jenis: z.enum(IMPORT_KIND_KEYS).optional().describe(jenisDescription),
+  status: z.enum(IMPORT_STATUSES).optional().describe("Filter status impor"),
+});
+
+export const importIdParams = z.object({
+  id: z.coerce
+    .number({ error: "ID impor harus berupa angka" })
+    .int("ID impor tidak valid")
+    .positive("ID impor tidak valid")
+    .describe("ID batch impor"),
+});
+
+export const importDetailQuery = z.object({
+  limitDitolak: z.coerce.number().int().min(1).max(5000).default(1000)
+    .describe("Jumlah maksimal baris ditolak yang dikembalikan"),
+});
+
+export const dataQualityQuery = z.object({
+  jenis: z.enum(IMPORT_KIND_KEYS).optional().describe(`${jenisDescription}. Kosong = semua sumber`),
+});
+
+export const clearDataBody = z.object({
+  konfirmasi: z.literal(CLEAR_DATA_CONFIRMATION, {
+    error: `Ketik "${CLEAR_DATA_CONFIRMATION}" untuk mengosongkan data`,
   }),
 });
 
-export const importIdParams = z.object({ id: z.uuid("ID impor tidak valid") });
-
-// ---------- baris CSV "Semua pesanan" (OrderSKUList) ----------
-// Kolom yang tidak tercantum (Recipient, Phone #, Detail Address, Buyer Username, dst.)
-// otomatis dibuang oleh zod, jadi data pribadi pembeli tidak pernah sampai ke database.
-// Catatan: baris ke-2 file asli berisi deskripsi kolom, bukan data -> lewati di parser.
-export const ORDER_REQUIRED_HEADERS = [
-  "Order ID",
-  "Order Status",
-  "SKU ID",
-  "Product Name",
-  "Quantity",
-  "SKU Subtotal After Discount",
-  "Order Amount",
-  "Created Time",
-];
-
-export const tiktokOrderRowSchema = z
-  .object({
-    "Order ID": idString,
-    "Order Status": requiredText,
-    "Order Substatus": optionalText,
-    "Cancelation/Return Type": optionalText,
-    "Normal or Pre-order": optionalText,
-    "SKU ID": idString,
-    "Seller SKU": optionalText,
-    "Product Name": requiredText,
-    Variation: optionalText,
-    Quantity: quantity,
-    "Sku Quantity of return": countOrZero,
-    "SKU Unit Original Price": rupiah,
-    "SKU Subtotal Before Discount": rupiah,
-    "SKU Platform Discount": rupiahOrZero,
-    "SKU Seller Discount": rupiahOrZero,
-    "SKU Subtotal After Discount": rupiah,
-    "Shipping Fee After Discount": rupiahOrZero,
-    "Original Shipping Fee": rupiahOrZero,
-    "Order Refund Amount": rupiahOrZero,
-    "Order Amount": rupiah,
-    "Created Time": wibDateTime(true),
-    "Paid Time": wibDateTime(false),
-    "Shipped Time": wibDateTime(false),
-    "Delivered Time": wibDateTime(false),
-    "Cancelled Time": wibDateTime(false),
-    "Cancel By": optionalText,
-    "Cancel Reason": optionalText,
-    "Fulfillment Type": optionalText,
-    "Shipping Provider Name": optionalText,
-    "Delivery Option": optionalText,
-    Province: optionalText,
-    "Regency and City": optionalText,
-    "Payment Method": optionalText,
-    "Purchase Channel": optionalText,
-    "Order Channel": optionalText,
-    "Product Category": optionalText,
-  })
-  .superRefine((r, ctx) => {
-    if (r["Sku Quantity of return"] > r.Quantity) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["Sku Quantity of return"],
-        message: "Jumlah retur tidak boleh melebihi Quantity",
-      });
-    }
-  })
-  .transform((r) => ({
-    product: {
-      sku_id: r["SKU ID"],
-      seller_sku: r["Seller SKU"],
-      product_name: r["Product Name"],
-      variation: r.Variation,
-      category: r["Product Category"],
+// Untuk /docs saja: multer yang membaca body multipart, bukan zod.
+export const uploadRequestBody = {
+  contentType: "multipart/form-data",
+  description: `Maksimal ${IMPORT_LIMITS.maxFiles} file, masing-masing ${IMPORT_LIMITS.maxFileSize / 1024 / 1024} MB. Jenis file dikenali dari nama sheet dan kolomnya.`,
+  schema: {
+    type: "object",
+    required: ["files"],
+    properties: {
+      files: {
+        type: "array",
+        items: { type: "string", format: "binary" },
+        description: "File .xlsx atau .csv hasil ekspor TikTok Shop Seller Center",
+      },
     },
-    order: {
-      order_id: r["Order ID"],
-      status: r["Order Status"],
-      substatus: r["Order Substatus"],
-      cancel_return_type: r["Cancelation/Return Type"],
-      order_type:
-        r["Normal or Pre-order"]?.toLowerCase() === "pre-order" ? "preorder" : "normal",
-      purchase_channel: r["Purchase Channel"],
-      order_channel: r["Order Channel"],
-      payment_method: r["Payment Method"],
-      fulfillment_type: r["Fulfillment Type"],
-      shipping_provider: r["Shipping Provider Name"],
-      delivery_option: r["Delivery Option"],
-      province: r.Province,
-      city: r["Regency and City"],
-      order_amount: r["Order Amount"],
-      shipping_fee_after_discount: r["Shipping Fee After Discount"],
-      original_shipping_fee: r["Original Shipping Fee"],
-      order_refund_amount: r["Order Refund Amount"],
-      created_at: r["Created Time"],
-      paid_at: r["Paid Time"],
-      shipped_at: r["Shipped Time"],
-      delivered_at: r["Delivered Time"],
-      cancelled_at: r["Cancelled Time"],
-      cancel_by: r["Cancel By"],
-      cancel_reason: r["Cancel Reason"],
-    },
-    item: {
-      order_id: r["Order ID"],
-      sku_id: r["SKU ID"],
-      quantity: r.Quantity,
-      return_quantity: r["Sku Quantity of return"],
-      unit_price: r["SKU Unit Original Price"],
-      subtotal_before_disc: r["SKU Subtotal Before Discount"],
-      platform_discount: r["SKU Platform Discount"],
-      seller_discount: r["SKU Seller Discount"],
-      subtotal_after_disc: r["SKU Subtotal After Discount"],
-    },
-  }));
-
-// ---------- baris CSV "Pendapatan > Detail pesanan" ----------
-export const INCOME_REQUIRED_HEADERS = [
-  "ID Pesanan/Penyesuaian",
-  "Jenis transaksi",
-  "Jumlah penyelesaian pembayaran",
-  "Total Pendapatan",
-];
-
-export const tiktokIncomeRowSchema = z
-  .object({
-    "ID Pesanan/Penyesuaian": idString,
-    "Jenis transaksi": requiredText,
-    "Waktu pemesanan": slashDate(false),
-    "Waktu pembayaran pesanan": slashDate(false),
-    "Mata uang": optionalText,
-    "Jumlah penyelesaian pembayaran": rupiahOrZero,
-    "Total Pendapatan": rupiah,
-    "Subtotal setelah diskon penjual": rupiahOrZero,
-    "Subtotal sebelum diskon": rupiahOrZero,
-    "Diskon penjual": rupiahOrZero,
-    "Biaya produk sesuai jarak dari Program Horison+": rupiahOrZero,
-    "Total pengembalian dana setelah diskon": rupiahOrZero,
-    "Total pengembalian dana sebelum diskon": rupiahOrZero,
-    "Pengembalian dana diskon penjual": rupiahOrZero,
-    "Total Biaya": rupiahOrZero,
-    "Biaya komisi platform": rupiahOrZero,
-    "Biaya layanan pre-order": rupiahOrZero,
-    "Biaya layanan Mall": rupiahOrZero,
-    "Biaya Pembayaran": rupiahOrZero,
-    "Credit card installment - Handling fee": rupiahOrZero,
-    Ongkir: rupiahOrZero,
-    "Ongkir yang ditalangi penyedia jasa logistik": rupiahOrZero,
-    "Ongkir penggantian (ditanggung pembeli)": rupiahOrZero,
-    "Ongkir penukaran (ditanggung pembeli)": rupiahOrZero,
-  })
-  .transform((r) => ({
-    reference_id: r["ID Pesanan/Penyesuaian"],
-    transaction_type: r["Jenis transaksi"],
-    order_date: r["Waktu pemesanan"],
-    payment_date: r["Waktu pembayaran pesanan"],
-    currency: r["Mata uang"] ?? "IDR",
-    settlement_amount: r["Jumlah penyelesaian pembayaran"],
-    total_revenue: r["Total Pendapatan"],
-    subtotal_after_seller_discount: r["Subtotal setelah diskon penjual"],
-    subtotal_before_discount: r["Subtotal sebelum diskon"],
-    seller_discount: r["Diskon penjual"],
-    horizon_distance_product_fee: r["Biaya produk sesuai jarak dari Program Horison+"],
-    refund_after_discount: r["Total pengembalian dana setelah diskon"],
-    refund_before_discount: r["Total pengembalian dana sebelum diskon"],
-    refund_seller_discount: r["Pengembalian dana diskon penjual"],
-    total_fees: r["Total Biaya"],
-    platform_commission_fee: r["Biaya komisi platform"],
-    preorder_service_fee: r["Biaya layanan pre-order"],
-    mall_service_fee: r["Biaya layanan Mall"],
-    payment_fee: r["Biaya Pembayaran"],
-    installment_handling_fee: r["Credit card installment - Handling fee"],
-    shipping_fee: r.Ongkir,
-    logistics_advanced_shipping_fee: r["Ongkir yang ditalangi penyedia jasa logistik"],
-    replacement_shipping_buyer: r["Ongkir penggantian (ditanggung pembeli)"],
-    exchange_shipping_buyer: r["Ongkir penukaran (ditanggung pembeli)"],
-  }));
-
-// Dipakai worker RabbitMQ nanti: pilih skema & header wajib berdasarkan sourceType.
-export const IMPORT_SOURCES = {
-  orders: { schema: tiktokOrderRowSchema, requiredHeaders: ORDER_REQUIRED_HEADERS },
-  income: { schema: tiktokIncomeRowSchema, requiredHeaders: INCOME_REQUIRED_HEADERS },
+  },
 };
+
+// ---------- response (hanya untuk dokumentasi) ----------
+const jenisNullable = z.enum(IMPORT_KIND_KEYS).nullable();
+const barisDitolak = z.object({
+  baris: z.number().int().describe("Nomor baris di Excel"),
+  alasan: z.string(),
+  sheet: z.string().optional(),
+});
+
+export const uploadResponse = successResponse({
+  data: z.array(
+    z.object({
+      idImpor: z.number().int(),
+      waktu: z.iso.datetime(),
+      namaFile: z.string(),
+      jenis: jenisNullable,
+      labelJenis: z.string().nullable(),
+      status: z.enum(IMPORT_STATUSES),
+      diterima: z.number().int().describe("Baris baru"),
+      duplikat: z.number().int().describe("Baris yang sudah ada lalu diperbarui"),
+      ditolak: z.number().int(),
+      barisDitolak: z.array(barisDitolak).describe("Maksimal 20 baris pertama"),
+      pesan: z.string().nullable(),
+      info: z.record(z.string(), z.unknown()).describe("Info tambahan per jenis file"),
+    }),
+  ),
+  meta: z.object({ totalFile: z.number().int(), berhasil: z.number().int(), gagal: z.number().int() }),
+});
+
+const riwayat = z.object({
+  id: z.number().int(),
+  waktu: z.iso.datetime(),
+  jenis: jenisNullable,
+  labelJenis: z.string().nullable(),
+  namaFile: z.string(),
+  ukuranByte: z.number().int().nullable(),
+  diterima: z.number().int(),
+  duplikat: z.number().int(),
+  ditolak: z.number().int(),
+  status: z.enum(IMPORT_STATUSES),
+  pesanGalat: z.string().nullable(),
+  pengguna: z.object({ id: z.string(), nama: z.string() }).nullable(),
+});
+
+export const importListResponse = successResponse({
+  data: z.array(riwayat),
+  meta: paginationMeta,
+});
+
+export const importDetailResponse = successResponse({
+  data: riwayat.extend({
+    kualitas: z.record(z.string(), z.unknown()).describe("Profil kualitas file (port cek_kualitas.py)"),
+    barisDitolak: z.array(barisDitolak),
+  }),
+});
+
+export const importSummaryResponse = successResponse({
+  data: z.object({
+    totalBatch: z.number().int(),
+    barisDiproses: z.number().int(),
+    terakhirBerhasil: z.iso.datetime().nullable(),
+    imporGagal: z.number().int(),
+    sumber: z.array(
+      z.object({
+        jenis: z.enum(IMPORT_KIND_KEYS),
+        label: z.string(),
+        barisTersimpan: z.number().int(),
+        imporTerakhir: z.iso.datetime().nullable(),
+      }),
+    ),
+  }),
+});
+
+export const dataQualityResponse = successResponse({
+  data: z.object({
+    jenis: jenisNullable,
+    metrik: z.object({
+      kelengkapan: z.number().nullable().describe("Persen baris diterima (baru + diperbarui) dari total baris"),
+      validitas: z.number().nullable().describe("Persen baris lolos validasi"),
+      duplikat: z.number().int(),
+      konsistensiSkema: z.number().nullable().describe("Persen batch yang tidak gagal"),
+      pembaruanTerakhir: z.iso.datetime().nullable(),
+      cakupanSumber: z.object({ ada: z.number().int(), total: z.number().int(), jenis: z.array(z.string()) }),
+      totalBatch: z.number().int(),
+      totalBaris: z.number().int(),
+    }),
+    masalah: z.array(
+      z.object({
+        id: z.string(),
+        tingkat: z.enum(["Critical Error", "Warning", "Info"]),
+        jenis: z.string(),
+        jumlah: z.number().int(),
+        rekomendasi: z.string(),
+      }),
+    ),
+    profilTerakhir: z
+      .object({
+        idImpor: z.number().int(),
+        jenis: jenisNullable,
+        namaFile: z.string(),
+        waktu: z.iso.datetime(),
+        kualitas: z.record(z.string(), z.unknown()),
+      })
+      .nullable(),
+  }),
+});
+
+export const deleteImportResponse = successResponse({
+  data: z.object({ id: z.number().int().describe("ID batch yang dihapus") }),
+});
+
+export const clearDataResponse = successResponse({
+  data: z.object({ tabelDikosongkan: z.array(z.string()) }),
+});
