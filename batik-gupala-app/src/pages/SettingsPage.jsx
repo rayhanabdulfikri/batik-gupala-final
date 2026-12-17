@@ -56,8 +56,8 @@ function AccountSection() {
       return;
     }
     setNameError('');
-    if (canEditEmail && !/^\S+@\S+\.\S+$/.test(email)) {
-      setNameError(t('Masukkan email yang valid.'));
+    if (canEditEmail && !/^\S{3,}$/.test(email)) {
+      setNameError(t('Masukkan email atau nama pengguna yang valid.'));
       return;
     }
     saveUser({
@@ -141,13 +141,13 @@ function AccountSection() {
           onChange={(event) => setName(event.target.value)}
         />
         <FormField
-          label="Email"
+          label={t('Email atau nama pengguna')}
           name="email"
-          type="email"
-          autoComplete="email"
+          type="text"
+          autoComplete="username"
           value={email}
           readOnly={!canEditEmail}
-          hint={canEditEmail ? undefined : t('Email diatur oleh Executive.')}
+          hint={canEditEmail ? undefined : t('Email diatur oleh Superadmin.')}
           onChange={(event) => setEmail(event.target.value)}
         />
         <button type="submit" className="btn btn-gold">
@@ -352,6 +352,42 @@ function AccessRightsSection() {
   );
 }
 
+function DataMaintenanceSection() {
+  const { t } = useLanguage();
+  const { notify, confirm } = useUI();
+  const { clearAllData } = useData();
+
+  const handleClear = async () => {
+    const isConfirmed = await confirm({
+      title: t('Kosongkan semua data?'),
+      message: t(
+        'Seluruh data transaksi, produk, dan impor dihapus. Akun anggota dan hak akses tetap tersimpan.',
+      ),
+      confirmLabel: t('Kosongkan data'),
+      danger: true,
+    });
+    if (isConfirmed) {
+      clearAllData();
+      notify('success', t('Data dikosongkan'), t('Muat data atau impor ulang untuk mulai lagi.'));
+    }
+  };
+
+  return (
+    <SectionCard
+      id="data-maintenance"
+      title={t('Data & pemeliharaan')}
+      subtitle={t('Tindakan berikut hanya tersedia untuk Superadmin.')}
+    >
+      <p className="gh-text-secondary text-muted-gh">
+        {t('Kosongkan data untuk menghapus seluruh data operasional tanpa menghapus anggota tim.')}
+      </p>
+      <button type="button" className="btn btn-outline-danger" onClick={handleClear}>
+        <Icon name="delete" size={16} /> {t('Kosongkan data')}
+      </button>
+    </SectionCard>
+  );
+}
+
 export default function SettingsPage() {
   const { t } = useLanguage();
   const { can } = useAuth();
@@ -368,6 +404,7 @@ export default function SettingsPage() {
           <div className="d-grid gap-3">
             <AccountSection />
             {can('business.edit') && <BusinessSection />}
+            {can('data.clear') && <DataMaintenanceSection />}
           </div>
         </div>
         <div className="col-lg-5">

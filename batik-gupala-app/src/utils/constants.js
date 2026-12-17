@@ -47,11 +47,21 @@ export const PERMISSION_CATALOG = [
 export const ALL_PERMISSIONS = PERMISSION_CATALOG.map((item) => item.key);
 
 // Superadmin selalu memegang semua izin (tidak dapat dikurangi dari UI).
+// Executive default: hanya melihat data; aksi administrasi diberikan oleh Superadmin.
 export const DEFAULT_ROLE_PERMISSIONS = {
   Superadmin: [...ALL_PERMISSIONS],
-  Executive: ALL_PERMISSIONS.filter(
-    (key) => !['page.users', 'users.manage', 'roles.edit', 'data.clear'].includes(key),
-  ),
+  Executive: [
+    'page.overview',
+    'page.transactions',
+    'page.analytics',
+    'page.products',
+    'page.reports',
+    'page.funds',
+    'page.history',
+    'page.quality',
+    'page.settings',
+    'finance.view',
+  ],
 };
 
 // Label memakai bahasa Indonesia sebagai kunci terjemahan (lihat translations.js)

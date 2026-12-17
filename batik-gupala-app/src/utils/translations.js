@@ -135,6 +135,15 @@ export const englishText = {
   'Sesuaikan akun, hak akses, dan informasi bisnis.':
     'Adjust your account, access rights, and business information.',
   '{role}: {permission}': '{role}: {permission}',
+  'Email atau nama pengguna': 'Email or username',
+  'Masukkan email atau nama pengguna yang valid.':
+    'Enter a valid email or username.',
+  'Email atau nama pengguna tidak valid.': 'Invalid email or username.',
+  'Email atau nama pengguna sudah terdaftar.': 'Email or username already used.',
+  'Email diatur oleh Superadmin.': 'Email is managed by Superadmin.',
+  'Kata sandi minimal 4 karakter.': 'Password must be at least 4 characters.',
+  'Login berhasil': 'Signed in',
+  'Anggota ditambahkan': 'Member added',
 
   // Login
   Masuk: 'Sign in',
@@ -156,16 +165,16 @@ export const englishText = {
   'Tampilkan kata sandi': 'Show password',
   'Ingat saya': 'Remember me',
   'Lupa kata sandi?': 'Forgot password?',
-  'Hubungi Executive untuk mengatur ulang kata sandi Anda.':
+  'Hubungi Superadmin untuk mengatur ulang kata sandi Anda.':
     'Contact the Executive to reset your password.',
-  'Belum punya akun? Hubungi Executive untuk mendapatkan undangan.':
+  'Belum punya akun? Hubungi Superadmin untuk mendapatkan undangan.':
     "Don't have an account? Contact the Executive for an invitation.",
-  'Akun demo (kata sandi: gupala123)': 'Demo accounts (password: gupala123)',
+  'Akun demo': 'Demo accounts',
   'Masukkan email yang valid.': 'Enter a valid email address.',
   'Kata sandi minimal 6 karakter.': 'Password must be at least 6 characters.',
   'Selamat datang, {name}': 'Welcome, {name}',
   'Email atau kata sandi salah.': 'Incorrect email or password.',
-  'Akun dinonaktifkan. Hubungi Executive.':
+  'Akun dinonaktifkan. Hubungi Superadmin.':
     'This account is deactivated. Contact the Executive.',
 
   // Panduan
@@ -352,6 +361,15 @@ export const englishText = {
   'Pesanan, pendapatan, produk, iklan, dan pengeluaran di browser ini akan dihapus. Akun pengguna dan pengaturan tetap tersimpan.':
     'Orders, income, products, ads, and expenses in this browser will be deleted. User accounts and settings are kept.',
   'Ya, kosongkan': 'Yes, clear',
+  'Kosongkan data': 'Clear data',
+  'Data & pemeliharaan': 'Data & maintenance',
+  'Tindakan berikut hanya tersedia untuk Superadmin.': 'The following actions are Superadmin only.',
+  'Kosongkan data untuk menghapus seluruh data operasional tanpa menghapus anggota tim.':
+    'Clear data to remove all operational data without deleting team members.',
+  'Seluruh data transaksi, produk, dan impor dihapus. Akun anggota dan hak akses tetap tersimpan.':
+    'All transaction, product, and import data is deleted. Member accounts and access rights are kept.',
+  'Muat data atau impor ulang untuk mulai lagi.':
+    'Load dummy data or import again to restart.',
   'Data dikosongkan': 'Data cleared',
   'Format file tidak didukung. Gunakan .xlsx atau .csv.':
     'Unsupported file format. Use .xlsx or .csv.',

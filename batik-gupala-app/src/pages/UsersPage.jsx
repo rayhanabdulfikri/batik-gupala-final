@@ -27,7 +27,9 @@ const statusOptions = [
 
 export default function UsersPage() {
   const { t } = useLanguage();
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, can } = useAuth();
+  const canManageUsers = can('users.manage');
+  const canEditRoles = can('roles.edit');
   const { notify, confirm } = useUI();
   const { users, prefs, saveUser, deleteUser, rolePermissions } = useData();
   const [query, setQuery] = useState('');
@@ -65,10 +67,10 @@ export default function UsersPage() {
     if (!form.name.trim()) {
       nextErrors.name = t('Nama wajib diisi.');
     }
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) {
-      nextErrors.email = t('Email tidak valid.');
+    if (!/^\S{3,}$/.test(form.email)) {
+      nextErrors.email = t('Email atau nama pengguna tidak valid.');
     } else if (emailTaken) {
-      nextErrors.email = t('Email sudah terdaftar.');
+      nextErrors.email = t('Email atau nama pengguna sudah terdaftar.');
     }
     if (!form.id && form.password.length < 8) {
       nextErrors.password = t('Kata sandi awal minimal 8 karakter.');
@@ -148,45 +150,48 @@ export default function UsersPage() {
       key: 'actions',
       header: t('Aksi'),
       align: 'end',
-      render: (member) => (
-        <div className="d-flex justify-content-end gap-1">
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-secondary"
-            onClick={() => openForm(member)}
-            aria-label={t('Ubah {name}', { name: member.name })}
-          >
-            <Icon name="edit" size={16} />
-          </button>
-          {!member.isProtected && member.id !== currentUser.id && (
-            <>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-secondary"
-                onClick={() => toggleStatus(member)}
-                aria-label={
-                  member.status === 'Nonaktif'
-                    ? t('Aktifkan {name}', { name: member.name })
-                    : t('Nonaktifkan {name}', { name: member.name })
-                }
-              >
-                <Icon
-                  name={member.status === 'Nonaktif' ? 'check' : 'eyeOff'}
-                  size={16}
-                />
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-danger"
-                onClick={() => handleDelete(member)}
-                aria-label={t('Hapus {name}', { name: member.name })}
-              >
-                <Icon name="delete" size={16} />
-              </button>
-            </>
-          )}
-        </div>
-      ),
+      render: (member) =>
+        canManageUsers ? (
+          <div className="d-flex justify-content-end gap-1">
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
+              onClick={() => openForm(member)}
+              aria-label={t('Ubah {name}', { name: member.name })}
+            >
+              <Icon name="edit" size={16} />
+            </button>
+            {!member.isProtected && member.id !== currentUser.id && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary"
+                  onClick={() => toggleStatus(member)}
+                  aria-label={
+                    member.status === 'Nonaktif'
+                      ? t('Aktifkan {name}', { name: member.name })
+                      : t('Nonaktifkan {name}', { name: member.name })
+                  }
+                >
+                  <Icon
+                    name={member.status === 'Nonaktif' ? 'check' : 'eyeOff'}
+                    size={16}
+                  />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-danger"
+                  onClick={() => handleDelete(member)}
+                  aria-label={t('Hapus {name}', { name: member.name })}
+                >
+                  <Icon name="delete" size={16} />
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          <span className="text-muted-gh">–</span>
+        ),
     },
   ];
 
@@ -198,13 +203,15 @@ export default function UsersPage() {
         title={t('Manajemen Pengguna')}
         description={t('Atur anggota tim dan hak akses per peran.')}
         actions={
-          <button
-            type="button"
-            className="btn btn-gold gh-icon-text"
-            onClick={() => openForm(null)}
-          >
-            <Icon name="userPlus" size={18} /> {t('Undang anggota')}
-          </button>
+          canManageUsers ? (
+            <button
+              type="button"
+              className="btn btn-gold gh-icon-text"
+              onClick={() => openForm(null)}
+            >
+              <Icon name="userPlus" size={18} /> {t('Undang anggota')}
+            </button>
+          ) : undefined
         }
       />
 
@@ -397,8 +404,8 @@ export default function UsersPage() {
               onChange={(event) => setForm({ ...form, name: event.target.value })}
             />
             <FormField
-              type="email"
-              label="Email"
+              type="text"
+              label={t('Email atau nama pengguna')}
               name="memberEmail"
               autoComplete="off"
               value={form.email}
@@ -410,7 +417,7 @@ export default function UsersPage() {
               label={t('Peran')}
               name="memberRoleSelect"
               value={form.role}
-              disabled={Boolean(form.isProtected)}
+              disabled={Boolean(form.isProtected) || !canEditRoles}
               onChange={(event) => setForm({ ...form, role: event.target.value })}
             >
               {roleOptions.map((role) => (

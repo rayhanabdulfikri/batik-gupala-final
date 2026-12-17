@@ -4,6 +4,7 @@ import FileDropzone from '../components/FileDropzone.jsx';
 import Icon from '../components/Icons.jsx';
 import SectionCard from '../components/SectionCard.jsx';
 import DummyDataButton from '../dummy/DummyDataButton.jsx';
+import { useAuth } from '../contexts/AuthContext.jsx';
 import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
@@ -49,6 +50,8 @@ export default function ImportDataPage() {
     marketingInvoices,
   } = useData();
   const { results, isProcessing, importFiles } = useFileImport();
+  const { can } = useAuth();
+  const canImport = can('data.import');
   useDocumentTitle(t('Impor Data'));
 
   const productListRows = (productListReports || []).reduce(
@@ -124,7 +127,13 @@ export default function ImportDataPage() {
           'Seret file ke area ini atau pilih dari perangkat. Data pembeli tidak dibaca.',
         )}
       >
-        <FileDropzone onFiles={importFiles} disabled={isProcessing} />
+        {canImport ? (
+          <FileDropzone onFiles={importFiles} disabled={isProcessing} />
+        ) : (
+          <p className="text-muted-gh mb-0">
+            {t('Anda tidak memiliki izin impor data. Hubungi Superadmin.')}
+          </p>
+        )}
         {results.length > 0 && (
           <ul className="list-unstyled d-grid gap-2 mt-3 mb-0" aria-live="polite">
             {results.map((result) => (

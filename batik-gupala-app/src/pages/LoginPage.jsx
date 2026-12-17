@@ -18,7 +18,10 @@ const featureList = [
 /*
  * DUMMY-DATA: akun demo untuk pengujian peran. Hapus daftar ini sebelum deployment.
  */
-const demoAccounts = [{ role: 'Executive', email: 'executive@gupala.id' }];
+const demoAccounts = [
+  { role: 'Superadmin', email: 'admin' },
+  { role: 'Executive', email: 'executive@gupala.id' },
+];
 
 export default function LoginPage() {
   const { user, login } = useAuth();
@@ -42,11 +45,12 @@ export default function LoginPage() {
 
   const validate = () => {
     const nextErrors = {};
-    if (!/^\S+@\S+\.\S+$/.test(email)) {
-      nextErrors.email = t('Masukkan email yang valid.');
+    // Menerima email maupun nama pengguna (mis. akun Superadmin "admin").
+    if (!/^\S{3,}$/.test(email)) {
+      nextErrors.email = t('Masukkan email atau nama pengguna yang valid.');
     }
-    if (password.length < 6) {
-      nextErrors.password = t('Kata sandi minimal 6 karakter.');
+    if (password.length < 4) {
+      nextErrors.password = t('Kata sandi minimal 4 karakter.');
     }
     return nextErrors;
   };
@@ -153,15 +157,15 @@ export default function LoginPage() {
 
             <div className="mb-3">
               <label htmlFor="login-email" className="form-label gh-label">
-                Email
+                {t('Email atau nama pengguna')}
               </label>
               <input
                 id="login-email"
                 name="email"
-                type="email"
+                type="text"
                 autoComplete="username"
                 className={`form-control gh-input-lg ${errors.email ? 'is-invalid' : ''}`}
-                placeholder="nama@gupalabatik.id"
+                placeholder="admin"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
               />
@@ -227,7 +231,7 @@ export default function LoginPage() {
 
             {showHelp && (
               <div className="alert alert-warning" role="status">
-                {t('Hubungi Executive untuk mengatur ulang kata sandi Anda.')}
+                {t('Hubungi Superadmin untuk mengatur ulang kata sandi Anda.')}
               </div>
             )}
 
@@ -240,13 +244,13 @@ export default function LoginPage() {
             </button>
 
             <p className="text-center text-muted-gh gh-text-secondary mt-4">
-              {t('Belum punya akun? Hubungi Executive untuk mendapatkan undangan.')}
+              {t('Belum punya akun? Hubungi Superadmin untuk mendapatkan undangan.')}
             </p>
 
             {/* DUMMY-DATA: akun demo, hapus blok ini sebelum deployment */}
             <fieldset className="gh-demo-box">
               <legend className="gh-label">
-                {t('Akun demo (kata sandi: gupala123)')}
+                {t('Akun demo')}
               </legend>
               <div className="d-flex flex-wrap gap-2">
                 {demoAccounts.map((account) => (
@@ -256,7 +260,7 @@ export default function LoginPage() {
                     className="btn btn-sm btn-outline-secondary"
                     onClick={() => {
                       setEmail(account.email);
-                      setPassword('gupala123');
+                      setPassword(account.password);
                     }}
                   >
                     {t(account.role)}

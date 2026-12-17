@@ -69,6 +69,7 @@ function ProductsContent() {
   const [catForm, setCatForm] = useState(null);
   const [catErrors, setCatErrors] = useState({});
   const canEditHpp = can('product.hpp');
+  const canEditProduct = can('product.edit');
 
   // HPP diinput manual per produk.
   const effectiveHpp = (product) => Number(product.hpp) || 0;
@@ -308,17 +309,17 @@ function ProductsContent() {
       key: 'actions',
       header: <span className="visually-hidden">{t('Aksi')}</span>,
       align: 'end',
-      render: (product) => (
-        <div className="d-flex justify-content-end gap-1">
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-secondary"
-            onClick={() => openForm(product)}
-            aria-label={t('Ubah {name}', { name: product.name })}
-          >
-            <Icon name="edit" size={16} />
-          </button>
-          {canEditHpp && (
+      render: (product) =>
+        canEditProduct ? (
+          <div className="d-flex justify-content-end gap-1">
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
+              onClick={() => openForm(product)}
+              aria-label={t('Ubah {name}', { name: product.name })}
+            >
+              <Icon name="edit" size={16} />
+            </button>
             <button
               type="button"
               className="btn btn-sm btn-outline-danger"
@@ -327,9 +328,10 @@ function ProductsContent() {
             >
               <Icon name="delete" size={16} />
             </button>
-          )}
-        </div>
-      ),
+          </div>
+        ) : (
+          <span className="text-muted-gh">–</span>
+        ),
     },
   ];
 
@@ -372,13 +374,15 @@ function ProductsContent() {
         title={t('Katalog produk')}
         subtitle={t('{count} data ditampilkan', { count: rows.length })}
         action={
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-secondary"
-            onClick={openCategoryForm}
-          >
-            <Icon name="plus" size={16} /> {t('Tambah kategori')}
-          </button>
+          canEditProduct ? (
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
+              onClick={openCategoryForm}
+            >
+              <Icon name="plus" size={16} /> {t('Tambah kategori')}
+            </button>
+          ) : undefined
         }
       >
         <TableToolbar

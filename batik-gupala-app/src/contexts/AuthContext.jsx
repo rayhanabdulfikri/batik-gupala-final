@@ -31,7 +31,7 @@ export function AuthProvider({ children }) {
         throw new Error('Email atau kata sandi salah.');
       }
       if (found.status === 'Nonaktif') {
-        throw new Error('Akun dinonaktifkan. Hubungi Executive.');
+        throw new Error('Akun dinonaktifkan. Hubungi Superadmin.');
       }
       const nextSession = { id: found.id };
       saveSession(nextSession);
