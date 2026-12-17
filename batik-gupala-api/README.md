@@ -58,6 +58,25 @@ Aturan dari folder `cleaning data` yang dipakai saat impor (`src/lib/cleaning/`)
 - `wrangling.py`: pembersihan ID (akhiran `.0` dari Excel). Data gabungan tidak disimpan
   karena tabel bisa di-join langsung.
 
+## Pengujian dengan Postman
+
+Koleksi ada di `postman/batik-gupala-api.postman_collection.json`, dengan file sampel
+berisi data palsu di `postman/sampel/` (sebagian barisnya sengaja rusak).
+
+1. Jalankan API, lalu jalankan folder **0. Auth** sekali untuk mendaftarkan akun admin dan executive.
+2. Jadikan admin superadmin: `UPDATE "user" SET role = 'superadmin' WHERE email = 'admin@uji.local';`
+3. Jalankan seluruh koleksi. Lewat Postman CLI, dari folder `postman/`:
+
+   ```bash
+   postman collection run batik-gupala-api.postman_collection.json --working-dir .
+   ```
+
+   Di Postman desktop, arahkan Settings → General → Working directory ke folder `postman/`
+   supaya file sampel terbaca.
+
+Request **Kosongkan semua data** dilewati kecuali variabel `izinkanKosongkan` bernilai `ya`
+(misalnya `--env-var izinkanKosongkan=ya`). Folder **6. Hak Akses** mengakhiri sesi dengan logout.
+
 ## Catatan
 
 - Jadikan superadmin pertama lewat SQL:

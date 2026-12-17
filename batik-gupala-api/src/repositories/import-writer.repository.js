@@ -147,6 +147,8 @@ export async function writeOrders(db, { lines }) {
       WHERE id_pesanan IS NULL AND id_transaksi = ANY($1::text[])`,
     [pesanan.map((p) => p.id_pesanan)],
   );
+  // Status pembayaran yang diimpor lebih dulu: sambungkan SKU baru ke produknya.
+  await linkSkuToProduk(db);
 
   const diterima = countNew(hasil);
   return { diterima, duplikat: lines.length - diterima, produkBaru };
@@ -227,6 +229,19 @@ export async function writeEarnings(db, { records, withdrawals, summary, periode
 }
 
 // ---------------------------------------------------------------- Status pembayaran
+// Isi sku.id_produk dari Nama produk di Status pembayaran, satu-satunya file yang memuat ID SKU
+// dan nama produk sekaligus (lihat komentar kolom sku.id_produk). Dipanggil setelah impor Semua
+// pesanan, Status pembayaran, dan Product List, jadi urutan unggah tidak berpengaruh. Nama dicocokkan tanpa
+// membedakan huruf besar-kecil dan jumlah spasi, karena ekspor TikTok tidak konsisten.
+const NAMA_BAKU = (kolom) => `lower(regexp_replace(btrim(${kolom}), '\\s+', ' ', 'g'))`;
+async function linkSkuToProduk(db) {
+  await db.query(
+    `UPDATE sku s SET id_produk = p.id_produk
+       FROM onhold_unsettled o JOIN produk p ON ${NAMA_BAKU("p.nama")} = ${NAMA_BAKU("o.nama_produk")}
+      WHERE s.id_sku = o.id_sku AND s.id_produk IS NULL`,
+  );
+}
+
 const ONHOLD_COLUMNS = [
   ["id_transaksi", "text"], ["jenis_transaksi", "text"], ["id_pesanan", "text"],
   ["id_pesanan_terkait", "text"], ["id_sku", "text"], ["nama_produk", "text"], ["nama_sku", "text"],
@@ -260,16 +275,16 @@ export async function writeUnsettled(db, { records, waktuPengunduhan }, { namaFi
        SELECT $2, ${names(ONHOLD_COLUMNS)} FROM jsonb_to_recordset($1::jsonb) AS x(${defs(ONHOLD_COLUMNS)})`,
       [json(records), snapshot.id],
     );
-    // Isi sku.id_produk dari Nama produk (lihat komentar kolom sku.id_produk).
-    await db.query(
-      `UPDATE sku s SET id_produk = p.id_produk
-         FROM onhold_unsettled o JOIN produk p ON p.nama = o.nama_produk
-        WHERE o.id_snapshot = $1 AND s.id_sku = o.id_sku AND s.id_produk IS NULL`,
-      [snapshot.id],
-    );
+    await linkSkuToProduk(db);
   }
 
-  return { diterima: records.length, duplikat: 0, idSnapshot: snapshot.id, snapshotDiganti };
+  // Sama dengan Product List: snapshot yang diganti dihitung duplikat, bukan data baru.
+  return {
+    diterima: snapshotDiganti ? 0 : records.length,
+    duplikat: snapshotDiganti ? records.length : 0,
+    idSnapshot: snapshot.id,
+    snapshotDiganti,
+  };
 }
 
 // ---------------------------------------------------------------- Invoice iklan
@@ -334,6 +349,7 @@ export async function writeProductList(db, { laporan, produk, performa }, { nama
        SELECT $2, ${names(PERFORMA_COLUMNS)} FROM jsonb_to_recordset($1::jsonb) AS x(${defs(PERFORMA_COLUMNS)})`,
       [json(performa), baru.id],
     );
+    await linkSkuToProduk(db);
   }
 
   return {
