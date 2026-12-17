@@ -283,6 +283,22 @@ export const englishText = {
     'Revenue minus COGS · {current} vs {previous}',
   'Laba kotor berjalan': 'Current gross profit',
   'Laba kotor pembanding': 'Comparison gross profit',
+  'Pilih metrik grafik': 'Chart metric',
+  'Perbandingan {metric}': '{metric} comparison',
+  '{metric} berjalan': 'Current {metric}',
+  '{metric} pembanding': 'Comparison {metric}',
+  'Revenue harian · {current} dibanding {previous}':
+    'Daily revenue · {current} vs {previous}',
+  'HPP harian · {current} dibanding {previous}':
+    'Daily COGS · {current} vs {previous}',
+  'Total fee platform harian · {current} dibanding {previous}':
+    'Daily platform fees · {current} vs {previous}',
+  'Laba bersih harian · {current} dibanding {previous}':
+    'Daily net profit · {current} vs {previous}',
+  'Jumlah order harian · {current} dibanding {previous}':
+    'Daily orders · {current} vs {previous}',
+  'Unit terjual harian · {current} dibanding {previous}':
+    'Daily units sold · {current} vs {previous}',
   'Ranking produk': 'Product ranking',
   'Nominal omzet, kuantitas, dan persentase dari total omzet':
     'Gross sales amount, quantity, and share of total gross sales',

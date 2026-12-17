@@ -121,6 +121,8 @@ function AnalyticsContent() {
     to: period.range.to,
   });
   const [groupBy, setGroupBy] = useState('type');
+  const [compareMetric1, setCompareMetric1] = useState('omzet');
+  const [compareMetric2, setCompareMetric2] = useState('grossProfit');
   const productListReports = useMemo(() => getProductListReports(store), [store]);
   const [selectedReportId, setSelectedReportId] = useState('');
   const [selectedProductId, setSelectedProductId] = useState('ALL');
@@ -227,26 +229,94 @@ function AnalyticsContent() {
     () => hppTotals(linesB, store.productMap, store.productCategories).byDate,
     [linesB, store.productMap, store.productCategories],
   );
-  const omzetCompare = useMemo(
+  const profitData = useMemo(
     () =>
-      seriesB.map((day, index) => ({
-        label: formatDate(day.date, false),
-        current: Math.round(day.omzet),
-        prev: seriesA[index] ? Math.round(seriesA[index].omzet) : null,
-      })),
-    [seriesA, seriesB],
+      periodB.from && periodB.to && periodB.from <= periodB.to
+        ? dailyProfit(store, periodB.from, periodB.to)
+        : [],
+    [store, periodB],
   );
-  const grossCompare = useMemo(
+  const profitSeriesA = useMemo(
     () =>
-      seriesB.map((day, index) => ({
-        label: formatDate(day.date, false),
-        current: Math.round(day.revenue - (hppByDateB[day.date] || 0)),
-        prev: seriesA[index]
-          ? Math.round(seriesA[index].revenue - (hppByDateA[seriesA[index].date] || 0))
+      periodA.from && periodA.to && periodA.from <= periodA.to
+        ? dailyProfit(store, periodA.from, periodA.to)
+        : [],
+    [store, periodA],
+  );
+  const profitMapA = useMemo(
+    () => Object.fromEntries(profitSeriesA.map((day) => [day.date, day.profit])),
+    [profitSeriesA],
+  );
+  const profitMapB = useMemo(
+    () => Object.fromEntries(profitData.map((day) => [day.date, day.profit])),
+    [profitData],
+  );
+
+  // Metrik yang bisa dipilih untuk grafik perbandingan antarperiode.
+  const compareMetricOptions = [
+    { value: 'omzet', label: t('Omzet'), type: 'money' },
+    { value: 'revenue', label: 'Revenue', type: 'money' },
+    { value: 'hpp', label: t('HPP'), type: 'money' },
+    { value: 'grossProfit', label: t('GPM (laba kotor)'), type: 'money' },
+    { value: 'fees', label: t('Total fee platform'), type: 'money' },
+    { value: 'netProfit', label: t('Laba bersih'), type: 'money' },
+    { value: 'orders', label: t('Jumlah order'), type: 'number' },
+    { value: 'units', label: t('Unit terjual'), type: 'number' },
+  ];
+
+  const metricValue = (metricId, day, hppMap, profitMap) => {
+    if (!day) {
+      return null;
+    }
+    const values = {
+      omzet: day.omzet,
+      revenue: day.revenue,
+      hpp: hppMap[day.date] || 0,
+      grossProfit: day.revenue - (hppMap[day.date] || 0),
+      fees: day.fees,
+      netProfit: profitMap[day.date] || 0,
+      orders: day.orders,
+      units: day.units,
+    };
+    return values[metricId] ?? 0;
+  };
+
+  const buildCompareSeries = (metricId) =>
+    seriesB.map((day, index) => ({
+      label: formatDate(day.date, false),
+      current: Math.round(metricValue(metricId, day, hppByDateB, profitMapB)),
+      prev:
+        seriesA[index] !== undefined
+          ? Math.round(
+              metricValue(metricId, seriesA[index], hppByDateA, profitMapA),
+            )
           : null,
-      })),
-    [seriesA, seriesB, hppByDateA, hppByDateB],
-  );
+    }));
+
+  const metricMeta = (metricId) =>
+    compareMetricOptions.find((item) => item.value === metricId) ||
+    compareMetricOptions[0];
+  const compareSubtitleKeys = {
+    omzet: 'Omzet harian · {current} dibanding {previous}',
+    revenue: 'Revenue harian · {current} dibanding {previous}',
+    hpp: 'HPP harian · {current} dibanding {previous}',
+    grossProfit: 'Revenue dikurangi HPP · {current} dibanding {previous}',
+    fees: 'Total fee platform harian · {current} dibanding {previous}',
+    netProfit: 'Laba bersih harian · {current} dibanding {previous}',
+    orders: 'Jumlah order harian · {current} dibanding {previous}',
+    units: 'Unit terjual harian · {current} dibanding {previous}',
+  };
+  const compareSubtitle = (metricId) =>
+    t(compareSubtitleKeys[metricId] || compareSubtitleKeys.omzet, {
+      current: formatDateRange(periodB.from, periodB.to),
+      previous: formatDateRange(periodA.from, periodA.to),
+    });
+  const compareOptions = compareMetricOptions.map(({ value, label }) => ({
+    value,
+    label,
+  }));
+  const chart1Data = buildCompareSeries(compareMetric1);
+  const chart2Data = buildCompareSeries(compareMetric2);
 
   const groupKey = groupBy === 'type' ? (line) => line.type : (line) => line.motif;
   const totalsA = Object.fromEntries(
@@ -265,13 +335,6 @@ function AnalyticsContent() {
     .sort((x, y) => y.b - x.b)
     .slice(0, 7);
 
-  const profitData = useMemo(
-    () =>
-      periodB.from && periodB.to && periodB.from <= periodB.to
-        ? dailyProfit(store, periodB.from, periodB.to)
-        : [],
-    [store, periodB],
-  );
   const lossDays = profitData.filter((item) => item.profit < 0).length;
   const sizes = groupLines(linesB, (line) => line.size).sort(
     (x, y) => sizeOrder.indexOf(x.name) - sizeOrder.indexOf(y.name),
@@ -609,16 +672,29 @@ function AnalyticsContent() {
               <SectionCard
                 id="omzet-compare"
                 className="h-100"
-                title={t('Perbandingan Omzet')}
-                subtitle={t('Omzet harian · {current} dibanding {previous}', {
-                  current: formatDateRange(periodB.from, periodB.to),
-                  previous: formatDateRange(periodA.from, periodA.to),
+                title={t('Perbandingan {metric}', {
+                  metric: metricMeta(compareMetric1).label,
                 })}
+                subtitle={compareSubtitle(compareMetric1)}
+                action={
+                  <FilterSelect
+                    legend={t('Pilih metrik grafik')}
+                    name="compare-metric-1"
+                    value={compareMetric1}
+                    options={compareOptions}
+                    onChange={setCompareMetric1}
+                  />
+                }
               >
                 <TrendChart
-                  data={omzetCompare}
-                  currentLabel={t('Omzet berjalan')}
-                  prevLabel={t('Omzet pembanding')}
+                  data={chart1Data}
+                  currentLabel={t('{metric} berjalan', {
+                    metric: metricMeta(compareMetric1).label,
+                  })}
+                  prevLabel={t('{metric} pembanding', {
+                    metric: metricMeta(compareMetric1).label,
+                  })}
+                  valueType={metricMeta(compareMetric1).type}
                 />
               </SectionCard>
             </div>
@@ -626,16 +702,29 @@ function AnalyticsContent() {
               <SectionCard
                 id="gross-compare"
                 className="h-100"
-                title={t('Perbandingan Laba Kotor')}
-                subtitle={t('Revenue dikurangi HPP · {current} dibanding {previous}', {
-                  current: formatDateRange(periodB.from, periodB.to),
-                  previous: formatDateRange(periodA.from, periodA.to),
+                title={t('Perbandingan {metric}', {
+                  metric: metricMeta(compareMetric2).label,
                 })}
+                subtitle={compareSubtitle(compareMetric2)}
+                action={
+                  <FilterSelect
+                    legend={t('Pilih metrik grafik')}
+                    name="compare-metric-2"
+                    value={compareMetric2}
+                    options={compareOptions}
+                    onChange={setCompareMetric2}
+                  />
+                }
               >
                 <TrendChart
-                  data={grossCompare}
-                  currentLabel={t('Laba kotor berjalan')}
-                  prevLabel={t('Laba kotor pembanding')}
+                  data={chart2Data}
+                  currentLabel={t('{metric} berjalan', {
+                    metric: metricMeta(compareMetric2).label,
+                  })}
+                  prevLabel={t('{metric} pembanding', {
+                    metric: metricMeta(compareMetric2).label,
+                  })}
+                  valueType={metricMeta(compareMetric2).type}
                 />
               </SectionCard>
             </div>
