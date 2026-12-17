@@ -151,7 +151,6 @@ const HELP = {
   'atribusi transaksi berdasarkan order channel (semua pesanan)': 'Order Channel dari file Semua Pesanan.',
   'pemisahan metrik non-unik vs unik': 'Order ID unik dan non-unik dipisahkan agar tidak dobel.',
   'order channel': 'Kanal asal pesanan dari file Semua Pesanan TikTok Shop.',
-  'jumlah order': 'Jumlah Order ID dari file Semua Pesanan pada periode terpilih.',
   'jumlah order channel': 'Jumlah Order ID per Order Channel dari Semua Pesanan.',
   share: 'Persentase kontribusi terhadap total nilai pada periode terpilih.',
   'order id unik per order channel': 'Order ID unik per kanal untuk menghindari duplikasi.',

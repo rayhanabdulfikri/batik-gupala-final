@@ -689,6 +689,13 @@ function TransactionsContent() {
                     </p>
                   </div>
                 )}
+                {!selectedFees && (
+                  <p className="small text-muted-gh mb-0 mt-3">
+                    {t(
+                      'Rincian 41 biaya per komponen belum tersedia untuk pesanan ini. Impor file Pendapatan/Status Pembayaran yang memuat kolom biaya platform.',
+                    )}
+                  </p>
+                )}
               </>
             )}
           </>

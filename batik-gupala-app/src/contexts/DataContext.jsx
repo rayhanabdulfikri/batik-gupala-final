@@ -20,6 +20,8 @@ import {
   KIND_LABEL,
   ROLES,
   DEFAULT_CATEGORIES,
+  DEFAULT_ROLE_PERMISSIONS,
+  ALL_PERMISSIONS,
   PRODUCT_TYPES,
 } from '../utils/constants.js';
 import { parseSellerSku, normalizeSellerSku, productKey, productName } from '../utils/normalizers.js';
@@ -79,6 +81,11 @@ const initialState = {
   activity: [],
   notifications: [],
   users: initialUsers,
+  // Matriks hak akses per peran; dapat diubah Superadmin dari menu Pengaturan.
+  rolePermissions: {
+    Superadmin: [...DEFAULT_ROLE_PERMISSIONS.Superadmin],
+    Executive: [...DEFAULT_ROLE_PERMISSIONS.Executive],
+  },
   profile: {
     businessName: 'Batik Gupala',
     tagline: 'Penjaga Warisan Budaya Nusantara',
@@ -331,15 +338,35 @@ export function DataProvider({ children }) {
       ...(loadStored() || {}),
     };
     const storedUsers = merged.users || initialUsers;
+    const roleNames = new Set(Object.values(ROLES));
     const migratedUsers = storedUsers
       .filter((user) => !removedDefaultUserIds.has(user.id))
       .map((user) => ({
         ...user,
-        role: ROLES.EXECUTIVE,
+        role: roleNames.has(user.role) ? user.role : ROLES.EXECUTIVE,
         ...(user.id === 'usr-2' && user.email === 'owner@gupala.id'
           ? { email: 'executive@gupala.id', isProtected: true }
           : {}),
       }));
+    // Pastikan selalu ada Superadmin: akun terlindungi dinaikkan bila belum ada.
+    const hasSuperadmin = migratedUsers.some(
+      (user) => user.role === ROLES.SUPERADMIN,
+    );
+    const promotedUsers = hasSuperadmin
+      ? migratedUsers
+      : migratedUsers.map((user, index) => {
+          const shouldPromote = user.isProtected || index === 0;
+          return shouldPromote ? { ...user, role: ROLES.SUPERADMIN } : user;
+        });
+    // Superadmin selalu memegang semua izin; peran lain mengikuti matriks tersimpan.
+    const storedPermissions = merged.rolePermissions || {};
+    const executivePermissions = Array.isArray(storedPermissions.Executive)
+      ? storedPermissions.Executive.filter((key) => ALL_PERMISSIONS.includes(key))
+      : [...DEFAULT_ROLE_PERMISSIONS.Executive];
+    const rolePermissions = {
+      Superadmin: [...ALL_PERMISSIONS],
+      Executive: executivePermissions,
+    };
     // SKU ID platform dipulihkan dari data pesanan untuk produk yang belum menyimpannya.
     const skuBySeller = new Map();
     (merged.orders || []).forEach((line) => {
@@ -353,7 +380,8 @@ export function DataProvider({ children }) {
     });
     return {
       ...merged,
-      users: migratedUsers.length > 0 ? migratedUsers : initialUsers,
+      users: promotedUsers.length > 0 ? promotedUsers : initialUsers,
+      rolePermissions,
       // Data lama belum punya kategori/SKU ID: lengkapi dari SKU Seller & pesanan.
       productCategories:
         Array.isArray(merged.productCategories) && merged.productCategories.length
@@ -424,6 +452,7 @@ export function DataProvider({ children }) {
       users: current.users,
       profile: current.profile,
       prefs: current.prefs,
+      rolePermissions: current.rolePermissions,
       ...addLog(
         current,
         'Data dikosongkan',
@@ -567,6 +596,23 @@ export function DataProvider({ children }) {
           ...addLog(s, 'Perubahan tersimpan', 'Profil bisnis diperbarui'),
         })),
       updatePrefs: (prefs) => patch(() => ({ prefs })),
+      // Superadmin selalu penuh; peran lain dapat diatur dari UI.
+      toggleRolePermission: (role, permission, allowed) =>
+        patch((s) => {
+          if (role === ROLES.SUPERADMIN) {
+            return {};
+          }
+          const current = s.rolePermissions?.[role] || [];
+          const next = allowed
+            ? [...new Set([...current, permission])]
+            : current.filter((key) => key !== permission);
+          return {
+            rolePermissions: {
+              ...s.rolePermissions,
+              [role]: next.filter((key) => ALL_PERMISSIONS.includes(key)),
+            },
+          };
+        }),
       setBudget: (budget) => patch(() => ({ budget })),
       markNotificationsRead: () =>
         patch((s) => ({

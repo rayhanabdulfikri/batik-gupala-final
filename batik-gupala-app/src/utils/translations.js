@@ -117,8 +117,24 @@ export const englishText = {
   Dikirim: 'Shipped',
   Gagal: 'Failed',
   Executive: 'Executive',
+  Superadmin: 'Superadmin',
   'Mengelola seluruh menu, data bisnis, dan anggota tim.':
     'Manages every menu, business data, and team members.',
+  'Akses penuh: seluruh menu, pengaturan hak akses, dan manajemen pengguna.':
+    'Full access: every menu, access-rights settings, and user management.',
+  'Akses operasional harian tanpa manajemen pengguna dan pengaturan hak akses.':
+    'Daily operational access without user management and access-rights settings.',
+  'Hak akses': 'Access rights',
+  'Hak akses diperbarui': 'Access rights updated',
+  'Superadmin selalu memegang semua akses. Izin di bawah mengatur peran Executive.':
+    'Superadmin always holds every access. The toggles below control the Executive role.',
+  'Perubahan langsung berlaku untuk semua anggota dengan peran Executive.':
+    'Changes apply immediately to all members with the Executive role.',
+  'Hanya Superadmin yang dapat mengubah hak akses.':
+    'Only Superadmin can change access rights.',
+  'Sesuaikan akun, hak akses, dan informasi bisnis.':
+    'Adjust your account, access rights, and business information.',
+  '{role}: {permission}': '{role}: {permission}',
 
   // Login
   Masuk: 'Sign in',

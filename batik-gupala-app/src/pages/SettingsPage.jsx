@@ -3,7 +3,6 @@ import Avatar from '../components/Avatar.jsx';
 import FormField from '../components/FormField.jsx';
 import Icon from '../components/Icons.jsx';
 import PageHeader from '../components/PageHeader.jsx';
-import ModalDialog from '../components/ModalDialog.jsx';
 import SectionCard from '../components/SectionCard.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useData } from '../contexts/DataContext.jsx';
@@ -12,36 +11,11 @@ import { useUI } from '../contexts/UIContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { simulateLatency } from '../services/api.js';
 import { resizeAvatar } from '../utils/avatar.js';
-
-const currencyOptions = [
-  { value: 'IDR', label: 'Rupiah Indonesia (IDR)' },
-  { value: 'USD', label: 'US Dollar (USD)' },
-];
-
-const timezoneOptions = [
-  { value: 'Asia/Jakarta', label: 'Asia/Jakarta (WIB)' },
-  { value: 'Asia/Makassar', label: 'Asia/Makassar (WITA)' },
-  { value: 'Asia/Jayapura', label: 'Asia/Jayapura (WIT)' },
-  { value: 'UTC', label: 'UTC' },
-];
-
-const preferenceList = [
-  {
-    key: 'dailySummary',
-    title: 'Ringkasan harian',
-    text: 'Kirim ringkasan penjualan setiap pagi (aktif setelah Back-End siap).',
-  },
-  {
-    key: 'importAlert',
-    title: 'Peringatan impor',
-    text: 'Beri tahu bila impor data gagal atau sebagian ditolak.',
-  },
-  {
-    key: 'lowHppAlert',
-    title: 'Pengingat HPP',
-    text: 'Ingatkan bila ada produk tanpa HPP.',
-  },
-];
+import {
+  PERMISSION_CATALOG,
+  ROLES,
+  ROLE_DESCRIPTIONS,
+} from '../utils/constants.js';
 
 function AccountSection() {
   const { t } = useLanguage();
@@ -51,7 +25,7 @@ function AccountSection() {
   const fileInputRef = useRef(null);
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
-  const canEditEmail = user.role === 'Executive';
+  const canEditEmail = user.role === 'Superadmin';
   const [nameError, setNameError] = useState('');
   const [passwords, setPasswords] = useState({ current: '', next: '' });
 
@@ -306,142 +280,74 @@ function BusinessSection() {
   );
 }
 
-function PreferenceSection() {
+const allRolesList = [ROLES.SUPERADMIN, ROLES.EXECUTIVE];
+
+function AccessRightsSection() {
   const { t } = useLanguage();
   const { notify } = useUI();
-  const { prefs, updatePrefs } = useData();
-  const [isSecurityOpen, setIsSecurityOpen] = useState(false);
-  const detectedZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const isTwoFactorOn = Boolean(prefs.twoFactor);
-
-  const handleSelect = (key, value) => {
-    updatePrefs({ ...prefs, [key]: value });
-    notify('success', t('Preferensi disimpan'));
-  };
-
-  const toggleTwoFactor = () => {
-    updatePrefs({ ...prefs, twoFactor: !isTwoFactorOn });
-    setIsSecurityOpen(false);
-    notify('success', t('Preferensi disimpan'));
-  };
+  const { can, rolePermissions } = useAuth();
+  const { toggleRolePermission } = useData();
+  const editable = can('roles.edit');
+  const executivePermissions = new Set(rolePermissions?.[ROLES.EXECUTIVE] || []);
+  const groups = [...new Set(PERMISSION_CATALOG.map((item) => item.group))];
 
   const handleToggle = (key, checked) => {
-    updatePrefs({ ...prefs, [key]: checked });
-    notify('success', t('Preferensi disimpan'));
+    toggleRolePermission(ROLES.EXECUTIVE, key, checked);
+    notify('success', t('Hak akses diperbarui'));
   };
 
   return (
-    <SectionCard id="preferences" title={t('Preferensi')}>
-      <div className="row g-3 mb-4">
-        <div className="col-12">
-          <FormField
-            as="select"
-            label={t('Mata uang')}
-            name="currency"
-            value={prefs.currency || 'IDR'}
-            onChange={(event) => handleSelect('currency', event.target.value)}
-            hint={t(
-              'Konversi kurs diatur Back-End. Saat ini nilai tetap tampil dalam Rupiah.',
-            )}
-          >
-            {currencyOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
+    <SectionCard
+      id="access-rights"
+      title={t('Hak akses')}
+      subtitle={t(
+        'Superadmin selalu memegang semua akses. Izin di bawah mengatur peran Executive.',
+      )}
+    >
+      <p className="gh-text-secondary text-muted-gh">
+        {editable
+          ? t('Perubahan langsung berlaku untuk semua anggota dengan peran Executive.')
+          : t('Hanya Superadmin yang dapat mengubah hak akses.')}
+      </p>
+      {groups.map((group) => (
+        <div key={group} className="mb-3">
+          <h3 className="gh-label mb-2">{t(group)}</h3>
+          <ul className="list-unstyled d-grid gap-2 mb-0">
+            {PERMISSION_CATALOG.filter((item) => item.group === group).map((item) => (
+              <li
+                key={item.key}
+                className="d-flex justify-content-between align-items-center gap-3"
+              >
+                <span>{t(item.label)}</span>
+                <div className="form-check form-switch mb-0">
+                  <input
+                    id={`perm-${item.key}`}
+                    type="checkbox"
+                    role="switch"
+                    className="form-check-input"
+                    checked={executivePermissions.has(item.key)}
+                    disabled={!editable}
+                    onChange={(event) => handleToggle(item.key, event.target.checked)}
+                    aria-label={t('{role}: {permission}', {
+                      role: t(ROLES.EXECUTIVE),
+                      permission: t(item.label),
+                    })}
+                  />
+                </div>
+              </li>
             ))}
-          </FormField>
+          </ul>
         </div>
-        <div className="col-12">
-          <FormField
-            as="select"
-            label={t('Zona waktu')}
-            name="timezone"
-            value={prefs.timezone || 'auto'}
-            onChange={(event) => handleSelect('timezone', event.target.value)}
-          >
-            <option value="auto">
-              {t('Sesuai lokasi perangkat')} ({detectedZone})
-            </option>
-            {timezoneOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </FormField>
-        </div>
-      </div>
-
-      <ul className="list-unstyled d-grid gap-3 mb-4">
-        {preferenceList.map((item) => (
-          <li
-            key={item.key}
-            className="d-flex justify-content-between align-items-center gap-3"
-          >
-            <div>
-              <label htmlFor={`pref-${item.key}`} className="fw-semibold">
-                {t(item.title)}
-              </label>
-              <span className="d-block gh-text-secondary text-muted-gh">
-                {t(item.text)}
-              </span>
-            </div>
-            <div className="form-check form-switch mb-0">
-              <input
-                id={`pref-${item.key}`}
-                name={item.key}
-                type="checkbox"
-                role="switch"
-                className="form-check-input"
-                checked={Boolean(prefs[item.key])}
-                onChange={(event) => handleToggle(item.key, event.target.checked)}
-              />
-            </div>
-          </li>
-        ))}
+      ))}
+      <ul className="list-unstyled mb-0">
+        {allRolesList
+          .filter((role) => role === ROLES.SUPERADMIN)
+          .map((role) => (
+            <li key={role} className="gh-text-secondary text-muted-gh">
+              {t(role)}: {t(ROLE_DESCRIPTIONS[role])}
+            </li>
+          ))}
       </ul>
-
-      <h3 className="gh-label mb-1">{t('Keamanan akun')}</h3>
-      <button
-        type="button"
-        className={`gh-security-link ${isTwoFactorOn ? 'is-on' : 'is-off'}`}
-        onClick={() => setIsSecurityOpen(true)}
-      >
-        {isTwoFactorOn
-          ? t('Autentikasi dua faktor aktif')
-          : t('Autentikasi dua faktor nonaktif')}
-      </button>
-
-      <ModalDialog
-        open={isSecurityOpen}
-        onClose={() => setIsSecurityOpen(false)}
-        title={t('Autentikasi dua faktor')}
-        subtitle={t('Gunakan Google Authenticator atau aplikasi autentikator lain.')}
-        size="sm"
-        footer={
-          <>
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              onClick={() => setIsSecurityOpen(false)}
-            >
-              {t('Tutup')}
-            </button>
-            <button
-              type="button"
-              className={`btn ${isTwoFactorOn ? 'btn-outline-danger' : 'btn-gold'}`}
-              onClick={toggleTwoFactor}
-            >
-              {isTwoFactorOn ? t('Nonaktifkan') : t('Aktifkan')}
-            </button>
-          </>
-        }
-      >
-        <p className="mb-0">
-          {t(
-            'Pengaturan penyedia (kode QR dan kode cadangan) dikerjakan Back-End. Tombol ini hanya mengubah status demo.',
-          )}
-        </p>
-      </ModalDialog>
     </SectionCard>
   );
 }
@@ -455,7 +361,7 @@ export default function SettingsPage() {
     <>
       <PageHeader
         title={t('Pengaturan')}
-        description={t('Sesuaikan akun, preferensi, dan informasi bisnis.')}
+        description={t('Sesuaikan akun, hak akses, dan informasi bisnis.')}
       />
       <div className="row g-3">
         <div className="col-lg-7">
@@ -465,7 +371,7 @@ export default function SettingsPage() {
           </div>
         </div>
         <div className="col-lg-5">
-          <PreferenceSection />
+          {can('page.settings') && <AccessRightsSection />}
         </div>
       </div>
     </>

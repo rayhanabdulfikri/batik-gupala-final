@@ -29,7 +29,7 @@ export default function UsersPage() {
   const { t } = useLanguage();
   const { user: currentUser } = useAuth();
   const { notify, confirm } = useUI();
-  const { users, prefs, saveUser, deleteUser } = useData();
+  const { users, prefs, saveUser, deleteUser, rolePermissions } = useData();
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -348,7 +348,8 @@ export default function UsersPage() {
                   <th scope="row">{t(item.label)}</th>
                   {roleOptions.map((role) => (
                     <td key={role} className="text-center">
-                      {item.roles.includes(role) ? (
+                      {role === ROLES.SUPERADMIN ||
+                      (rolePermissions?.[role] || []).includes(item.permission) ? (
                         <Icon
                           name="check"
                           label={t('Diizinkan')}
