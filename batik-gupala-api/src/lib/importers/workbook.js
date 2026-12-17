@@ -1,7 +1,11 @@
 // Membaca file .xlsx/.xls/.csv dan mendeteksi jenis ekspor TikTok Shop.
 // Logika deteksi disamakan dengan batik-gupala-app/src/utils/importers.js.
 import * as XLSX from "xlsx";
+import * as cptable from "xlsx/dist/cpexcel.full.mjs";
 import { isProductListMatrix } from "./product-list.js";
+
+// Tabel codepage dibutuhkan untuk CSV non-UTF-8; tanpa ini SheetJS juga mencetak peringatan di log.
+XLSX.set_cptable(cptable);
 
 export function readWorkbook(buffer, fileName) {
   const isCsv = fileName.toLowerCase().endsWith(".csv");
@@ -55,11 +59,23 @@ export function rowsToObjects(rows, headerIndex = 0, skip = 0) {
   return objects;
 }
 
+// Sheet "Status pembayaran": ekspor asli ("Pesanan yang belum dibayar ...") atau hasil cleaning
+// (mis. sheet "Cleaned_Data") yang kolomnya tetap sama dengan ekspor asli.
+export function findUnsettledSheet(wb) {
+  const asli = wb.SheetNames.find((n) => n.startsWith("Pesanan yang belum"));
+  if (asli) return asli;
+  return wb.SheetNames.find((n) =>
+    sheetRows(wb.Sheets[n])
+      .slice(0, 10)
+      .some((r) => (r || []).includes("Jenis transaksi") && (r || []).includes("Estimasi jumlah penyelesaian pembayaran")),
+  );
+}
+
 export function detectFileKind(wb) {
   const names = wb.SheetNames;
   if (names.includes("OrderSKUList")) return "orders";
   if (names.includes("Detail pesanan") && names.includes("Laporan")) return "earnings";
-  if (names.some((n) => n.startsWith("Pesanan yang belum"))) return "unsettled";
+  if (findUnsettledSheet(wb)) return "unsettled";
 
   const firstRows = sheetRows(wb.Sheets[names[0]]);
   if (firstRows.slice(0, 10).some((r) => (r || []).includes("Invoice No."))) return "invoice";

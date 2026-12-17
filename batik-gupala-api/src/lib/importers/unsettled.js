@@ -1,9 +1,9 @@
-// Parser ekspor "Status pembayaran" (Onhold/Unsettled, sheet "Pesanan yang belum ...").
+// Parser ekspor "Status pembayaran" (Onhold/Unsettled): file asli ("Pesanan yang belum ...") atau hasil cleaning.
 import { profilKualitas } from "../cleaning/kualitas.js";
 import { bersihkanAngka, bersihkanId, bersihkanTeks, teksAtauNull } from "../cleaning/teks.js";
 import { parseDate, parseDateTime } from "./dates.js";
 import { extractFeeComponents, PLATFORM_FEE_COMPONENTS } from "./fees.js";
-import { headerAt, rowsToObjects, sheetRows } from "./workbook.js";
+import { findUnsettledSheet, headerAt, rowsToObjects, sheetRows } from "./workbook.js";
 
 const SELECTED_COLUMNS = [
   "Jenis transaksi", "ID Pesanan/Penyesuaian", "ID pesanan terkait", "Waktu pembuatan transaksi",
@@ -12,16 +12,23 @@ const SELECTED_COLUMNS = [
   "Jumlah", "Total Pendapatan",
 ];
 
+// Waktu pengunduhan ada di atas tabel pada ekspor asli ("Waktu pengunduhan: ...") dan di sheet
+// "Metadata" pada file hasil cleaning ("Downloaded at (downloadedAt)").
+function findDownloadedAt(wb, rows) {
+  const isLabel = (r) => /^(waktu pengunduhan|downloaded at)/i.test(String(r?.[0] ?? "").trim());
+  const diSheet = rows.find(isLabel);
+  if (diSheet) return diSheet[1];
+  const metadata = wb.SheetNames.find((n) => n.toLowerCase() === "metadata");
+  return metadata ? sheetRows(wb.Sheets[metadata]).find(isLabel)?.[1] : undefined;
+}
+
 export function parseUnsettled(wb) {
-  const sheetName = wb.SheetNames.find((n) => n.startsWith("Pesanan yang belum"));
-  const rows = sheetRows(wb.Sheets[sheetName]);
-  const headerIndex = rows.findIndex((r) => String(r[0] ?? "").trim() === "Jenis transaksi");
+  const rows = sheetRows(wb.Sheets[findUnsettledSheet(wb)]);
+  const headerIndex = rows.findIndex((r) => (r || []).some((c) => String(c ?? "").trim() === "Jenis transaksi"));
   if (headerIndex < 0) {
     return { fatal: "Header tabel (Jenis transaksi) tidak ditemukan pada file Status pembayaran." };
   }
-  const downloaded = rows.find((r) =>
-    String(r[0] ?? "").trim().toLowerCase().startsWith("waktu pengunduhan"),
-  );
+  const waktuTeks = findDownloadedAt(wb, rows) ?? null;
 
   const objects = rowsToObjects(rows, headerIndex);
   const records = [];
@@ -58,7 +65,6 @@ export function parseUnsettled(wb) {
     });
   }
 
-  const waktuTeks = downloaded ? downloaded[1] : null;
   return {
     records,
     rejected,
