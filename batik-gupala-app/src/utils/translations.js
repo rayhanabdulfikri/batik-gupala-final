@@ -378,6 +378,19 @@ export const englishText = {
     'Menus each role can access.',
   'Sesuaikan akun dan informasi bisnis.':
     'Manage your account and business information.',
+  'Atur akses': 'Manage access',
+  'Atur akses {name}': 'Manage access for {name}',
+  'Atur akses · {name}': 'Manage access · {name}',
+  'Akses khusus': 'Custom access',
+  'Akses mengikuti peran': 'Access follows role',
+  'Ikuti peran': 'Follow role',
+  'Izin khusus ini hanya berlaku untuk anggota ini dan menimpa pengaturan peran.':
+    'These permissions apply only to this member and override the role defaults.',
+  Menu: 'Menu',
+  Data: 'Data',
+  Marketing: 'Marketing',
+  Keuangan: 'Finance',
+  Sistem: 'System',
   'Format file tidak didukung. Gunakan .xlsx atau .csv.':
     'Unsupported file format. Use .xlsx or .csv.',
   'Ukuran file melebihi 25 MB.': 'File size exceeds 25 MB.',

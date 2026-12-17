@@ -617,7 +617,15 @@ export function DataProvider({ children }) {
             ...addLog(
               s,
               exists ? 'Anggota diperbarui' : 'Anggota ditambahkan',
-              [nextUser.name || nextUser.email, nextUser.role]
+              [
+                nextUser.name || nextUser.email,
+                nextUser.role,
+                Array.isArray(nextUser.permissions)
+                  ? 'Akses khusus'
+                  : nextUser.permissions === null
+                    ? 'Akses peran'
+                    : null,
+              ]
                 .filter(Boolean)
                 .join(' · '),
             ),

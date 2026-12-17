@@ -27,7 +27,7 @@ const statusOptions = [
 
 export default function UsersPage() {
   const { t } = useLanguage();
-  const { user: currentUser, can } = useAuth();
+  const { user: currentUser, can, isSuperadmin } = useAuth();
   const canManageUsers = can('users.manage');
   const canEditRoles = can('roles.edit');
   const { notify, confirm } = useUI();
@@ -37,6 +37,8 @@ export default function UsersPage() {
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [form, setForm] = useState(null);
+  const [accessUser, setAccessUser] = useState(null);
+  const [accessPermissions, setAccessPermissions] = useState([]);
   const [errors, setErrors] = useState({});
   useDocumentTitle(t('Manajemen Pengguna'));
 
@@ -131,6 +133,37 @@ export default function UsersPage() {
     notify('success', t('Hak akses diperbarui'));
   };
 
+  const openAccess = (member) => {
+    if (!isSuperadmin) {
+      return;
+    }
+    const base = Array.isArray(member.permissions)
+      ? member.permissions
+      : rolePermissions?.[member.role] || [];
+    setAccessUser(member);
+    setAccessPermissions([...base]);
+  };
+
+  const toggleAccessPermission = (key, allowed) => {
+    setAccessPermissions((current) =>
+      allowed
+        ? [...new Set([...current, key])]
+        : current.filter((item) => item !== key),
+    );
+  };
+
+  const saveAccess = () => {
+    saveUser({ id: accessUser.id, permissions: accessPermissions });
+    notify('success', t('Hak akses diperbarui'), accessUser.name);
+    setAccessUser(null);
+  };
+
+  const resetAccess = () => {
+    saveUser({ id: accessUser.id, permissions: null });
+    notify('success', t('Akses mengikuti peran'), accessUser.name);
+    setAccessUser(null);
+  };
+
   const columns = [
     {
       key: 'name',
@@ -146,7 +179,14 @@ export default function UsersPage() {
     {
       key: 'role',
       header: t('Peran'),
-      render: (member) => <StatusBadge>{member.role}</StatusBadge>,
+      render: (member) => (
+        <div className="d-flex flex-column align-items-start gap-1">
+          <StatusBadge>{member.role}</StatusBadge>
+          {Array.isArray(member.permissions) && (
+            <small className="text-muted-gh">{t('Akses khusus')}</small>
+          )}
+        </div>
+      ),
     },
     {
       key: 'status',
@@ -160,6 +200,17 @@ export default function UsersPage() {
       render: (member) =>
         canManageUsers ? (
           <div className="d-flex justify-content-end gap-1">
+            {isSuperadmin && member.role !== ROLES.SUPERADMIN && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary"
+                onClick={() => openAccess(member)}
+                aria-label={t('Atur akses {name}', { name: member.name })}
+                title={t('Atur akses')}
+              >
+                <Icon name="shield" size={16} />
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-sm btn-outline-secondary"
@@ -469,6 +520,65 @@ export default function UsersPage() {
               onChange={(event) => setForm({ ...form, password: event.target.value })}
             />
           </>
+        )}
+      </ModalDialog>
+
+      <ModalDialog
+        open={Boolean(accessUser)}
+        onClose={() => setAccessUser(null)}
+        size="lg"
+        title={t('Atur akses · {name}', { name: accessUser?.name || '' })}
+        subtitle={t(
+          'Izin khusus ini hanya berlaku untuk anggota ini dan menimpa pengaturan peran.',
+        )}
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={() => setAccessUser(null)}
+            >
+              {t('Batal')}
+            </button>
+            <button type="button" className="btn btn-outline-secondary" onClick={resetAccess}>
+              {t('Ikuti peran')}
+            </button>
+            <button type="button" className="btn btn-gold" onClick={saveAccess}>
+              {t('Simpan')}
+            </button>
+          </>
+        }
+      >
+        {accessUser && (
+          <div className="d-grid gap-2">
+            {PERMISSION_CATALOG.map((item) => (
+              <div
+                key={item.key}
+                className="d-flex justify-content-between align-items-center gap-3"
+              >
+                <div>
+                  <span>{t(item.label)}</span>
+                  <small className="d-block text-muted-gh">{t(item.group)}</small>
+                </div>
+                <div className="form-check form-switch mb-0">
+                  <input
+                    id={`member-access-${item.key}`}
+                    type="checkbox"
+                    role="switch"
+                    className="form-check-input"
+                    checked={accessPermissions.includes(item.key)}
+                    onChange={(event) =>
+                      toggleAccessPermission(item.key, event.target.checked)
+                    }
+                    aria-label={t('{role}: {permission}', {
+                      role: accessUser.name,
+                      permission: t(item.label),
+                    })}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </ModalDialog>
     </>

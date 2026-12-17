@@ -55,6 +55,10 @@ export function AuthProvider({ children }) {
       if (user.role === ROLES.SUPERADMIN) {
         return true;
       }
+      // Izin khusus per anggota menimpa pengaturan peran bila ada.
+      if (Array.isArray(user.permissions)) {
+        return user.permissions.includes(permission);
+      }
       return (rolePermissions?.[user.role] || []).includes(permission);
     },
     [user, rolePermissions],
