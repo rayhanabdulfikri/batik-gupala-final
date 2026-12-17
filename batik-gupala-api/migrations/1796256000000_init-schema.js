@@ -16,8 +16,10 @@ export const up = (pgm) => {
 
 export const down = (pgm) => {
   pgm.sql(`
-    DROP TABLE IF EXISTS audit_logs, import_row_errors, import_jobs, order_settlements,
-      order_items, orders, products, verification, account, session, "user" CASCADE;
-    DROP FUNCTION IF EXISTS set_updated_at();
+    DROP TABLE IF EXISTS csv_chunk, file_csv, insight, laporan, notifikasi, aktivitas,
+      baris_ditolak_impor, riwayat_impor, kampanye, pengeluaran, invoice_iklan, onhold_unsettled,
+      snapshot_onhold, income_detail, ringkasan_pendapatan, riwayat_penarikan, item_pesanan, pesanan,
+      sku, performa_produk, laporan_produk, produk, katalog_produk, kategori_produk, pengaturan_toko,
+      preferensi_pengguna, verification, account, session, "user" CASCADE;
   `);
 };

@@ -129,7 +129,7 @@ function buildOperation(route) {
     };
   }
   if (meta.params || meta.query || meta.body) {
-    responses[400] ??= errorResponse("Data yang dikirim tidak valid");
+    responses[422] ??= errorResponse("Data yang dikirim tidak valid");
   }
   if (meta.security) responses[401] ??= errorResponse("Belum login");
   if (meta.roles.length) responses[403] ??= errorResponse("Role tidak punya akses");
@@ -216,21 +216,17 @@ export async function buildOpenApiSpec(app) {
       schemas: {
         ErrorResponse: {
           type: "object",
-          required: ["error"],
+          required: ["status", "code", "message"],
           properties: {
-            error: {
-              type: "object",
-              required: ["code", "message"],
-              properties: {
-                code: { type: "string", examples: ["VALIDATION_ERROR"] },
-                message: { type: "string" },
-                details: {
-                  type: "array",
-                  items: {
-                    type: "object",
-                    properties: { field: { type: "string" }, message: { type: "string" } },
-                  },
-                },
+            status: { type: "string", const: "fail" },
+            code: { type: "string", examples: ["VALIDATION_ERROR"] },
+            message: { type: "string" },
+            errors: {
+              type: "array",
+              description: "Hanya ada untuk galat validasi",
+              items: {
+                type: "object",
+                properties: { field: { type: "string" }, message: { type: "string" } },
               },
             },
           },

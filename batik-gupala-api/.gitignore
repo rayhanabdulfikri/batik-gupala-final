@@ -1,7 +1,5 @@
 node_modules
 .env
 # data UMKM tidak boleh masuk repositori
-uploads/*
-!uploads/.gitkeep
 *.csv
 *.xlsx
