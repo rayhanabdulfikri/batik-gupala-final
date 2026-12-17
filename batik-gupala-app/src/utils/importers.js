@@ -153,7 +153,8 @@ export function detectFileKind(workbook) {
   if (names.includes('Detail pesanan') && names.includes('Laporan')) {
     return 'earnings';
   }
-  if (names.some((n) => n.startsWith('Pesanan yang belum'))) {
+  // Ekspor status pembayaran: "Pesanan yang belum..." atau "Onhold_unsettle_order".
+  if (names.some((n) => n.startsWith('Pesanan yang belum') || /onhold|unsettle/i.test(n))) {
     return 'unsettled';
   }
   const firstHeader = sheetRows(workbook.Sheets[names[0]])[0] || [];
@@ -413,9 +414,18 @@ export function parseEarnings(workbook) {
 
 export function parseUnsettled(workbook) {
   const ws =
-    workbook.Sheets[workbook.SheetNames.find((n) => n.startsWith('Pesanan yang belum'))];
+    workbook.Sheets[
+      workbook.SheetNames.find(
+        (n) => n.startsWith('Pesanan yang belum') || /onhold|unsettle/i.test(n),
+      )
+    ];
   const rows = sheetRows(ws);
-  const hIdx = rows.findIndex((r) => String(r[0] ?? '').trim() === 'Jenis transaksi');
+  let hIdx = rows.findIndex((r) => String(r[0] ?? '').trim() === 'Jenis transaksi');
+  if (hIdx < 0) {
+    hIdx = rows.findIndex((r) =>
+      (r || []).some((cell) => String(cell ?? '').trim() === 'ID Pesanan/Penyesuaian'),
+    );
+  }
   if (hIdx < 0) {
     return {
       fatal: 'Header tabel tidak ditemukan pada file status pembayaran',
