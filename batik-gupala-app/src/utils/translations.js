@@ -371,6 +371,13 @@ export const englishText = {
   'Muat data atau impor ulang untuk mulai lagi.':
     'Load dummy data or import again to restart.',
   'Data dikosongkan': 'Data cleared',
+  Izin: 'Permission',
+  'Ubah langsung izin peran Executive lewat sakelar di bawah.':
+    'Toggle Executive role permissions directly below.',
+  'Daftar menu yang dapat dibuka tiap peran.':
+    'Menus each role can access.',
+  'Sesuaikan akun dan informasi bisnis.':
+    'Manage your account and business information.',
   'Format file tidak didukung. Gunakan .xlsx atau .csv.':
     'Unsupported file format. Use .xlsx or .csv.',
   'Ukuran file melebihi 25 MB.': 'File size exceeds 25 MB.',

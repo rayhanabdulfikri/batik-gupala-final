@@ -14,7 +14,7 @@ import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { NAV_ITEMS, ROLES, ROLE_DESCRIPTIONS } from '../utils/constants.js';
+import { PERMISSION_CATALOG, ROLES, ROLE_DESCRIPTIONS } from '../utils/constants.js';
 
 const emptyMember = { name: '', email: '', role: ROLES.EXECUTIVE, password: '' };
 
@@ -31,7 +31,8 @@ export default function UsersPage() {
   const canManageUsers = can('users.manage');
   const canEditRoles = can('roles.edit');
   const { notify, confirm } = useUI();
-  const { users, prefs, saveUser, deleteUser, rolePermissions } = useData();
+  const { users, prefs, saveUser, deleteUser, rolePermissions, toggleRolePermission } =
+    useData();
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -45,6 +46,7 @@ export default function UsersPage() {
     role,
     count: users.filter((item) => item.role === role).length,
   }));
+  const executivePermissions = new Set(rolePermissions?.[ROLES.EXECUTIVE] || []);
 
   const rows = users
     .filter((item) =>
@@ -122,6 +124,11 @@ export default function UsersPage() {
       deleteUser(member.id);
       notify('success', t('Anggota dihapus'));
     }
+  };
+
+  const handleTogglePermission = (permission, allowed) => {
+    toggleRolePermission(ROLES.EXECUTIVE, permission, allowed);
+    notify('success', t('Hak akses diperbarui'));
   };
 
   const columns = [
@@ -319,7 +326,11 @@ export default function UsersPage() {
       <SectionCard
         id="permissions"
         title={t('Hak akses per peran')}
-        subtitle={t('Menu yang dapat dibuka tiap peran (validasi akhir di Back-End)')}
+        subtitle={
+          canEditRoles
+            ? t('Ubah langsung izin peran Executive lewat sakelar di bawah.')
+            : t('Daftar menu yang dapat dibuka tiap peran.')
+        }
       >
         <ul className="list-unstyled row g-2 mb-3">
           {roleOptions.map((role) => (
@@ -341,7 +352,7 @@ export default function UsersPage() {
             <caption className="visually-hidden">{t('Matriks hak akses')}</caption>
             <thead>
               <tr>
-                <th scope="col">Menu</th>
+                <th scope="col">{t('Izin')}</th>
                 {roleOptions.map((role) => (
                   <th key={role} scope="col" className="text-center">
                     {t(role)}
@@ -350,13 +361,35 @@ export default function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {NAV_ITEMS.map((item) => (
-                <tr key={item.path}>
+              {PERMISSION_CATALOG.map((item) => (
+                <tr key={item.key}>
                   <th scope="row">{t(item.label)}</th>
                   {roleOptions.map((role) => (
                     <td key={role} className="text-center">
-                      {role === ROLES.SUPERADMIN ||
-                      (rolePermissions?.[role] || []).includes(item.permission) ? (
+                      {role === ROLES.SUPERADMIN ? (
+                        <Icon
+                          name="check"
+                          label={t('Diizinkan')}
+                          className="text-success-gh"
+                        />
+                      ) : canEditRoles ? (
+                        <div className="form-check form-switch d-inline-block mb-0">
+                          <input
+                            id={`matrix-${item.key}`}
+                            type="checkbox"
+                            role="switch"
+                            className="form-check-input"
+                            checked={executivePermissions.has(item.key)}
+                            onChange={(event) =>
+                              handleTogglePermission(item.key, event.target.checked)
+                            }
+                            aria-label={t('{role}: {permission}', {
+                              role: t(ROLES.EXECUTIVE),
+                              permission: t(item.label),
+                            })}
+                          />
+                        </div>
+                      ) : executivePermissions.has(item.key) ? (
                         <Icon
                           name="check"
                           label={t('Diizinkan')}

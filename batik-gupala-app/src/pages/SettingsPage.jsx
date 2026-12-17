@@ -11,11 +11,6 @@ import { useUI } from '../contexts/UIContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { simulateLatency } from '../services/api.js';
 import { resizeAvatar } from '../utils/avatar.js';
-import {
-  PERMISSION_CATALOG,
-  ROLES,
-  ROLE_DESCRIPTIONS,
-} from '../utils/constants.js';
 
 function AccountSection() {
   const { t } = useLanguage();
@@ -280,78 +275,6 @@ function BusinessSection() {
   );
 }
 
-const allRolesList = [ROLES.SUPERADMIN, ROLES.EXECUTIVE];
-
-function AccessRightsSection() {
-  const { t } = useLanguage();
-  const { notify } = useUI();
-  const { can, rolePermissions } = useAuth();
-  const { toggleRolePermission } = useData();
-  const editable = can('roles.edit');
-  const executivePermissions = new Set(rolePermissions?.[ROLES.EXECUTIVE] || []);
-  const groups = [...new Set(PERMISSION_CATALOG.map((item) => item.group))];
-
-  const handleToggle = (key, checked) => {
-    toggleRolePermission(ROLES.EXECUTIVE, key, checked);
-    notify('success', t('Hak akses diperbarui'));
-  };
-
-  return (
-    <SectionCard
-      id="access-rights"
-      title={t('Hak akses')}
-      subtitle={t(
-        'Superadmin selalu memegang semua akses. Izin di bawah mengatur peran Executive.',
-      )}
-    >
-      <p className="gh-text-secondary text-muted-gh">
-        {editable
-          ? t('Perubahan langsung berlaku untuk semua anggota dengan peran Executive.')
-          : t('Hanya Superadmin yang dapat mengubah hak akses.')}
-      </p>
-      {groups.map((group) => (
-        <div key={group} className="mb-3">
-          <h3 className="gh-label mb-2">{t(group)}</h3>
-          <ul className="list-unstyled d-grid gap-2 mb-0">
-            {PERMISSION_CATALOG.filter((item) => item.group === group).map((item) => (
-              <li
-                key={item.key}
-                className="d-flex justify-content-between align-items-center gap-3"
-              >
-                <span>{t(item.label)}</span>
-                <div className="form-check form-switch mb-0">
-                  <input
-                    id={`perm-${item.key}`}
-                    type="checkbox"
-                    role="switch"
-                    className="form-check-input"
-                    checked={executivePermissions.has(item.key)}
-                    disabled={!editable}
-                    onChange={(event) => handleToggle(item.key, event.target.checked)}
-                    aria-label={t('{role}: {permission}', {
-                      role: t(ROLES.EXECUTIVE),
-                      permission: t(item.label),
-                    })}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
-      <ul className="list-unstyled mb-0">
-        {allRolesList
-          .filter((role) => role === ROLES.SUPERADMIN)
-          .map((role) => (
-            <li key={role} className="gh-text-secondary text-muted-gh">
-              {t(role)}: {t(ROLE_DESCRIPTIONS[role])}
-            </li>
-          ))}
-      </ul>
-    </SectionCard>
-  );
-}
-
 function DataMaintenanceSection() {
   const { t } = useLanguage();
   const { notify, confirm } = useUI();
@@ -397,18 +320,15 @@ export default function SettingsPage() {
     <>
       <PageHeader
         title={t('Pengaturan')}
-        description={t('Sesuaikan akun, hak akses, dan informasi bisnis.')}
+        description={t('Sesuaikan akun dan informasi bisnis.')}
       />
       <div className="row g-3">
-        <div className="col-lg-7">
+        <div className="col-lg-8">
           <div className="d-grid gap-3">
             <AccountSection />
             {can('business.edit') && <BusinessSection />}
             {can('data.clear') && <DataMaintenanceSection />}
           </div>
-        </div>
-        <div className="col-lg-5">
-          {can('page.settings') && <AccessRightsSection />}
         </div>
       </div>
     </>
