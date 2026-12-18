@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "273f4603-b584-4882-a8e2-a82362513321",
     "name": "Batik Gupala API",
-    "description": "Pengujian endpoint Data Management (Impor Data, Riwayat Impor, Kualitas Data, Kosongkan Data), /api/orders, Produk, dan Dana TikTok.\n\n**Persiapan sekali saja**\n1. Jalankan API (`npm run dev`) dan pastikan `baseUrl` sesuai.\n2. Jalankan folder **0. Auth** sekali untuk mendaftarkan dua akun.\n3. Jadikan akun admin superadmin lewat SQL:\n   `UPDATE \"user\" SET role = 'superadmin' WHERE email = 'admin@uji.local';`\n4. Postman desktop: Settings → General → Working directory diarahkan ke folder `postman/` di repo ini,\n   supaya file di `sampel/` terbaca. Atau pilih file sendiri di tab Body.\n\n**Catatan**\n- Login memakai cookie; Postman menyimpannya otomatis.\n- Header `Origin` ditambahkan otomatis oleh script koleksi (dibutuhkan Better Auth untuk POST/DELETE).\n- File di `sampel/` berisi data palsu, sebagian barisnya sengaja rusak untuk menguji penolakan baris.\n- \"Kosongkan semua data\" dilewati kecuali variabel `izinkanKosongkan` diisi `ya`.\n- Folder **7. Hak Akses** mengganti sesi ke executive lalu logout; login ulang superadmin setelahnya.\n\nPostman CLI (dari folder `postman/`):\n`postman collection run batik-gupala-api.postman_collection.json --working-dir .`",
+    "description": "Pengujian endpoint Data Management (Impor Data, Riwayat Impor, Kualitas Data, Kosongkan Data), /api/orders, Produk, Dana TikTok, dan Laporan Keuangan.\n\n**Persiapan sekali saja**\n1. Jalankan API (`npm run dev`) dan pastikan `baseUrl` sesuai.\n2. Jalankan folder **0. Auth** sekali untuk mendaftarkan dua akun.\n3. Jadikan akun admin superadmin lewat SQL:\n   `UPDATE \"user\" SET role = 'superadmin' WHERE email = 'admin@uji.local';`\n4. Postman desktop: Settings → General → Working directory diarahkan ke folder `postman/` di repo ini,\n   supaya file di `sampel/` terbaca. Atau pilih file sendiri di tab Body.\n\n**Catatan**\n- Login memakai cookie; Postman menyimpannya otomatis.\n- Header `Origin` ditambahkan otomatis oleh script koleksi (dibutuhkan Better Auth untuk POST/DELETE).\n- File di `sampel/` berisi data palsu, sebagian barisnya sengaja rusak untuk menguji penolakan baris.\n- \"Kosongkan semua data\" dilewati kecuali variabel `izinkanKosongkan` diisi `ya`.\n- Folder **9. Hak Akses** mengganti sesi ke executive lalu logout; login ulang superadmin setelahnya.\n\nPostman CLI (dari folder `postman/`):\n`postman collection run batik-gupala-api.postman_collection.json --working-dir .`",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -68,6 +68,21 @@
       "key": "invoiceTanggal",
       "value": "",
       "description": "Diisi otomatis (tanggal invoice iklan)"
+    },
+    {
+      "key": "laporanAwal",
+      "value": "",
+      "description": "Diisi otomatis (tanggal pesanan paling awal)"
+    },
+    {
+      "key": "laporanAkhir",
+      "value": "",
+      "description": "Diisi otomatis (tanggal pesanan paling akhir)"
+    },
+    {
+      "key": "laporanOrderHari",
+      "value": "",
+      "description": "Diisi otomatis (jumlah Order ID pada tanggal terakhir)"
     }
   ],
   "event": [
@@ -2245,7 +2260,317 @@
       ]
     },
     {
-      "name": "7. Kosongkan Data",
+      "name": "7. Laporan Keuangan",
+      "description": "Angka halaman Laporan (siap cetak). Hanya membaca data, boleh untuk semua peran yang login. Butuh data dari folder 1. Data sampel buatan, jadi yang diuji adalah konsistensi antarbagian laporan.",
+      "item": [
+        {
+          "name": "Laporan keuangan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "const s = d.penjualan;",
+                  "const dekat = (a, b) => pm.expect(a).to.be.closeTo(b, 0.01);",
+                  "pm.test(\"omzet = setelah diskon penjual - dibatalkan - return/refund\", () => dekat(s.omzet, s.setelahDiskonPenjual - s.dibatalkan.setelahDiskonPenjual - s.returRefund.setelahDiskonPenjual));",
+                  "pm.test(\"setelah diskon = subtotal - diskon penjual\", () => dekat(s.setelahDiskonPenjual, s.subtotalSebelumDiskon - s.diskonPenjual));",
+                  "pm.test(\"41 komponen biaya\", () => pm.expect(d.biayaPlatform.komponen.length).to.eql(41));",
+                  "pm.test(\"total biaya = jumlah 41 komponen (bila rinci)\", () => d.biayaPlatform.rinci && dekat(d.biayaPlatform.total, d.biayaPlatform.komponen.reduce((a, c) => a + c.nilai, 0)));",
+                  "pm.test(\"revenue = omzet + biaya potongan\", () => dekat(d.revenue.nilai, d.biayaPlatform.rinci ? s.omzet + d.biayaPlatform.total : s.omzet - d.biayaPlatform.alokasiPesanan));",
+                  "pm.test(\"total HPP = jumlah per kategori\", () => dekat(d.hpp.total, d.hpp.perKategori.reduce((a, h) => a + h.total, 0)));",
+                  "pm.test(\"laba kotor = revenue - HPP\", () => dekat(d.labaKotor.nilai, d.revenue.nilai - d.hpp.total));",
+                  "pm.test(\"laba bersih = laba kotor - marketing\", () => dekat(d.labaBersih.nilai, d.labaKotor.nilai - d.marketing.total));",
+                  "pm.test(\"jumlah Order ID = jumlah per status\", () => pm.expect(d.pesanan.perStatus.reduce((a, p) => a + p.jumlah, 0)).to.eql(d.pesanan.total));",
+                  "pm.test(\"tanpa periode = rentang seluruh pesanan\", () => {",
+                  "  pm.expect(d.periode.dari).to.eql(d.rentangData.min);",
+                  "  pm.expect(d.periode.sampai).to.eql(d.rentangData.max);",
+                  "});",
+                  "pm.test(\"ada pesanan dan waktu pembaruan data\", () => {",
+                  "  pm.expect(d.pesanan.total).to.be.above(0);",
+                  "  pm.expect(d.pembaruanData).to.be.a(\"string\");",
+                  "});",
+                  "pm.collectionVariables.set(\"laporanAwal\", d.rentangData.min);",
+                  "pm.collectionVariables.set(\"laporanAkhir\", d.rentangData.max);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/financial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "financial"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2026-10-01",
+                  "description": "Tanggal pesanan awal (WIB); kosong = tanggal pesanan paling awal",
+                  "disabled": true
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2026-10-31",
+                  "description": "Tanggal pesanan akhir (WIB); kosong = tanggal pesanan paling akhir",
+                  "disabled": true
+                },
+                {
+                  "key": "days",
+                  "value": "2026-10-01,2026-10-02",
+                  "description": "Tanggal-tanggal tertentu di dalam dateFrom..dateTo, pisahkan koma",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Tanpa periode, dipakai rentang seluruh pesanan."
+          }
+        },
+        {
+          "name": "Laporan satu hari",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "const s = d.penjualan;",
+                  "const dekat = (a, b) => pm.expect(a).to.be.closeTo(b, 0.01);",
+                  "pm.test(\"omzet = setelah diskon penjual - dibatalkan - return/refund\", () => dekat(s.omzet, s.setelahDiskonPenjual - s.dibatalkan.setelahDiskonPenjual - s.returRefund.setelahDiskonPenjual));",
+                  "pm.test(\"setelah diskon = subtotal - diskon penjual\", () => dekat(s.setelahDiskonPenjual, s.subtotalSebelumDiskon - s.diskonPenjual));",
+                  "pm.test(\"41 komponen biaya\", () => pm.expect(d.biayaPlatform.komponen.length).to.eql(41));",
+                  "pm.test(\"total biaya = jumlah 41 komponen (bila rinci)\", () => d.biayaPlatform.rinci && dekat(d.biayaPlatform.total, d.biayaPlatform.komponen.reduce((a, c) => a + c.nilai, 0)));",
+                  "pm.test(\"revenue = omzet + biaya potongan\", () => dekat(d.revenue.nilai, d.biayaPlatform.rinci ? s.omzet + d.biayaPlatform.total : s.omzet - d.biayaPlatform.alokasiPesanan));",
+                  "pm.test(\"total HPP = jumlah per kategori\", () => dekat(d.hpp.total, d.hpp.perKategori.reduce((a, h) => a + h.total, 0)));",
+                  "pm.test(\"laba kotor = revenue - HPP\", () => dekat(d.labaKotor.nilai, d.revenue.nilai - d.hpp.total));",
+                  "pm.test(\"laba bersih = laba kotor - marketing\", () => dekat(d.labaBersih.nilai, d.labaKotor.nilai - d.marketing.total));",
+                  "pm.test(\"jumlah Order ID = jumlah per status\", () => pm.expect(d.pesanan.perStatus.reduce((a, p) => a + p.jumlah, 0)).to.eql(d.pesanan.total));",
+                  "pm.test(\"periode dikembalikan\", () => pm.expect(d.periode.dari).to.eql(pm.collectionVariables.get(\"laporanAkhir\")));",
+                  "pm.test(\"ada pesanan di tanggal terakhir\", () => pm.expect(d.pesanan.total).to.be.above(0));",
+                  "pm.collectionVariables.set(\"laporanOrderHari\", String(d.pesanan.total));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/financial?dateFrom={{laporanAkhir}}&dateTo={{laporanAkhir}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "financial"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "{{laporanAkhir}}",
+                  "description": "Diisi dari request Laporan keuangan"
+                },
+                {
+                  "key": "dateTo",
+                  "value": "{{laporanAkhir}}",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Laporan per tanggal terpilih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"daftar tanggal dikembalikan\", () => pm.expect(d.periode.tanggal).to.eql([pm.collectionVariables.get(\"laporanAkhir\")]));",
+                  "pm.test(\"jumlah Order ID sama dengan laporan satu hari\", () => pm.expect(String(d.pesanan.total)).to.eql(pm.collectionVariables.get(\"laporanOrderHari\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/financial?dateFrom={{laporanAwal}}&dateTo={{laporanAkhir}}&days={{laporanAkhir}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "financial"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "{{laporanAwal}}",
+                  "description": ""
+                },
+                {
+                  "key": "dateTo",
+                  "value": "{{laporanAkhir}}",
+                  "description": ""
+                },
+                {
+                  "key": "days",
+                  "value": "{{laporanAkhir}}",
+                  "description": "Hanya tanggal terakhir"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Laporan periode tanpa pesanan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"tidak ada pesanan dan omzet\", () => {",
+                  "  pm.expect(d.pesanan.total).to.eql(0);",
+                  "  pm.expect(d.penjualan.omzet).to.eql(0);",
+                  "  pm.expect(d.hpp.total).to.eql(0);",
+                  "});",
+                  "pm.test(\"rentang data tetap dikirim\", () => pm.expect(d.rentangData.min).to.eql(pm.collectionVariables.get(\"laporanAwal\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/financial?dateFrom=2000-01-01&dateTo=2000-01-31",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "financial"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2000-01-01",
+                  "description": ""
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2000-01-31",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Laporan: tanggal tidak valid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "      pm.test(\"kode error VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/financial?dateFrom=2026-02-30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "financial"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2026-02-30",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Laporan: rentang terbalik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "      pm.test(\"kode error VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/financial?dateFrom=2026-10-05&dateTo=2026-10-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "financial"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2026-10-05",
+                  "description": ""
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2026-10-01",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Kosongkan Data",
       "description": "Menghapus seluruh data bisnis dan riwayat impor. Tidak bisa dibatalkan.",
       "item": [
         {
@@ -2350,7 +2675,7 @@
       ]
     },
     {
-      "name": "8. Hak Akses",
+      "name": "9. Hak Akses",
       "description": "Mengganti sesi ke executive lalu logout. Jalankan Login superadmin lagi setelahnya.",
       "item": [
         {
@@ -2877,6 +3202,35 @@
           }
         },
         {
+          "name": "Executive boleh melihat laporan keuangan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/financial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "financial"
+              ]
+            }
+          }
+        },
+        {
           "name": "Logout",
           "event": [
             {
@@ -2944,6 +3298,36 @@
               "path": [
                 "api",
                 "imports"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Laporan tanpa login ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "      pm.test(\"kode error UNAUTHORIZED\", () => pm.expect(pm.response.json().code).to.eql(\"UNAUTHORIZED\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reports/financial",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reports",
+                "financial"
               ]
             }
           }

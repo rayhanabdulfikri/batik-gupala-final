@@ -4,6 +4,8 @@
 //   dikurangi (SKU Subtotal Before Discount - SKU Platform Discount) untuk Dibatalkan & Return/Refund.
 // - Revenue = Omzet - Total Fee (biaya platform).
 // - Laba kotor = Revenue - HPP. Laba bersih = Laba kotor - biaya iklan - pengeluaran lain.
+// buildFinancialReport dan fungsi pendukungnya disalin ke API: batik-gupala-api/src/lib/reports/financial.js.
+// Ubah keduanya sekaligus.
 import { addDays, diffDays, eachDay } from './format.js';
 import {
   DEFAULT_FEE_RATE,

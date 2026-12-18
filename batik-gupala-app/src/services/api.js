@@ -1,6 +1,6 @@
 // Lapisan layanan (service layer).
-// Auth, Data Management (impor, riwayat impor, kualitas data, kosongkan data), Produk, dan Dana TikTok memanggil
-// Back-End Express. Halaman lain masih membaca data di browser (DataContext + localStorage)
+// Auth, Data Management (impor, riwayat impor, kualitas data, kosongkan data), Produk, Dana TikTok, dan Laporan Keuangan
+// memanggil Back-End Express. Halaman lain masih membaca data di browser (DataContext + localStorage)
 // sampai endpoint-nya tersedia. Kontrak respons: lihat docs/API_CONTRACT.md.
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
@@ -157,6 +157,19 @@ export const fundsApi = {
     request('/api/funds/withdrawals', { query: periodQuery(period) }),
   getAdInvoices: ({ from, to } = {}) =>
     request('/api/funds/ad-invoices', { query: periodQuery({ from, to }) }),
+};
+
+// Laporan Keuangan. Tanggal awal/akhir dan daftar tanggal terpilih dikirim bersamaan,
+// sama dengan filter periode di client. Tanpa periode, API memakai rentang seluruh pesanan.
+export const reportsApi = {
+  getFinancial: ({ from, to, days } = {}) =>
+    request('/api/reports/financial', {
+      query: {
+        dateFrom: from || undefined,
+        dateTo: to || undefined,
+        days: Array.isArray(days) && days.length > 0 ? days.join(',') : undefined,
+      },
+    }),
 };
 
 // Simulasi latensi jaringan agar indikator "sedang diproses" terlihat

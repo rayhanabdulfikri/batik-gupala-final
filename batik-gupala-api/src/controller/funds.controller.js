@@ -1,8 +1,8 @@
 import { sendSuccess } from "../lib/response.js";
 import { calculateAdvertising } from "../lib/funds/advertising.js";
-import { calculateReceivables, parseIsoDate } from "../lib/funds/receivables.js";
 import { calculateWithdrawals, maskBankAccount } from "../lib/funds/withdrawals.js";
 import * as fundsRepository from "../repositories/funds.repository.js";
+import { computeReceivables } from "../services/receivables.service.js";
 
 // Halaman Dana TikTok: Piutang, Penarikan & Settlement, dan Biaya Iklan.
 // Perhitungan memakai kalkulator yang sama dengan client; di sini hanya memuat data dan
@@ -69,27 +69,7 @@ const toPiutang = (item) => ({
 
 export async function getReceivables(req, res) {
   const query = req.validated.query;
-  const snapshots = await fundsRepository.findSnapshots();
-  const latest = snapshots[snapshots.length - 1] || null;
-
-  const [orders, unsettledRows, settledIds] = await Promise.all([
-    fundsRepository.findReceivableOrderLines(latest?.id ?? null),
-    latest ? fundsRepository.findUnsettledRows(latest.id) : [],
-    fundsRepository.findSettledOrderIds(),
-  ]);
-  const unsettled = unsettledRows.map(({ estSettlementRaw, ...row }) => ({
-    ...row,
-    estSettlementDate: parseIsoDate(estSettlementRaw),
-  }));
-
-  const calc = calculateReceivables({
-    orders,
-    unsettled,
-    earnings: settledIds.map((orderId) => ({ orderId, settlement: 1 })),
-    unsettledAt: latest?.downloadedAt ?? null,
-    unsettledSnapshots: snapshots,
-    ...kalkulatorPeriode(query),
-  });
+  const { calc, latest } = await computeReceivables(kalkulatorPeriode(query));
   const k = calc.kpis;
 
   sendSuccess(res, {

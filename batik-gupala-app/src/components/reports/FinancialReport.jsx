@@ -1,9 +1,6 @@
 import { useMemo } from 'react';
 import InfoTip from '../InfoTip.jsx';
 import { useData } from '../../contexts/DataContext.jsx';
-import usePeriodData from '../../hooks/usePeriodData.js';
-import { calculateReceivables } from '../../utils/receivablesCalculator.js';
-import { buildFinancialReport } from '../../utils/metrics.js';
 import { getFeatureHelp } from '../../utils/featureHelp.js';
 import {
   formatDateRange,
@@ -119,67 +116,80 @@ function FeeColumns({ rows, base }) {
   );
 }
 
-export default function FinancialReport({ reportRange }) {
-  const {
-    feeSummary,
-    productMap,
-    profile,
-    orders,
-    earnings,
-    unsettled,
-    unsettledAt,
-    unsettledSnapshots,
-    importHistory,
-    productCategories,
-  } = useData();
-  const { lines, marketing, pnl } = usePeriodData(reportRange);
-  const range = reportRange;
+// Respons GET /api/reports/financial -> bentuk `report` yang dipakai tampilan laporan
+// (sama dengan hasil buildFinancialReport di utils/metrics.js).
+function toReport(data) {
+  const sales = data.penjualan;
+  const fees = data.biayaPlatform;
+  return {
+    orders: {
+      total: data.pesanan.total,
+      completed: data.pesanan.selesai,
+      shipped: data.pesanan.dikirim,
+      cancelled: data.pesanan.dibatalkan,
+      returned: data.pesanan.returRefund,
+      statuses: data.pesanan.perStatus.map((s) => ({ name: s.nama, count: s.jumlah })),
+    },
+    sales: {
+      gross: sales.subtotalSebelumDiskon,
+      sellerDiscount: sales.diskonPenjual,
+      afterSellerDiscount: sales.setelahDiskonPenjual,
+      cancelledGross: sales.dibatalkan.subtotalSebelumDiskon,
+      cancelledDiscount: sales.dibatalkan.diskonPenjual,
+      cancelledNet: sales.dibatalkan.setelahDiskonPenjual,
+      returnGross: sales.returRefund.subtotalSebelumDiskon,
+      returnDiscount: sales.returRefund.diskonPenjual,
+      returnNet: sales.returRefund.setelahDiskonPenjual,
+    },
+    omzet: sales.omzet,
+    fees: {
+      hasDetail: fees.rinci,
+      components: fees.komponen.map((c) => ({ label: c.label, value: c.nilai })),
+      total: fees.total,
+    },
+    periodFees: fees.alokasiPesanan,
+    revenue: data.revenue.nilai,
+    hpp: {
+      byType: data.hpp.perKategori.map((h) => ({
+        code: h.kode,
+        label: h.label,
+        units: h.unit,
+        total: h.total,
+      })),
+      total: data.hpp.total,
+    },
+    hppPct: data.hpp.persen,
+    grossProfit: data.labaKotor.nilai,
+    grossMargin: data.labaKotor.margin,
+    marketing: {
+      rows: data.marketing.rincian.map((m) => ({ label: m.label, value: m.nilai, pct: m.persen })),
+      total: data.marketing.total,
+    },
+    marketingPct: data.marketing.persen,
+    netProfit: data.labaBersih.nilai,
+    netMargin: data.labaBersih.margin,
+    receivables: data.rekonsiliasi.piutang.nilai,
+    receivablesPct: data.rekonsiliasi.piutang.persen,
+    settlements: {
+      total: data.rekonsiliasi.pencairan.nilai,
+      hasData: data.rekonsiliasi.pencairan.adaData,
+    },
+    settlementsPct: data.rekonsiliasi.pencairan.persen,
+  };
+}
 
-  const receivables = useMemo(
-    () =>
-      calculateReceivables({
-        orders,
-        unsettled,
-        earnings,
-        unsettledAt,
-        unsettledSnapshots,
-        from: range.from || null,
-        to: range.to || null,
-        days: range.days || null,
-      }),
-    [orders, unsettled, earnings, unsettledAt, unsettledSnapshots, range],
+// `data` = respons API laporan keuangan; `reportRange` = periode yang diminta halaman.
+export default function FinancialReport({ data, reportRange }) {
+  const { profile } = useData();
+  const report = useMemo(() => toReport(data), [data]);
+
+  const periodLabel = formatDateRange(
+    reportRange?.from || data.periode.dari,
+    reportRange?.to || data.periode.sampai,
   );
-
-  const report = useMemo(
-    () =>
-      buildFinancialReport({
-        lines,
-        feeSummary,
-        productMap,
-        marketing,
-        campaignsSpend: pnl?.ads.spend || 0,
-        receivables: receivables.kpis.totalReceivables,
-        earnings,
-        unsettled,
-        productCategories,
-      }),
-    [
-      lines,
-      feeSummary,
-      productMap,
-      marketing,
-      pnl,
-      receivables,
-      earnings,
-      unsettled,
-      productCategories,
-    ],
-  );
-
-  const periodLabel = formatDateRange(range.from, range.to);
   const generatedAt = formatDateTime(new Date());
-  const updatedAt = importHistory[0] ? formatDateTime(importHistory[0].time) : '-';
-  const businessName = upper(profile?.businessName || 'Batik Gupala');
+  const updatedAt = data.pembaruanData ? formatDateTime(data.pembaruanData) : '-';
+  const businessName = upper(profile?.businessName || data.namaBisnis || 'Batik Gupala');
 
   const feeRows = report.fees.components.map((row, index) => ({
     no: index + 1,

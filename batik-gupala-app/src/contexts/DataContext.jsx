@@ -180,14 +180,17 @@ function mergeOrders(state, result) {
   };
 }
 
+// Satu pesanan bisa punya beberapa baris "Pesanan" di Detail pesanan, misalnya dana cair lalu
+// ditarik lagi karena retur. Tanggal bayar ikut menjadi kunci (sama dengan API) supaya baris
+// itu tidak saling menimpa; baris yang persis sama dari impor ulang tetap terhitung duplikat.
+const earningKey = (row) => `${row.orderId}|${row.type}|${row.paidDate || ''}`;
+
 function mergeEarnings(state, result) {
-  const earningMap = new Map(
-    state.earnings.map((row) => [`${row.orderId}|${row.type}`, row]),
-  );
+  const earningMap = new Map(state.earnings.map((row) => [earningKey(row), row]));
   let accepted = 0;
   let duplicates = 0;
   result.records.forEach((record) => {
-    const key = `${record.orderId}|${record.type}`;
+    const key = earningKey(record);
     if (earningMap.has(key)) {
       duplicates += 1;
     } else {
