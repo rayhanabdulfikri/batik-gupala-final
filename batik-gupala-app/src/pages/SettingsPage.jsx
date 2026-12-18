@@ -3,7 +3,6 @@ import Avatar from '../components/Avatar.jsx';
 import FormField from '../components/FormField.jsx';
 import Icon from '../components/Icons.jsx';
 import PageHeader from '../components/PageHeader.jsx';
-import ModalDialog from '../components/ModalDialog.jsx';
 import SectionCard from '../components/SectionCard.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useData } from '../contexts/DataContext.jsx';
@@ -13,36 +12,6 @@ import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import { simulateLatency } from '../services/api.js';
 import { resizeAvatar } from '../utils/avatar.js';
 
-const currencyOptions = [
-  { value: 'IDR', label: 'Rupiah Indonesia (IDR)' },
-  { value: 'USD', label: 'US Dollar (USD)' },
-];
-
-const timezoneOptions = [
-  { value: 'Asia/Jakarta', label: 'Asia/Jakarta (WIB)' },
-  { value: 'Asia/Makassar', label: 'Asia/Makassar (WITA)' },
-  { value: 'Asia/Jayapura', label: 'Asia/Jayapura (WIT)' },
-  { value: 'UTC', label: 'UTC' },
-];
-
-const preferenceList = [
-  {
-    key: 'dailySummary',
-    title: 'Ringkasan harian',
-    text: 'Kirim ringkasan penjualan setiap pagi (aktif setelah Back-End siap).',
-  },
-  {
-    key: 'importAlert',
-    title: 'Peringatan impor',
-    text: 'Beri tahu bila impor data gagal atau sebagian ditolak.',
-  },
-  {
-    key: 'lowHppAlert',
-    title: 'Pengingat HPP',
-    text: 'Ingatkan bila ada produk tanpa HPP.',
-  },
-];
-
 function AccountSection() {
   const { t } = useLanguage();
   const { notify } = useUI();
@@ -51,7 +20,7 @@ function AccountSection() {
   const fileInputRef = useRef(null);
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
-  const canEditEmail = user.role === 'Executive';
+  const canEditEmail = user.role === 'Superadmin';
   const [nameError, setNameError] = useState('');
   const [passwords, setPasswords] = useState({ current: '', next: '' });
 
@@ -82,8 +51,8 @@ function AccountSection() {
       return;
     }
     setNameError('');
-    if (canEditEmail && !/^\S+@\S+\.\S+$/.test(email)) {
-      setNameError(t('Masukkan email yang valid.'));
+    if (canEditEmail && !/^\S{3,}$/.test(email)) {
+      setNameError(t('Masukkan email atau nama pengguna yang valid.'));
       return;
     }
     saveUser({
@@ -167,13 +136,13 @@ function AccountSection() {
           onChange={(event) => setName(event.target.value)}
         />
         <FormField
-          label="Email"
+          label={t('Email atau nama pengguna')}
           name="email"
-          type="email"
-          autoComplete="email"
+          type="text"
+          autoComplete="username"
           value={email}
           readOnly={!canEditEmail}
-          hint={canEditEmail ? undefined : t('Email diatur oleh Executive.')}
+          hint={canEditEmail ? undefined : t('Email diatur oleh Superadmin.')}
           onChange={(event) => setEmail(event.target.value)}
         />
         <button type="submit" className="btn btn-gold">
@@ -306,142 +275,38 @@ function BusinessSection() {
   );
 }
 
-function PreferenceSection() {
+function DataMaintenanceSection() {
   const { t } = useLanguage();
-  const { notify } = useUI();
-  const { prefs, updatePrefs } = useData();
-  const [isSecurityOpen, setIsSecurityOpen] = useState(false);
-  const detectedZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  const isTwoFactorOn = Boolean(prefs.twoFactor);
+  const { notify, confirm } = useUI();
+  const { clearAllData } = useData();
 
-  const handleSelect = (key, value) => {
-    updatePrefs({ ...prefs, [key]: value });
-    notify('success', t('Preferensi disimpan'));
-  };
-
-  const toggleTwoFactor = () => {
-    updatePrefs({ ...prefs, twoFactor: !isTwoFactorOn });
-    setIsSecurityOpen(false);
-    notify('success', t('Preferensi disimpan'));
-  };
-
-  const handleToggle = (key, checked) => {
-    updatePrefs({ ...prefs, [key]: checked });
-    notify('success', t('Preferensi disimpan'));
+  const handleClear = async () => {
+    const isConfirmed = await confirm({
+      title: t('Kosongkan semua data?'),
+      message: t(
+        'Seluruh data transaksi, produk, dan impor dihapus. Akun anggota dan hak akses tetap tersimpan.',
+      ),
+      confirmLabel: t('Kosongkan data'),
+      danger: true,
+    });
+    if (isConfirmed) {
+      clearAllData();
+      notify('success', t('Data dikosongkan'), t('Muat data atau impor ulang untuk mulai lagi.'));
+    }
   };
 
   return (
-    <SectionCard id="preferences" title={t('Preferensi')}>
-      <div className="row g-3 mb-4">
-        <div className="col-12">
-          <FormField
-            as="select"
-            label={t('Mata uang')}
-            name="currency"
-            value={prefs.currency || 'IDR'}
-            onChange={(event) => handleSelect('currency', event.target.value)}
-            hint={t(
-              'Konversi kurs diatur Back-End. Saat ini nilai tetap tampil dalam Rupiah.',
-            )}
-          >
-            {currencyOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </FormField>
-        </div>
-        <div className="col-12">
-          <FormField
-            as="select"
-            label={t('Zona waktu')}
-            name="timezone"
-            value={prefs.timezone || 'auto'}
-            onChange={(event) => handleSelect('timezone', event.target.value)}
-          >
-            <option value="auto">
-              {t('Sesuai lokasi perangkat')} ({detectedZone})
-            </option>
-            {timezoneOptions.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </FormField>
-        </div>
-      </div>
-
-      <ul className="list-unstyled d-grid gap-3 mb-4">
-        {preferenceList.map((item) => (
-          <li
-            key={item.key}
-            className="d-flex justify-content-between align-items-center gap-3"
-          >
-            <div>
-              <label htmlFor={`pref-${item.key}`} className="fw-semibold">
-                {t(item.title)}
-              </label>
-              <span className="d-block gh-text-secondary text-muted-gh">
-                {t(item.text)}
-              </span>
-            </div>
-            <div className="form-check form-switch mb-0">
-              <input
-                id={`pref-${item.key}`}
-                name={item.key}
-                type="checkbox"
-                role="switch"
-                className="form-check-input"
-                checked={Boolean(prefs[item.key])}
-                onChange={(event) => handleToggle(item.key, event.target.checked)}
-              />
-            </div>
-          </li>
-        ))}
-      </ul>
-
-      <h3 className="gh-label mb-1">{t('Keamanan akun')}</h3>
-      <button
-        type="button"
-        className={`gh-security-link ${isTwoFactorOn ? 'is-on' : 'is-off'}`}
-        onClick={() => setIsSecurityOpen(true)}
-      >
-        {isTwoFactorOn
-          ? t('Autentikasi dua faktor aktif')
-          : t('Autentikasi dua faktor nonaktif')}
+    <SectionCard
+      id="data-maintenance"
+      title={t('Data & pemeliharaan')}
+      subtitle={t('Tindakan berikut hanya tersedia untuk Superadmin.')}
+    >
+      <p className="gh-text-secondary text-muted-gh">
+        {t('Kosongkan data untuk menghapus seluruh data operasional tanpa menghapus anggota tim.')}
+      </p>
+      <button type="button" className="btn btn-outline-danger" onClick={handleClear}>
+        <Icon name="delete" size={16} /> {t('Kosongkan data')}
       </button>
-
-      <ModalDialog
-        open={isSecurityOpen}
-        onClose={() => setIsSecurityOpen(false)}
-        title={t('Autentikasi dua faktor')}
-        subtitle={t('Gunakan Google Authenticator atau aplikasi autentikator lain.')}
-        size="sm"
-        footer={
-          <>
-            <button
-              type="button"
-              className="btn btn-outline-secondary"
-              onClick={() => setIsSecurityOpen(false)}
-            >
-              {t('Tutup')}
-            </button>
-            <button
-              type="button"
-              className={`btn ${isTwoFactorOn ? 'btn-outline-danger' : 'btn-gold'}`}
-              onClick={toggleTwoFactor}
-            >
-              {isTwoFactorOn ? t('Nonaktifkan') : t('Aktifkan')}
-            </button>
-          </>
-        }
-      >
-        <p className="mb-0">
-          {t(
-            'Pengaturan penyedia (kode QR dan kode cadangan) dikerjakan Back-End. Tombol ini hanya mengubah status demo.',
-          )}
-        </p>
-      </ModalDialog>
     </SectionCard>
   );
 }
@@ -455,17 +320,15 @@ export default function SettingsPage() {
     <>
       <PageHeader
         title={t('Pengaturan')}
-        description={t('Sesuaikan akun, preferensi, dan informasi bisnis.')}
+        description={t('Sesuaikan akun dan informasi bisnis.')}
       />
       <div className="row g-3">
-        <div className="col-lg-7">
+        <div className="col-lg-8">
           <div className="d-grid gap-3">
             <AccountSection />
             {can('business.edit') && <BusinessSection />}
+            {can('data.clear') && <DataMaintenanceSection />}
           </div>
-        </div>
-        <div className="col-lg-5">
-          <PreferenceSection />
         </div>
       </div>
     </>

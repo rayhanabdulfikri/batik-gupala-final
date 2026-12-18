@@ -14,7 +14,7 @@ import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { NAV_ITEMS, ROLES, ROLE_DESCRIPTIONS } from '../utils/constants.js';
+import { PERMISSION_CATALOG, ROLES, ROLE_DESCRIPTIONS } from '../utils/constants.js';
 
 const emptyMember = { name: '', email: '', role: ROLES.EXECUTIVE, password: '' };
 
@@ -27,13 +27,18 @@ const statusOptions = [
 
 export default function UsersPage() {
   const { t } = useLanguage();
-  const { user: currentUser } = useAuth();
+  const { user: currentUser, can, isSuperadmin } = useAuth();
+  const canManageUsers = can('users.manage');
+  const canEditRoles = can('roles.edit');
   const { notify, confirm } = useUI();
-  const { users, prefs, saveUser, deleteUser } = useData();
+  const { users, prefs, saveUser, deleteUser, rolePermissions, toggleRolePermission } =
+    useData();
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [form, setForm] = useState(null);
+  const [accessUser, setAccessUser] = useState(null);
+  const [accessPermissions, setAccessPermissions] = useState([]);
   const [errors, setErrors] = useState({});
   useDocumentTitle(t('Manajemen Pengguna'));
 
@@ -43,6 +48,7 @@ export default function UsersPage() {
     role,
     count: users.filter((item) => item.role === role).length,
   }));
+  const executivePermissions = new Set(rolePermissions?.[ROLES.EXECUTIVE] || []);
 
   const rows = users
     .filter((item) =>
@@ -65,10 +71,10 @@ export default function UsersPage() {
     if (!form.name.trim()) {
       nextErrors.name = t('Nama wajib diisi.');
     }
-    if (!/^\S+@\S+\.\S+$/.test(form.email)) {
-      nextErrors.email = t('Email tidak valid.');
+    if (!/^\S{3,}$/.test(form.email)) {
+      nextErrors.email = t('Email atau nama pengguna tidak valid.');
     } else if (emailTaken) {
-      nextErrors.email = t('Email sudah terdaftar.');
+      nextErrors.email = t('Email atau nama pengguna sudah terdaftar.');
     }
     if (!form.id && form.password.length < 8) {
       nextErrors.password = t('Kata sandi awal minimal 8 karakter.');
@@ -122,6 +128,42 @@ export default function UsersPage() {
     }
   };
 
+  const handleTogglePermission = (permission, allowed) => {
+    toggleRolePermission(ROLES.EXECUTIVE, permission, allowed);
+    notify('success', t('Hak akses diperbarui'));
+  };
+
+  const openAccess = (member) => {
+    if (!isSuperadmin) {
+      return;
+    }
+    const base = Array.isArray(member.permissions)
+      ? member.permissions
+      : rolePermissions?.[member.role] || [];
+    setAccessUser(member);
+    setAccessPermissions([...base]);
+  };
+
+  const toggleAccessPermission = (key, allowed) => {
+    setAccessPermissions((current) =>
+      allowed
+        ? [...new Set([...current, key])]
+        : current.filter((item) => item !== key),
+    );
+  };
+
+  const saveAccess = () => {
+    saveUser({ id: accessUser.id, permissions: accessPermissions });
+    notify('success', t('Hak akses diperbarui'), accessUser.name);
+    setAccessUser(null);
+  };
+
+  const resetAccess = () => {
+    saveUser({ id: accessUser.id, permissions: null });
+    notify('success', t('Akses mengikuti peran'), accessUser.name);
+    setAccessUser(null);
+  };
+
   const columns = [
     {
       key: 'name',
@@ -137,7 +179,14 @@ export default function UsersPage() {
     {
       key: 'role',
       header: t('Peran'),
-      render: (member) => <StatusBadge>{member.role}</StatusBadge>,
+      render: (member) => (
+        <div className="d-flex flex-column align-items-start gap-1">
+          <StatusBadge>{member.role}</StatusBadge>
+          {Array.isArray(member.permissions) && (
+            <small className="text-muted-gh">{t('Akses khusus')}</small>
+          )}
+        </div>
+      ),
     },
     {
       key: 'status',
@@ -148,45 +197,59 @@ export default function UsersPage() {
       key: 'actions',
       header: t('Aksi'),
       align: 'end',
-      render: (member) => (
-        <div className="d-flex justify-content-end gap-1">
-          <button
-            type="button"
-            className="btn btn-sm btn-outline-secondary"
-            onClick={() => openForm(member)}
-            aria-label={t('Ubah {name}', { name: member.name })}
-          >
-            <Icon name="edit" size={16} />
-          </button>
-          {!member.isProtected && member.id !== currentUser.id && (
-            <>
+      render: (member) =>
+        canManageUsers ? (
+          <div className="d-flex justify-content-end gap-1">
+            {isSuperadmin && member.role !== ROLES.SUPERADMIN && (
               <button
                 type="button"
                 className="btn btn-sm btn-outline-secondary"
-                onClick={() => toggleStatus(member)}
-                aria-label={
-                  member.status === 'Nonaktif'
-                    ? t('Aktifkan {name}', { name: member.name })
-                    : t('Nonaktifkan {name}', { name: member.name })
-                }
+                onClick={() => openAccess(member)}
+                aria-label={t('Atur akses {name}', { name: member.name })}
+                title={t('Atur akses')}
               >
-                <Icon
-                  name={member.status === 'Nonaktif' ? 'check' : 'eyeOff'}
-                  size={16}
-                />
+                <Icon name="shield" size={16} />
               </button>
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-danger"
-                onClick={() => handleDelete(member)}
-                aria-label={t('Hapus {name}', { name: member.name })}
-              >
-                <Icon name="delete" size={16} />
-              </button>
-            </>
-          )}
-        </div>
-      ),
+            )}
+            <button
+              type="button"
+              className="btn btn-sm btn-outline-secondary"
+              onClick={() => openForm(member)}
+              aria-label={t('Ubah {name}', { name: member.name })}
+            >
+              <Icon name="edit" size={16} />
+            </button>
+            {!member.isProtected && member.id !== currentUser.id && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-secondary"
+                  onClick={() => toggleStatus(member)}
+                  aria-label={
+                    member.status === 'Nonaktif'
+                      ? t('Aktifkan {name}', { name: member.name })
+                      : t('Nonaktifkan {name}', { name: member.name })
+                  }
+                >
+                  <Icon
+                    name={member.status === 'Nonaktif' ? 'check' : 'eyeOff'}
+                    size={16}
+                  />
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm btn-outline-danger"
+                  onClick={() => handleDelete(member)}
+                  aria-label={t('Hapus {name}', { name: member.name })}
+                >
+                  <Icon name="delete" size={16} />
+                </button>
+              </>
+            )}
+          </div>
+        ) : (
+          <span className="text-muted-gh">–</span>
+        ),
     },
   ];
 
@@ -198,13 +261,15 @@ export default function UsersPage() {
         title={t('Manajemen Pengguna')}
         description={t('Atur anggota tim dan hak akses per peran.')}
         actions={
-          <button
-            type="button"
-            className="btn btn-gold gh-icon-text"
-            onClick={() => openForm(null)}
-          >
-            <Icon name="userPlus" size={18} /> {t('Undang anggota')}
-          </button>
+          canManageUsers ? (
+            <button
+              type="button"
+              className="btn btn-gold gh-icon-text"
+              onClick={() => openForm(null)}
+            >
+              <Icon name="userPlus" size={18} /> {t('Undang anggota')}
+            </button>
+          ) : undefined
         }
       />
 
@@ -312,7 +377,11 @@ export default function UsersPage() {
       <SectionCard
         id="permissions"
         title={t('Hak akses per peran')}
-        subtitle={t('Menu yang dapat dibuka tiap peran (validasi akhir di Back-End)')}
+        subtitle={
+          canEditRoles
+            ? t('Ubah langsung izin peran Executive lewat sakelar di bawah.')
+            : t('Daftar menu yang dapat dibuka tiap peran.')
+        }
       >
         <ul className="list-unstyled row g-2 mb-3">
           {roleOptions.map((role) => (
@@ -334,7 +403,7 @@ export default function UsersPage() {
             <caption className="visually-hidden">{t('Matriks hak akses')}</caption>
             <thead>
               <tr>
-                <th scope="col">Menu</th>
+                <th scope="col">{t('Izin')}</th>
                 {roleOptions.map((role) => (
                   <th key={role} scope="col" className="text-center">
                     {t(role)}
@@ -343,12 +412,35 @@ export default function UsersPage() {
               </tr>
             </thead>
             <tbody>
-              {NAV_ITEMS.map((item) => (
-                <tr key={item.path}>
+              {PERMISSION_CATALOG.map((item) => (
+                <tr key={item.key}>
                   <th scope="row">{t(item.label)}</th>
                   {roleOptions.map((role) => (
                     <td key={role} className="text-center">
-                      {item.roles.includes(role) ? (
+                      {role === ROLES.SUPERADMIN ? (
+                        <Icon
+                          name="check"
+                          label={t('Diizinkan')}
+                          className="text-success-gh"
+                        />
+                      ) : canEditRoles ? (
+                        <div className="form-check form-switch d-inline-block mb-0">
+                          <input
+                            id={`matrix-${item.key}`}
+                            type="checkbox"
+                            role="switch"
+                            className="form-check-input"
+                            checked={executivePermissions.has(item.key)}
+                            onChange={(event) =>
+                              handleTogglePermission(item.key, event.target.checked)
+                            }
+                            aria-label={t('{role}: {permission}', {
+                              role: t(ROLES.EXECUTIVE),
+                              permission: t(item.label),
+                            })}
+                          />
+                        </div>
+                      ) : executivePermissions.has(item.key) ? (
                         <Icon
                           name="check"
                           label={t('Diizinkan')}
@@ -396,8 +488,8 @@ export default function UsersPage() {
               onChange={(event) => setForm({ ...form, name: event.target.value })}
             />
             <FormField
-              type="email"
-              label="Email"
+              type="text"
+              label={t('Email atau nama pengguna')}
               name="memberEmail"
               autoComplete="off"
               value={form.email}
@@ -409,7 +501,7 @@ export default function UsersPage() {
               label={t('Peran')}
               name="memberRoleSelect"
               value={form.role}
-              disabled={Boolean(form.isProtected)}
+              disabled={Boolean(form.isProtected) || !canEditRoles}
               onChange={(event) => setForm({ ...form, role: event.target.value })}
             >
               {roleOptions.map((role) => (
@@ -428,6 +520,65 @@ export default function UsersPage() {
               onChange={(event) => setForm({ ...form, password: event.target.value })}
             />
           </>
+        )}
+      </ModalDialog>
+
+      <ModalDialog
+        open={Boolean(accessUser)}
+        onClose={() => setAccessUser(null)}
+        size="lg"
+        title={t('Atur akses · {name}', { name: accessUser?.name || '' })}
+        subtitle={t(
+          'Izin khusus ini hanya berlaku untuk anggota ini dan menimpa pengaturan peran.',
+        )}
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={() => setAccessUser(null)}
+            >
+              {t('Batal')}
+            </button>
+            <button type="button" className="btn btn-outline-secondary" onClick={resetAccess}>
+              {t('Ikuti peran')}
+            </button>
+            <button type="button" className="btn btn-gold" onClick={saveAccess}>
+              {t('Simpan')}
+            </button>
+          </>
+        }
+      >
+        {accessUser && (
+          <div className="d-grid gap-2">
+            {PERMISSION_CATALOG.map((item) => (
+              <div
+                key={item.key}
+                className="d-flex justify-content-between align-items-center gap-3"
+              >
+                <div>
+                  <span>{t(item.label)}</span>
+                  <small className="d-block text-muted-gh">{t(item.group)}</small>
+                </div>
+                <div className="form-check form-switch mb-0">
+                  <input
+                    id={`member-access-${item.key}`}
+                    type="checkbox"
+                    role="switch"
+                    className="form-check-input"
+                    checked={accessPermissions.includes(item.key)}
+                    onChange={(event) =>
+                      toggleAccessPermission(item.key, event.target.checked)
+                    }
+                    aria-label={t('{role}: {permission}', {
+                      role: accessUser.name,
+                      permission: t(item.label),
+                    })}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         )}
       </ModalDialog>
     </>

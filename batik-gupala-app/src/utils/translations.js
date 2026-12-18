@@ -117,8 +117,33 @@ export const englishText = {
   Dikirim: 'Shipped',
   Gagal: 'Failed',
   Executive: 'Executive',
+  Superadmin: 'Superadmin',
   'Mengelola seluruh menu, data bisnis, dan anggota tim.':
     'Manages every menu, business data, and team members.',
+  'Akses penuh: seluruh menu, pengaturan hak akses, dan manajemen pengguna.':
+    'Full access: every menu, access-rights settings, and user management.',
+  'Akses operasional harian tanpa manajemen pengguna dan pengaturan hak akses.':
+    'Daily operational access without user management and access-rights settings.',
+  'Hak akses': 'Access rights',
+  'Hak akses diperbarui': 'Access rights updated',
+  'Superadmin selalu memegang semua akses. Izin di bawah mengatur peran Executive.':
+    'Superadmin always holds every access. The toggles below control the Executive role.',
+  'Perubahan langsung berlaku untuk semua anggota dengan peran Executive.':
+    'Changes apply immediately to all members with the Executive role.',
+  'Hanya Superadmin yang dapat mengubah hak akses.':
+    'Only Superadmin can change access rights.',
+  'Sesuaikan akun, hak akses, dan informasi bisnis.':
+    'Adjust your account, access rights, and business information.',
+  '{role}: {permission}': '{role}: {permission}',
+  'Email atau nama pengguna': 'Email or username',
+  'Masukkan email atau nama pengguna yang valid.':
+    'Enter a valid email or username.',
+  'Email atau nama pengguna tidak valid.': 'Invalid email or username.',
+  'Email atau nama pengguna sudah terdaftar.': 'Email or username already used.',
+  'Email diatur oleh Superadmin.': 'Email is managed by Superadmin.',
+  'Kata sandi minimal 4 karakter.': 'Password must be at least 4 characters.',
+  'Login berhasil': 'Signed in',
+  'Anggota ditambahkan': 'Member added',
 
   // Login
   Masuk: 'Sign in',
@@ -140,16 +165,16 @@ export const englishText = {
   'Tampilkan kata sandi': 'Show password',
   'Ingat saya': 'Remember me',
   'Lupa kata sandi?': 'Forgot password?',
-  'Hubungi Executive untuk mengatur ulang kata sandi Anda.':
+  'Hubungi Superadmin untuk mengatur ulang kata sandi Anda.':
     'Contact the Executive to reset your password.',
-  'Belum punya akun? Hubungi Executive untuk mendapatkan undangan.':
+  'Belum punya akun? Hubungi Superadmin untuk mendapatkan undangan.':
     "Don't have an account? Contact the Executive for an invitation.",
-  'Akun demo (kata sandi: gupala123)': 'Demo accounts (password: gupala123)',
+  'Akun demo': 'Demo accounts',
   'Masukkan email yang valid.': 'Enter a valid email address.',
   'Kata sandi minimal 6 karakter.': 'Password must be at least 6 characters.',
   'Selamat datang, {name}': 'Welcome, {name}',
   'Email atau kata sandi salah.': 'Incorrect email or password.',
-  'Akun dinonaktifkan. Hubungi Executive.':
+  'Akun dinonaktifkan. Hubungi Superadmin.':
     'This account is deactivated. Contact the Executive.',
 
   // Panduan
@@ -258,6 +283,30 @@ export const englishText = {
     'Revenue minus COGS · {current} vs {previous}',
   'Laba kotor berjalan': 'Current gross profit',
   'Laba kotor pembanding': 'Comparison gross profit',
+  'Pilih metrik grafik': 'Chart metric',
+  '{label} · {current} dan {previous}': '{label} · {current} and {previous}',
+  'Omzet harian': 'Daily gross sales',
+  'Revenue harian': 'Daily revenue',
+  'HPP harian': 'Daily COGS',
+  'Total fee platform harian': 'Daily platform fees',
+  'Jumlah order harian': 'Daily orders',
+  'Unit terjual harian': 'Daily units sold',
+  '{label} · {current}': '{label} · {current}',
+  'Perbandingan {metric}': '{metric} comparison',
+  '{metric} berjalan': 'Current {metric}',
+  '{metric} pembanding': 'Comparison {metric}',
+  'Revenue harian · {current} dibanding {previous}':
+    'Daily revenue · {current} vs {previous}',
+  'HPP harian · {current} dibanding {previous}':
+    'Daily COGS · {current} vs {previous}',
+  'Total fee platform harian · {current} dibanding {previous}':
+    'Daily platform fees · {current} vs {previous}',
+  'Laba bersih harian · {current} dibanding {previous}':
+    'Daily net profit · {current} vs {previous}',
+  'Jumlah order harian · {current} dibanding {previous}':
+    'Daily orders · {current} vs {previous}',
+  'Unit terjual harian · {current} dibanding {previous}':
+    'Daily units sold · {current} vs {previous}',
   'Ranking produk': 'Product ranking',
   'Nominal omzet, kuantitas, dan persentase dari total omzet':
     'Gross sales amount, quantity, and share of total gross sales',
@@ -336,7 +385,36 @@ export const englishText = {
   'Pesanan, pendapatan, produk, iklan, dan pengeluaran di browser ini akan dihapus. Akun pengguna dan pengaturan tetap tersimpan.':
     'Orders, income, products, ads, and expenses in this browser will be deleted. User accounts and settings are kept.',
   'Ya, kosongkan': 'Yes, clear',
+  'Kosongkan data': 'Clear data',
+  'Data & pemeliharaan': 'Data & maintenance',
+  'Tindakan berikut hanya tersedia untuk Superadmin.': 'The following actions are Superadmin only.',
+  'Kosongkan data untuk menghapus seluruh data operasional tanpa menghapus anggota tim.':
+    'Clear data to remove all operational data without deleting team members.',
+  'Seluruh data transaksi, produk, dan impor dihapus. Akun anggota dan hak akses tetap tersimpan.':
+    'All transaction, product, and import data is deleted. Member accounts and access rights are kept.',
+  'Muat data atau impor ulang untuk mulai lagi.':
+    'Load dummy data or import again to restart.',
   'Data dikosongkan': 'Data cleared',
+  Izin: 'Permission',
+  'Ubah langsung izin peran Executive lewat sakelar di bawah.':
+    'Toggle Executive role permissions directly below.',
+  'Daftar menu yang dapat dibuka tiap peran.':
+    'Menus each role can access.',
+  'Sesuaikan akun dan informasi bisnis.':
+    'Manage your account and business information.',
+  'Atur akses': 'Manage access',
+  'Atur akses {name}': 'Manage access for {name}',
+  'Atur akses · {name}': 'Manage access · {name}',
+  'Akses khusus': 'Custom access',
+  'Akses mengikuti peran': 'Access follows role',
+  'Ikuti peran': 'Follow role',
+  'Izin khusus ini hanya berlaku untuk anggota ini dan menimpa pengaturan peran.':
+    'These permissions apply only to this member and override the role defaults.',
+  Menu: 'Menu',
+  Data: 'Data',
+  Marketing: 'Marketing',
+  Keuangan: 'Finance',
+  Sistem: 'System',
   'Format file tidak didukung. Gunakan .xlsx atau .csv.':
     'Unsupported file format. Use .xlsx or .csv.',
   'Ukuran file melebihi 25 MB.': 'File size exceeds 25 MB.',

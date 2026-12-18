@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { loadSession, saveSession } from '../utils/local-data.js';
-import { NAV_ITEMS, PERMISSIONS } from '../utils/constants.js';
+import { NAV_ITEMS, ROLES } from '../utils/constants.js';
 import { useData } from './DataContext.jsx';
 import { simulateLatency } from '../services/api.js';
 
@@ -8,7 +8,7 @@ const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
 export function AuthProvider({ children }) {
-  const { users, touchLogin } = useData();
+  const { users, touchLogin, rolePermissions } = useData();
   const [session, setSession] = useState(() => loadSession());
 
   // Data pengguna selalu dibaca dari daftar anggota agar nama dan foto profil tersinkron.
@@ -31,7 +31,7 @@ export function AuthProvider({ children }) {
         throw new Error('Email atau kata sandi salah.');
       }
       if (found.status === 'Nonaktif') {
-        throw new Error('Akun dinonaktifkan. Hubungi Executive.');
+        throw new Error('Akun dinonaktifkan. Hubungi Superadmin.');
       }
       const nextSession = { id: found.id };
       saveSession(nextSession);
@@ -47,30 +47,51 @@ export function AuthProvider({ children }) {
     setSession(null);
   }, []);
 
+  const can = useCallback(
+    (permission) => {
+      if (!user) {
+        return false;
+      }
+      if (user.role === ROLES.SUPERADMIN) {
+        return true;
+      }
+      // Izin khusus per anggota menimpa pengaturan peran bila ada.
+      if (Array.isArray(user.permissions)) {
+        return user.permissions.includes(permission);
+      }
+      return (rolePermissions?.[user.role] || []).includes(permission);
+    },
+    [user, rolePermissions],
+  );
+
   const canAccess = useCallback(
     (path) => {
       if (!user) {
         return false;
       }
       const item = NAV_ITEMS.find((nav) => nav.path === path);
-      return !item || item.roles.includes(user.role);
+      return !item || can(item.permission);
     },
-    [user],
-  );
-
-  const can = useCallback(
-    (permission) => Boolean(user) && (PERMISSIONS[permission] || []).includes(user.role),
-    [user],
+    [user, can],
   );
 
   const menu = useMemo(
-    () => NAV_ITEMS.filter((item) => user && item.roles.includes(user.role)),
-    [user],
+    () => NAV_ITEMS.filter((item) => can(item.permission)),
+    [can],
   );
 
   const value = useMemo(
-    () => ({ user, login, logout, can, canAccess, menu }),
-    [user, login, logout, can, canAccess, menu],
+    () => ({
+      user,
+      login,
+      logout,
+      can,
+      canAccess,
+      menu,
+      rolePermissions,
+      isSuperadmin: user?.role === ROLES.SUPERADMIN,
+    }),
+    [user, login, logout, can, canAccess, menu, rolePermissions],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -20,6 +20,8 @@ import {
   KIND_LABEL,
   ROLES,
   DEFAULT_CATEGORIES,
+  DEFAULT_ROLE_PERMISSIONS,
+  ALL_PERMISSIONS,
   PRODUCT_TYPES,
 } from '../utils/constants.js';
 import { parseSellerSku, normalizeSellerSku, productKey, productName } from '../utils/normalizers.js';
@@ -42,13 +44,24 @@ const withProductCategory = (product) => ({
  */
 const initialUsers = [
   {
+    id: 'usr-admin',
+    name: 'Superadmin',
+    email: 'admin',
+    password: 'admin',
+    role: 'Superadmin',
+    status: 'Aktif',
+    isProtected: true,
+    avatar: null,
+    lastLogin: null,
+  },
+  {
     id: 'usr-2',
     name: 'Sasongko Bagaskoro',
     email: 'executive@gupala.id',
     password: 'gupala123',
     role: 'Executive',
     status: 'Aktif',
-    isProtected: true,
+    isProtected: false,
     avatar: null,
     lastLogin: null,
   },
@@ -79,6 +92,11 @@ const initialState = {
   activity: [],
   notifications: [],
   users: initialUsers,
+  // Matriks hak akses per peran; dapat diubah Superadmin dari menu Pengaturan.
+  rolePermissions: {
+    Superadmin: [...DEFAULT_ROLE_PERMISSIONS.Superadmin],
+    Executive: [...DEFAULT_ROLE_PERMISSIONS.Executive],
+  },
   profile: {
     businessName: 'Batik Gupala',
     tagline: 'Penjaga Warisan Budaya Nusantara',
@@ -331,15 +349,45 @@ export function DataProvider({ children }) {
       ...(loadStored() || {}),
     };
     const storedUsers = merged.users || initialUsers;
+    const roleNames = new Set(Object.values(ROLES));
     const migratedUsers = storedUsers
       .filter((user) => !removedDefaultUserIds.has(user.id))
       .map((user) => ({
         ...user,
-        role: ROLES.EXECUTIVE,
+        role: roleNames.has(user.role) ? user.role : ROLES.EXECUTIVE,
         ...(user.id === 'usr-2' && user.email === 'owner@gupala.id'
-          ? { email: 'executive@gupala.id', isProtected: true }
+          ? { email: 'executive@gupala.id' }
           : {}),
       }));
+    // Akun Superadmin bawaan (admin/admin) selalu disediakan dan tidak bisa dihapus.
+    const superadminAccount = initialUsers[0];
+    const hasDefaultSuperadmin = migratedUsers.some(
+      (user) => user.id === superadminAccount.id,
+    );
+    const withSuperadmin = hasDefaultSuperadmin
+      ? migratedUsers
+      : [superadminAccount, ...migratedUsers];
+    // Akun demo lama tidak lagi Superadmin: peran Executive diatur dari hak akses.
+    const normalizedUsers = withSuperadmin.map((user) =>
+      user.id === 'usr-2' && user.email === 'executive@gupala.id'
+        ? { ...user, role: ROLES.EXECUTIVE, isProtected: false }
+        : user,
+    );
+    // Jaring pengaman: bila Superadmin bawaan dinonaktifkan, aktifkan kembali.
+    const promotedUsers = normalizedUsers.map((user) =>
+      user.id === superadminAccount.id
+        ? { ...user, role: ROLES.SUPERADMIN, status: 'Aktif', isProtected: true }
+        : user,
+    );
+    // Superadmin selalu memegang semua izin; peran lain mengikuti matriks tersimpan.
+    const storedPermissions = merged.rolePermissions || {};
+    const executivePermissions = Array.isArray(storedPermissions.Executive)
+      ? storedPermissions.Executive.filter((key) => ALL_PERMISSIONS.includes(key))
+      : [...DEFAULT_ROLE_PERMISSIONS.Executive];
+    const rolePermissions = {
+      Superadmin: [...ALL_PERMISSIONS],
+      Executive: executivePermissions,
+    };
     // SKU ID platform dipulihkan dari data pesanan untuk produk yang belum menyimpannya.
     const skuBySeller = new Map();
     (merged.orders || []).forEach((line) => {
@@ -353,7 +401,8 @@ export function DataProvider({ children }) {
     });
     return {
       ...merged,
-      users: migratedUsers.length > 0 ? migratedUsers : initialUsers,
+      users: promotedUsers.length > 0 ? promotedUsers : initialUsers,
+      rolePermissions,
       // Data lama belum punya kategori/SKU ID: lengkapi dari SKU Seller & pesanan.
       productCategories:
         Array.isArray(merged.productCategories) && merged.productCategories.length
@@ -424,6 +473,7 @@ export function DataProvider({ children }) {
       users: current.users,
       profile: current.profile,
       prefs: current.prefs,
+      rolePermissions: current.rolePermissions,
       ...addLog(
         current,
         'Data dikosongkan',
@@ -551,11 +601,52 @@ export function DataProvider({ children }) {
       deleteCampaign: (id) =>
         patch((s) => ({ campaigns: s.campaigns.filter((item) => item.id !== id) })),
       saveUser: (user) =>
-        patch((s) => ({
-          users: upsertItem(s.users, { ...user, id: user.id || uid('usr') }, 'id'),
-        })),
+        patch((s) => {
+          const nextUser = { ...user, id: user.id || uid('usr') };
+          if (nextUser.id === 'usr-admin') {
+            // Akun Superadmin bawaan tidak dapat diturunkan peran atau dinonaktifkan.
+            Object.assign(nextUser, {
+              role: ROLES.SUPERADMIN,
+              status: 'Aktif',
+              isProtected: true,
+            });
+          }
+          const exists = s.users.some((item) => item.id === nextUser.id);
+          return {
+            users: upsertItem(s.users, nextUser, 'id'),
+            ...addLog(
+              s,
+              exists ? 'Anggota diperbarui' : 'Anggota ditambahkan',
+              [
+                nextUser.name || nextUser.email,
+                nextUser.role,
+                Array.isArray(nextUser.permissions)
+                  ? 'Akses khusus'
+                  : nextUser.permissions === null
+                    ? 'Akses peran'
+                    : null,
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            ),
+          };
+        }),
       deleteUser: (id) =>
-        patch((s) => ({ users: s.users.filter((item) => item.id !== id) })),
+        patch((s) => {
+          const removed = s.users.find((item) => item.id === id);
+          // Akun Superadmin bawaan tidak dapat dihapus.
+          if (!removed || id === 'usr-admin') {
+            return {};
+          }
+          return {
+            users: s.users.filter((item) => item.id !== id),
+            ...addLog(
+              s,
+              'Anggota dihapus',
+              removed?.name || removed?.email || id,
+            ),
+          };
+        }),
       deleteOrder: (orderId) =>
         patch((s) => ({
           orders: s.orders.filter((item) => item.orderId !== orderId),
@@ -567,19 +658,49 @@ export function DataProvider({ children }) {
           ...addLog(s, 'Perubahan tersimpan', 'Profil bisnis diperbarui'),
         })),
       updatePrefs: (prefs) => patch(() => ({ prefs })),
+      // Superadmin selalu penuh; peran lain dapat diatur dari UI.
+      toggleRolePermission: (role, permission, allowed) =>
+        patch((s) => {
+          if (role === ROLES.SUPERADMIN) {
+            return {};
+          }
+          const current = s.rolePermissions?.[role] || [];
+          const next = allowed
+            ? [...new Set([...current, permission])]
+            : current.filter((key) => key !== permission);
+          return {
+            rolePermissions: {
+              ...s.rolePermissions,
+              [role]: next.filter((key) => ALL_PERMISSIONS.includes(key)),
+            },
+            ...addLog(
+              s,
+              'Hak akses diperbarui',
+              `${role} · ${permission} · ${allowed ? 'Diizinkan' : 'Ditolak'}`,
+            ),
+          };
+        }),
       setBudget: (budget) => patch(() => ({ budget })),
       markNotificationsRead: () =>
         patch((s) => ({
           notifications: s.notifications.map((item) => ({ ...item, read: true })),
         })),
       touchLogin: (id) =>
-        patch((s) => ({
-          users: s.users.map((user) =>
-            user.id === id
-              ? { ...user, lastLogin: formatDateTime(), status: 'Aktif' }
-              : user,
-          ),
-        })),
+        patch((s) => {
+          const account = s.users.find((user) => user.id === id);
+          return {
+            users: s.users.map((user) =>
+              user.id === id
+                ? { ...user, lastLogin: formatDateTime(), status: 'Aktif' }
+                : user,
+            ),
+            ...addLog(
+              s,
+              'Login berhasil',
+              [account?.name, account?.role].filter(Boolean).join(' · ') || id,
+            ),
+          };
+        }),
     }),
     [replaceData, clearAllData, applyImport, patch],
   );

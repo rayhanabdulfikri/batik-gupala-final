@@ -18,7 +18,7 @@ import {
 } from 'recharts';
 import EmptyState from './EmptyState.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
-import { formatCompactRupiah, formatDate, formatRupiah } from '../utils/format.js';
+import { formatCompactRupiah, formatDate, formatNumber, formatRupiah } from '../utils/format.js';
 
 export const COLORS = {
   gold: '#E09F1F',
@@ -98,14 +98,20 @@ export function TrendChart({
   currentLabel = 'Periode berjalan',
   prevLabel = 'Periode pembanding',
   showPrev = true,
+  valueType = 'money',
 }) {
+  const isMoney = valueType === 'money';
+  const formatValue = isMoney ? formatRupiah : formatNumber;
+  const formatAxis = isMoney
+    ? (v) => formatCompactRupiah(v).replace('Rp', '')
+    : (v) => formatNumber(v);
   const total = data.reduce((s, d) => s + d.current, 0);
   return (
     <ChartFrame
       height={height}
       isEmpty={data.length === 0}
       label="Grafik tren pendapatan harian"
-      summary={`Total periode berjalan ${formatRupiah(total)}`}
+      summary={`Total periode berjalan ${formatValue(total)}`}
     >
       <ComposedChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
         <defs>
@@ -119,9 +125,9 @@ export function TrendChart({
         <YAxis
           {...axis}
           width={52}
-          tickFormatter={(v) => formatCompactRupiah(v).replace('Rp', '')}
+          tickFormatter={formatAxis}
         />
-        <Tooltip contentStyle={tooltipStyle} formatter={(v, n) => [formatRupiah(v), n]} />
+        <Tooltip contentStyle={tooltipStyle} formatter={(v, n) => [formatValue(v), n]} />
         <Legend
           iconType="circle"
           wrapperStyle={{ fontSize: 12 }}
