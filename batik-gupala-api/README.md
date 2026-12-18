@@ -33,17 +33,19 @@ src/lib/cleaning/      aturan pembersihan data (port folder "cleaning data")
 src/lib/auth.js        konfigurasi Better Auth
 ```
 
-## Data Management (hanya superadmin)
+## Data Management
 
-| Metode | Path | Fungsi |
-|---|---|---|
-| POST | `/api/imports` | Unggah file (`multipart/form-data`, field `files`, maks. 10 file × 25 MB) |
-| GET | `/api/imports` | Riwayat impor (`q`, `jenis`, `status`, `page`, `limit`) |
-| GET | `/api/imports/ringkasan` | Kartu ringkasan halaman Impor Data |
-| GET | `/api/imports/:id` | Detail batch, baris ditolak, dan profil kualitas file |
-| DELETE | `/api/imports/:id` | Hapus catatan riwayat (data tetap ada) |
-| GET | `/api/data-quality` | Metrik dan masalah kualitas data (`jenis` opsional) |
-| DELETE | `/api/data` | Kosongkan data bisnis, body `{ "konfirmasi": "KOSONGKAN DATA" }` |
+Semua endpoint perlu login. Melihat data boleh untuk semua peran; mengubah data hanya superadmin.
+
+| Metode | Path | Peran | Fungsi |
+|---|---|---|---|
+| POST | `/api/imports` | superadmin | Unggah file (`multipart/form-data`, field `files`, maks. 10 file × 25 MB) |
+| GET | `/api/imports` | semua | Riwayat impor (`q`, `jenis`, `status`, `page`, `limit`) |
+| GET | `/api/imports/ringkasan` | semua | Kartu ringkasan halaman Impor Data |
+| GET | `/api/imports/:id` | semua | Detail batch, baris ditolak, dan profil kualitas file |
+| DELETE | `/api/imports/:id` | superadmin | Hapus catatan riwayat (data tetap ada) |
+| GET | `/api/data-quality` | semua | Metrik dan masalah kualitas data (`jenis` opsional) |
+| DELETE | `/api/data` | superadmin | Kosongkan data bisnis, body `{ "konfirmasi": "KOSONGKAN DATA" }` |
 
 Jenis file dikenali dari nama sheet dan kolomnya, sama dengan client:
 `orders` (Semua pesanan), `earnings` (Pendapatan), `unsettled` (Status pembayaran),

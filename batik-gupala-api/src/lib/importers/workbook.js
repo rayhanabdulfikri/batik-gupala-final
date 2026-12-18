@@ -59,10 +59,11 @@ export function rowsToObjects(rows, headerIndex = 0, skip = 0) {
   return objects;
 }
 
-// Sheet "Status pembayaran": ekspor asli ("Pesanan yang belum dibayar ...") atau hasil cleaning
-// (mis. sheet "Cleaned_Data") yang kolomnya tetap sama dengan ekspor asli.
+// Sheet "Status pembayaran", sama dengan client: ekspor asli ("Pesanan yang belum dibayar ..."),
+// sheet bernama "Onhold_unsettle_order", atau hasil cleaning (mis. "Cleaned_Data") yang
+// kolomnya tetap sama dengan ekspor asli.
 export function findUnsettledSheet(wb) {
-  const asli = wb.SheetNames.find((n) => n.startsWith("Pesanan yang belum"));
+  const asli = wb.SheetNames.find((n) => n.startsWith("Pesanan yang belum") || /onhold|unsettle/i.test(n));
   if (asli) return asli;
   return wb.SheetNames.find((n) =>
     sheetRows(wb.Sheets[n])

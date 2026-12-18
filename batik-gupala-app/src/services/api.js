@@ -1,18 +1,25 @@
-// Lapisan layanan (service layer). Saat ini data dikelola di browser (DataContext + localStorage).
-// Untuk Full-Stack: ganti isi fungsi di bawah dengan pemanggilan Axios ke Back-End Express,
-// tanpa mengubah komponen/halaman. Kontrak endpoint disepakati di sini (lihat juga README.md).
-// import axios from 'axios';
-// export const http = axios.create({ baseURL: API_BASE_URL, withCredentials: true });
+// Lapisan layanan (service layer).
+// Auth dan Data Management (impor, riwayat impor, kualitas data, kosongkan data) sudah memanggil
+// Back-End Express. Halaman lain masih membaca data di browser (DataContext + localStorage)
+// sampai endpoint-nya tersedia. Kontrak respons: lihat docs/API_CONTRACT.md.
 
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 export const ENDPOINTS = {
-  login: 'POST /api/v1/auth/login',
-  me: 'GET /api/v1/auth/me',
+  // Sudah tersambung
+  login:
+    'POST /api/auth/sign-in/email  { email, password }  (Better Auth, sesi via cookie)',
+  me: 'GET /api/auth/get-session',
+  logout: 'POST /api/auth/sign-out',
   importFile:
-    'POST /api/v1/imports            (multipart: file .xlsx/.csv, kind otomatis)',
-  importHistory: 'GET /api/v1/imports',
-  orders: 'GET /api/v1/orders?from=&to=&status=&q=&page=',
+    'POST /api/imports  (multipart: files[] .xlsx/.csv, jenis dikenali otomatis)',
+  importHistory: 'GET /api/imports?q=&jenis=&status=&page=&limit=',
+  importSummary: 'GET /api/imports/ringkasan',
+  importDetail: 'GET|DELETE /api/imports/:id',
+  dataQuality: 'GET /api/data-quality?jenis=',
+  clearData: 'DELETE /api/data  { konfirmasi: "KOSONGKAN DATA" }',
+  orders: 'GET /api/orders?dateFrom=&dateTo=&status=&q=&page=',
+  // Belum tersambung
   orderDetail: 'GET /api/v1/orders/:id',
   deleteOrder: 'DELETE /api/v1/orders/:id',
   summary: 'GET /api/v1/metrics/summary?from=&to=',
@@ -30,6 +37,89 @@ export const ENDPOINTS = {
     'POST /api/v1/translate  { text, source, target } -> { text }  (proxy Google Cloud Translation)',
   exchangeRate: 'GET /api/v1/exchange-rate?base=IDR&target=USD  -> { rate }',
   syncStatus: 'GET /api/v1/sync/status  (batch harian 00.00 WIB)',
+};
+
+/** Galat dari API: message siap tampil, code dari Back-End (mis. FORBIDDEN, NO_FILE). */
+export class ApiError extends Error {
+  constructor(message, { status = 0, code = 'NETWORK_ERROR', errors = [] } = {}) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.errors = errors;
+  }
+}
+
+const AUTH_MESSAGES = {
+  INVALID_EMAIL_OR_PASSWORD: 'Email atau kata sandi salah.',
+  USER_NOT_FOUND: 'Email atau kata sandi salah.',
+};
+
+/**
+ * Pemanggil fetch bersama. Cookie sesi Better Auth ikut dikirim (credentials: 'include').
+ * Respons sukses: { status: 'success', data, meta? }. Galat: { status: 'fail', code, message, errors? }.
+ * Endpoint /api/auth/* memakai format bawaan Better Auth ({ code, message }).
+ */
+async function request(path, { method = 'GET', body, formData, query } = {}) {
+  const search = query
+    ? new URLSearchParams(
+        Object.entries(query).filter(([, value]) => value !== undefined && value !== ''),
+      ).toString()
+    : '';
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}${search ? `?${search}` : ''}`, {
+      method,
+      credentials: 'include',
+      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
+      body: formData ?? (body === undefined ? undefined : JSON.stringify(body)),
+    });
+  } catch {
+    throw new ApiError(
+      'Server API tidak dapat dihubungi. Pastikan Back-End berjalan di ' + API_BASE_URL,
+    );
+  }
+
+  const text = await response.text();
+  let json = null;
+  try {
+    json = text ? JSON.parse(text) : null;
+  } catch {
+    json = null;
+  }
+  if (!response.ok) {
+    const code = json?.code || `HTTP_${response.status}`;
+    throw new ApiError(AUTH_MESSAGES[code] || json?.message || response.statusText, {
+      status: response.status,
+      code,
+      errors: json?.errors || [],
+    });
+  }
+  return json;
+}
+
+export const authApi = {
+  signIn: (email, password) =>
+    request('/api/auth/sign-in/email', { method: 'POST', body: { email, password } }),
+  /** null bila belum login. */
+  getSession: () => request('/api/auth/get-session'),
+  signOut: () => request('/api/auth/sign-out', { method: 'POST', body: {} }),
+};
+
+export const dataManagementApi = {
+  uploadImports(files) {
+    const formData = new FormData();
+    Array.from(files).forEach((file) => formData.append('files', file));
+    return request('/api/imports', { method: 'POST', formData });
+  },
+  listImports: (query) => request('/api/imports', { query }),
+  getImportSummary: () => request('/api/imports/ringkasan'),
+  getImport: (id) => request(`/api/imports/${encodeURIComponent(id)}`),
+  deleteImport: (id) =>
+    request(`/api/imports/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  getDataQuality: (jenis) => request('/api/data-quality', { query: { jenis } }),
+  clearData: (konfirmasi) =>
+    request('/api/data', { method: 'DELETE', body: { konfirmasi } }),
 };
 
 // Simulasi latensi jaringan agar indikator "sedang diproses" terlihat

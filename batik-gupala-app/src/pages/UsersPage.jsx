@@ -14,7 +14,15 @@ import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { PERMISSION_CATALOG, ROLES, ROLE_DESCRIPTIONS } from '../utils/constants.js';
+import {
+  PERMISSION_CATALOG,
+  ROLES,
+  ROLE_DESCRIPTIONS,
+  SERVER_SUPERADMIN_PERMISSIONS,
+} from '../utils/constants.js';
+
+// Izin yang di server khusus superadmin: sakelarnya dikunci dalam keadaan mati.
+const isServerOnly = (key) => SERVER_SUPERADMIN_PERMISSIONS.includes(key);
 
 const emptyMember = { name: '', email: '', role: ROLES.EXECUTIVE, password: '' };
 
@@ -146,9 +154,7 @@ export default function UsersPage() {
 
   const toggleAccessPermission = (key, allowed) => {
     setAccessPermissions((current) =>
-      allowed
-        ? [...new Set([...current, key])]
-        : current.filter((item) => item !== key),
+      allowed ? [...new Set([...current, key])] : current.filter((item) => item !== key),
     );
   };
 
@@ -430,7 +436,16 @@ export default function UsersPage() {
                             type="checkbox"
                             role="switch"
                             className="form-check-input"
-                            checked={executivePermissions.has(item.key)}
+                            checked={
+                              !isServerOnly(item.key) &&
+                              executivePermissions.has(item.key)
+                            }
+                            disabled={isServerOnly(item.key)}
+                            title={
+                              isServerOnly(item.key)
+                                ? t('Hanya untuk Superadmin')
+                                : undefined
+                            }
                             onChange={(event) =>
                               handleTogglePermission(item.key, event.target.checked)
                             }
@@ -540,7 +555,11 @@ export default function UsersPage() {
             >
               {t('Batal')}
             </button>
-            <button type="button" className="btn btn-outline-secondary" onClick={resetAccess}>
+            <button
+              type="button"
+              className="btn btn-outline-secondary"
+              onClick={resetAccess}
+            >
               {t('Ikuti peran')}
             </button>
             <button type="button" className="btn btn-gold" onClick={saveAccess}>
@@ -566,7 +585,13 @@ export default function UsersPage() {
                     type="checkbox"
                     role="switch"
                     className="form-check-input"
-                    checked={accessPermissions.includes(item.key)}
+                    checked={
+                      !isServerOnly(item.key) && accessPermissions.includes(item.key)
+                    }
+                    disabled={isServerOnly(item.key)}
+                    title={
+                      isServerOnly(item.key) ? t('Hanya untuk Superadmin') : undefined
+                    }
                     onChange={(event) =>
                       toggleAccessPermission(item.key, event.target.checked)
                     }

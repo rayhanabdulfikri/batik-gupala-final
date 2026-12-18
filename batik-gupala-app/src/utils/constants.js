@@ -11,9 +11,18 @@ export const ROLES = {
   EXECUTIVE: 'Executive',
 };
 
+// Peran dari Back-End (Better Auth, kolom user.role) ke label peran di client.
+export const ROLE_BY_API = {
+  superadmin: ROLES.SUPERADMIN,
+  executive: ROLES.EXECUTIVE,
+};
+
+// Aksi yang di Back-End hanya boleh dilakukan superadmin. Izin ini tidak dapat diberikan
+// ke peran atau anggota lain karena server tetap akan menolaknya (403).
+export const SERVER_SUPERADMIN_PERMISSIONS = ['data.import', 'data.clear'];
+
 export const ROLE_DESCRIPTIONS = {
-  Superadmin:
-    'Akses penuh: seluruh menu, pengaturan hak akses, dan manajemen pengguna.',
+  Superadmin: 'Akses penuh: seluruh menu, pengaturan hak akses, dan manajemen pengguna.',
   Executive:
     'Akses operasional harian tanpa manajemen pengguna dan pengaturan hak akses.',
 };

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Icon from '../components/Icons.jsx';
+import LoadingIndicator from '../components/LoadingIndicator.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
@@ -16,15 +17,16 @@ const featureList = [
 ];
 
 /*
- * DUMMY-DATA: akun demo untuk pengujian peran. Hapus daftar ini sebelum deployment.
+ * DUMMY-DATA: akun uji di database pengembangan (dibuat lewat koleksi Postman, folder "0. Auth").
+ * Hapus daftar ini sebelum deployment.
  */
 const demoAccounts = [
-  { role: 'Superadmin', email: 'admin' },
-  { role: 'Executive', email: 'executive@gupala.id' },
+  { role: 'Superadmin', email: 'admin@uji.local', password: 'rahasia-uji-123' },
+  { role: 'Executive', email: 'exec@uji.local', password: 'rahasia-uji-123' },
 ];
 
 export default function LoginPage() {
-  const { user, login } = useAuth();
+  const { user, isLoading: isCheckingSession, login } = useAuth();
   const { t } = useLanguage();
   const { notify } = useUI();
   const navigate = useNavigate();
@@ -39,15 +41,18 @@ export default function LoginPage() {
 
   useDocumentTitle(t('Masuk'));
 
+  if (isCheckingSession) {
+    return <LoadingIndicator />;
+  }
   if (user) {
     return <Navigate to="/" replace />;
   }
 
   const validate = () => {
     const nextErrors = {};
-    // Menerima email maupun nama pengguna (mis. akun Superadmin "admin").
-    if (!/^\S{3,}$/.test(email)) {
-      nextErrors.email = t('Masukkan email atau nama pengguna yang valid.');
+    // Login lewat Better Auth memakai email; spasi di awal/akhir diabaikan.
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      nextErrors.email = t('Masukkan email yang valid.');
     }
     if (password.length < 4) {
       nextErrors.password = t('Kata sandi minimal 4 karakter.');
@@ -157,15 +162,15 @@ export default function LoginPage() {
 
             <div className="mb-3">
               <label htmlFor="login-email" className="form-label gh-label">
-                {t('Email atau nama pengguna')}
+                Email
               </label>
               <input
                 id="login-email"
                 name="email"
-                type="text"
+                type="email"
                 autoComplete="username"
                 className={`form-control gh-input-lg ${errors.email ? 'is-invalid' : ''}`}
-                placeholder="admin"
+                placeholder="nama@gupalabatik.id"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
               />
@@ -249,9 +254,7 @@ export default function LoginPage() {
 
             {/* DUMMY-DATA: akun demo, hapus blok ini sebelum deployment */}
             <fieldset className="gh-demo-box">
-              <legend className="gh-label">
-                {t('Akun demo')}
-              </legend>
+              <legend className="gh-label">{t('Akun demo')}</legend>
               <div className="d-flex flex-wrap gap-2">
                 {demoAccounts.map((account) => (
                   <button

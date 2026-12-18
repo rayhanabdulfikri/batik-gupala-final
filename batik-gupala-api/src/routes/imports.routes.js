@@ -25,8 +25,9 @@ import {
 
 const router = createRouter();
 
-// Seluruh Data Management hanya untuk superadmin.
-router.use(requireAuth, requireRole(ROLES.SUPERADMIN));
+// Melihat riwayat dan ringkasan boleh untuk semua peran; unggah dan hapus hanya superadmin.
+router.use(requireAuth);
+const hanyaSuperadmin = requireRole(ROLES.SUPERADMIN);
 
 router.post(
   "/",
@@ -41,6 +42,7 @@ router.post(
     requestBody: uploadRequestBody,
     responses: { 201: { description: "Hasil impor per file", schema: uploadResponse } },
   }),
+  hanyaSuperadmin,
   uploadImportFiles,
   uploadImports,
 );
@@ -94,6 +96,7 @@ router.delete(
       404: { description: "Riwayat impor tidak ditemukan" },
     },
   }),
+  hanyaSuperadmin,
   validate({ params: importIdParams }),
   deleteImport,
 );

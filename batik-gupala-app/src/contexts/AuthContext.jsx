@@ -1,50 +1,93 @@
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
-import { loadSession, saveSession } from '../utils/local-data.js';
-import { NAV_ITEMS, ROLES } from '../utils/constants.js';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { saveSession } from '../utils/local-data.js';
+import {
+  NAV_ITEMS,
+  ROLE_BY_API,
+  ROLES,
+  SERVER_SUPERADMIN_PERMISSIONS,
+} from '../utils/constants.js';
 import { useData } from './DataContext.jsx';
-import { simulateLatency } from '../services/api.js';
+import { authApi } from '../services/api.js';
 
 const AuthContext = createContext(null);
 export const useAuth = () => useContext(AuthContext);
 
+/*
+ * Login memakai Better Auth di Back-End (cookie sesi httpOnly); peran (superadmin/executive)
+ * berasal dari server. Profil anggota di browser dengan email yang sama (foto, izin per anggota)
+ * tetap dipakai selama Manajemen Pengguna belum tersambung ke API.
+ */
 export function AuthProvider({ children }) {
   const { users, touchLogin, rolePermissions } = useData();
-  const [session, setSession] = useState(() => loadSession());
+  const [account, setAccount] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Data pengguna selalu dibaca dari daftar anggota agar nama dan foto profil tersinkron.
+  useEffect(() => {
+    let active = true;
+    authApi
+      .getSession()
+      .then((session) => active && setAccount(session?.user ?? null))
+      .catch(() => active && setAccount(null))
+      .finally(() => active && setIsLoading(false));
+    // Sesi lama versi localStorage tidak dipakai lagi.
+    saveSession(null);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const findLocalProfile = useCallback(
+    (email) => users.find((item) => item.email.toLowerCase() === email.toLowerCase()),
+    [users],
+  );
+
   const user = useMemo(() => {
-    if (!session) {
+    if (!account) {
       return null;
     }
-    return (
-      users.find((item) => item.id === session.id && item.status !== 'Nonaktif') || null
-    );
-  }, [session, users]);
+    const local = findLocalProfile(account.email);
+    return {
+      ...local,
+      id: local?.id ?? account.id,
+      serverId: account.id,
+      name: account.name,
+      email: account.email,
+      role: ROLE_BY_API[account.role] ?? account.role,
+    };
+  }, [account, findLocalProfile]);
 
   const login = useCallback(
     async (email, password) => {
-      await simulateLatency(600);
-      const found = users.find(
-        (item) => item.email.toLowerCase() === email.trim().toLowerCase(),
-      );
-      if (!found || found.password !== password) {
-        throw new Error('Email atau kata sandi salah.');
+      await authApi.signIn(email.trim(), password);
+      // Ambil sesi agar peran dibaca dari server.
+      const session = await authApi.getSession();
+      if (!session?.user) {
+        throw new Error('Sesi tidak tersimpan. Pastikan browser mengizinkan cookie.');
       }
-      if (found.status === 'Nonaktif') {
-        throw new Error('Akun dinonaktifkan. Hubungi Superadmin.');
+      setAccount(session.user);
+      const local = findLocalProfile(session.user.email);
+      if (local) {
+        touchLogin(local.id);
       }
-      const nextSession = { id: found.id };
-      saveSession(nextSession);
-      setSession(nextSession);
-      touchLogin(found.id);
-      return found;
+      return session.user;
     },
-    [users, touchLogin],
+    [findLocalProfile, touchLogin],
   );
 
-  const logout = useCallback(() => {
-    saveSession(null);
-    setSession(null);
+  const logout = useCallback(async () => {
+    setAccount(null);
+    try {
+      await authApi.signOut();
+    } catch {
+      // Sesi di server kedaluwarsa sendiri; tampilan sudah keluar.
+    }
   }, []);
 
   const can = useCallback(
@@ -54,6 +97,10 @@ export function AuthProvider({ children }) {
       }
       if (user.role === ROLES.SUPERADMIN) {
         return true;
+      }
+      // Server hanya mengizinkan superadmin untuk aksi ini, jadi tidak dapat diberikan ke peran lain.
+      if (SERVER_SUPERADMIN_PERMISSIONS.includes(permission)) {
+        return false;
       }
       // Izin khusus per anggota menimpa pengaturan peran bila ada.
       if (Array.isArray(user.permissions)) {
@@ -75,14 +122,12 @@ export function AuthProvider({ children }) {
     [user, can],
   );
 
-  const menu = useMemo(
-    () => NAV_ITEMS.filter((item) => can(item.permission)),
-    [can],
-  );
+  const menu = useMemo(() => NAV_ITEMS.filter((item) => can(item.permission)), [can]);
 
   const value = useMemo(
     () => ({
       user,
+      isLoading,
       login,
       logout,
       can,
@@ -91,7 +136,7 @@ export function AuthProvider({ children }) {
       rolePermissions,
       isSuperadmin: user?.role === ROLES.SUPERADMIN,
     }),
-    [user, login, logout, can, canAccess, menu, rolePermissions],
+    [user, isLoading, login, logout, can, canAccess, menu, rolePermissions],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
