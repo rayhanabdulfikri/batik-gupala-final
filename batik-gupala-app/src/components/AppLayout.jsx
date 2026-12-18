@@ -42,7 +42,7 @@ const saveSetting = (key, value) => {
 };
 
 export default function AppLayout() {
-  const { user, canAccess } = useAuth();
+  const { user, isLoading, canAccess } = useAuth();
   const { t, lang } = useLanguage();
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -51,6 +51,9 @@ export default function AppLayout() {
   const [sidebarWidth, setSidebarWidth] = useState(readInitialWidth);
   const [isResizing, setIsResizing] = useState(false);
 
+  if (isLoading) {
+    return <LoadingIndicator />;
+  }
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;
   }

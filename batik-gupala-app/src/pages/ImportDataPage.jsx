@@ -5,78 +5,70 @@ import Icon from '../components/Icons.jsx';
 import SectionCard from '../components/SectionCard.jsx';
 import DummyDataButton from '../dummy/DummyDataButton.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
-import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
+import useApiQuery from '../hooks/useApiQuery.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useFileImport from '../hooks/useFileImport.js';
+import { dataManagementApi } from '../services/api.js';
 import { formatDateTime, formatNumber } from '../utils/format.js';
 
 const sourceCards = [
   {
     kind: 'Semua pesanan',
     description: 'Transaksi pesanan dan penjualan per produk.',
-    countKey: 'orders',
+    jenis: 'orders',
   },
   {
     kind: 'Pendapatan',
     description: 'Transaksi keuangan, biaya platform, dan penyelesaian dana.',
-    countKey: 'earnings',
+    jenis: 'earnings',
   },
   {
     kind: 'Status pembayaran',
     description: 'Snapshot pembayaran yang masih tertunda.',
-    countKey: 'unsettled',
+    jenis: 'unsettled',
   },
   {
     kind: 'Product List',
     description: 'Laporan agregat performa produk, kanal, dan funnel pemasaran.',
-    countKey: 'productList',
+    jenis: 'productList',
   },
   {
     kind: 'Biaya Iklan',
     description: 'Invoice biaya iklan untuk menghitung cost dan net profit per produk.',
-    countKey: 'marketingInvoices',
+    jenis: 'invoice',
   },
 ];
 
 export default function ImportDataPage() {
   const { t } = useLanguage();
-  const {
-    importHistory,
-    orders,
-    earnings,
-    unsettled,
-    productListReports,
-    marketingInvoices,
-  } = useData();
   const { results, isProcessing, importFiles } = useFileImport();
   const { can } = useAuth();
   const canImport = can('data.import');
+  // GET /api/imports/ringkasan: kartu sumber dan ringkasan batch.
+  const summary = useApiQuery(() => dataManagementApi.getImportSummary());
   useDocumentTitle(t('Impor Data'));
 
-  const productListRows = (productListReports || []).reduce(
-    (sum, r) => sum + (r.rowCount || r.products?.length || 0),
-    0,
+  const ringkasan = summary.data;
+  const sourceByJenis = Object.fromEntries(
+    (ringkasan?.sumber || []).map((item) => [item.jenis, item]),
   );
-  const counts = {
-    orders: orders.length,
-    earnings: earnings.length,
-    unsettled: unsettled.length,
-    productList: productListRows,
-    marketingInvoices: (marketingInvoices || []).length,
-  };
-  const failedCount = importHistory.filter((item) => item.status === 'Gagal').length;
-  const rowsProcessed = importHistory.reduce((sum, item) => sum + item.accepted, 0);
-  const lastImport = importHistory[0];
   const summaries = [
-    { label: t('Total batch'), value: formatNumber(importHistory.length) },
-    { label: t('Baris diproses'), value: formatNumber(rowsProcessed) },
+    { label: t('Total batch'), value: formatNumber(ringkasan?.totalBatch ?? 0) },
+    { label: t('Baris diproses'), value: formatNumber(ringkasan?.barisDiproses ?? 0) },
     {
       label: t('Terakhir berhasil'),
-      value: lastImport ? formatDateTime(lastImport.time) : '-',
+      value: ringkasan?.terakhirBerhasil
+        ? formatDateTime(ringkasan.terakhirBerhasil)
+        : '-',
     },
-    { label: t('Impor gagal'), value: formatNumber(failedCount) },
+    { label: t('Impor gagal'), value: formatNumber(ringkasan?.imporGagal ?? 0) },
   ];
+
+  const handleFiles = async (files) => {
+    await importFiles(files);
+    summary.reload();
+  };
 
   return (
     <>
@@ -94,9 +86,19 @@ export default function ImportDataPage() {
         }
       />
 
+      {summary.error && (
+        <div className="gh-result gh-result-fail mb-3" role="alert">
+          <Icon name="alert" size={20} />
+          <div>
+            <strong className="d-block">{t('Ringkasan impor tidak dapat dimuat')}</strong>
+            <span>{t(summary.error.message)}</span>
+          </div>
+        </div>
+      )}
+
       <div className="row g-3 mb-3">
         {sourceCards.map((source) => {
-          const lastBatch = importHistory.find((item) => item.kind === source.kind);
+          const stored = sourceByJenis[source.jenis];
           return (
             <div className="col-12 col-md-6 col-xl-3" key={source.kind}>
               <article className="gh-card gh-source-tile">
@@ -107,11 +109,13 @@ export default function ImportDataPage() {
                 <p className="text-muted-gh mb-0">{t(source.description)}</p>
                 <p className="gh-text-micro text-muted-gh mb-0">
                   XLSX / CSV ·{' '}
-                  {lastBatch ? formatDateTime(lastBatch.time) : t('Belum ada impor')}
+                  {stored?.imporTerakhir
+                    ? formatDateTime(stored.imporTerakhir)
+                    : t('Belum ada impor')}
                 </p>
                 <strong>
                   {t('{count} baris tersimpan', {
-                    count: formatNumber(counts[source.countKey]),
+                    count: formatNumber(stored?.barisTersimpan ?? 0),
                   })}
                 </strong>
               </article>
@@ -128,7 +132,7 @@ export default function ImportDataPage() {
         )}
       >
         {canImport ? (
-          <FileDropzone onFiles={importFiles} disabled={isProcessing} />
+          <FileDropzone onFiles={handleFiles} disabled={isProcessing} />
         ) : (
           <p className="text-muted-gh mb-0">
             {t('Anda tidak memiliki izin impor data. Hubungi Superadmin.')}
@@ -152,8 +156,24 @@ export default function ImportDataPage() {
                           kind: t(result.kind),
                           accepted: formatNumber(result.accepted),
                           duplicates: formatNumber(result.duplicates),
-                          rejected: formatNumber(result.rejected.length),
+                          rejected: formatNumber(result.rejected),
                         },
+                      )}
+                      {result.rejectedRows.length > 0 && (
+                        <span className="d-block gh-text-micro text-muted-gh">
+                          {result.rejectedRows
+                            .slice(0, 3)
+                            .map((row) =>
+                              t('Baris {row}{sheet}: {reason}', {
+                                row: row.baris,
+                                sheet: row.sheet ? ` (${row.sheet})` : '',
+                                reason: row.alasan,
+                              }),
+                            )
+                            .join(' · ')}
+                          {result.rejected > 3 &&
+                            ` · ${t('lihat semua di Riwayat Impor')}`}
+                        </span>
                       )}
                     </span>
                   ) : (

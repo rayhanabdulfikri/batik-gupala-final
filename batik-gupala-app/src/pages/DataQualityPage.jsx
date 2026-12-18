@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import DataManagementHeading from '../components/DataManagementHeading.jsx';
 import DataTable from '../components/DataTable.jsx';
@@ -7,121 +7,81 @@ import Icon from '../components/Icons.jsx';
 import SectionCard from '../components/SectionCard.jsx';
 import StatCard from '../components/StatCard.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
-import { useData } from '../contexts/DataContext.jsx';
+import { useAuth } from '../contexts/AuthContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
+import useApiQuery from '../hooks/useApiQuery.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
+import { dataManagementApi } from '../services/api.js';
 import { formatDateTime, formatNumber } from '../utils/format.js';
 
-const KNOWN_SOURCES = [
-  'Semua pesanan',
-  'Pendapatan',
-  'Status pembayaran',
-  'Product List',
-];
-
+// Nilai = jenis impor di API.
 const sourceOptions = [
   { value: 'all', label: 'Semua sumber' },
-  { value: 'Semua pesanan', label: 'Semua pesanan' },
-  { value: 'Pendapatan', label: 'Pendapatan' },
-  { value: 'Status pembayaran', label: 'Status pembayaran' },
-  { value: 'Product List', label: 'Product List' },
+  { value: 'orders', label: 'Semua pesanan' },
+  { value: 'earnings', label: 'Pendapatan' },
+  { value: 'unsettled', label: 'Status pembayaran' },
+  { value: 'productList', label: 'Product List' },
+  { value: 'invoice', label: 'Biaya Iklan' },
 ];
 
-const toPercent = (part, total) =>
-  total === 0 ? '-' : `${((part / total) * 100).toFixed(1)}%`;
+// Server mengirim persen sebagai angka (null bila belum ada batch).
+const formatPercent = (value) =>
+  value === null || value === undefined ? '-' : `${value.toFixed(1)}%`;
 
 export default function DataQualityPage() {
   const { t } = useLanguage();
-  const { orders, products, importHistory } = useData();
   const [source, setSource] = useState('all');
+  const { canAccess } = useAuth();
   useDocumentTitle(t('Kualitas Data'));
 
-  const batches = useMemo(
-    () => importHistory.filter((item) => source === 'all' || item.kind === source),
-    [importHistory, source],
+  // GET /api/data-quality: metrik dihitung server dari riwayat impor dan data tersimpan.
+  const quality = useApiQuery(
+    () => dataManagementApi.getDataQuality(source === 'all' ? undefined : source),
+    [source],
   );
-
-  const quality = useMemo(() => {
-    const accepted = batches.reduce((sum, item) => sum + item.accepted, 0);
-    const duplicates = batches.reduce((sum, item) => sum + item.duplicates, 0);
-    const rejected = batches.reduce((sum, item) => sum + item.rejected, 0);
-    const received = accepted + duplicates + rejected;
-    const unknownProvince = orders.filter((item) => item.province === 'Tidak diketahui');
-    const noHpp = products.filter((item) => item.hppDummy || !item.hpp);
-    const coverage = new Set(
-      importHistory
-        .map((item) => item.kind)
-        .filter((kind) => KNOWN_SOURCES.includes(kind)),
-    ).size;
-    return { accepted, duplicates, rejected, received, unknownProvince, noHpp, coverage };
-  }, [batches, orders, products, importHistory]);
+  const metrik = quality.data?.metrik;
+  const totalBatch = metrik?.totalBatch ?? 0;
 
   const metrics = [
     {
       label: t('Kelengkapan data'),
-      value: toPercent(quality.accepted + quality.duplicates, quality.received),
+      value: formatPercent(metrik?.kelengkapan),
       hint: t('Baris diterima dari total baris'),
     },
     {
       label: t('Validitas data'),
-      value: toPercent(quality.received - quality.rejected, quality.received),
+      value: formatPercent(metrik?.validitas),
       hint: t('Baris lolos validasi'),
     },
     {
       label: t('Deteksi duplikat'),
-      value: formatNumber(quality.duplicates),
+      value: formatNumber(metrik?.duplikat ?? 0),
       hint: t('Baris diperbarui, tidak digandakan'),
     },
     {
       label: t('Konsistensi skema'),
-      value: toPercent(
-        batches.filter((item) => item.status !== 'Gagal').length,
-        batches.length,
-      ),
+      value: formatPercent(metrik?.konsistensiSkema),
       hint: t('Batch dengan kolom sesuai'),
     },
     {
       label: t('Pembaruan terakhir'),
-      value: batches[0] ? formatDateTime(batches[0].time) : '-',
+      value: metrik?.pembaruanTerakhir ? formatDateTime(metrik.pembaruanTerakhir) : '-',
       hint: t('Batch impor terbaru'),
     },
     {
       label: t('Cakupan sumber'),
-      value: `${quality.coverage} / ${KNOWN_SOURCES.length}`,
-      hint: t('Pesanan, Pendapatan, Status pembayaran, Product List'),
+      value: metrik ? `${metrik.cakupanSumber.ada} / ${metrik.cakupanSumber.total}` : '-',
+      hint: t('Pesanan, Pendapatan, Status pembayaran, Product List, Biaya Iklan'),
     },
   ];
 
-  const issues = [
-    {
-      id: 'rejected',
-      severity: 'Critical Error',
-      type: t('Baris ditolak saat validasi'),
-      count: quality.rejected,
-      advice: t('Periksa Order ID, tanggal, SKU, dan Quantity pada file sumber.'),
-    },
-    {
-      id: 'province',
-      severity: 'Warning',
-      type: t('Provinsi tidak diketahui'),
-      count: quality.unknownProvince.length,
-      advice: t('Lengkapi kolom Province pada ekspor pesanan.'),
-    },
-    {
-      id: 'hpp',
-      severity: 'Warning',
-      type: t('Produk tanpa HPP aktual'),
-      count: quality.noHpp.length,
-      advice: t('Isi HPP di halaman Produk agar laba akurat.'),
-    },
-    {
-      id: 'duplicate',
-      severity: 'Info',
-      type: t('Baris duplikat digabung'),
-      count: quality.duplicates,
-      advice: t('Tidak perlu tindakan; data tidak dihitung dua kali.'),
-    },
-  ];
+  const issues = (quality.data?.masalah || []).map((item) => ({
+    id: item.id,
+    severity: item.tingkat,
+    type: t(item.jenis),
+    count: item.jumlah,
+    advice: t(item.rekomendasi),
+  }));
 
   const severityTone = { 'Critical Error': 'danger', Warning: 'warning', Info: 'info' };
 
@@ -143,7 +103,9 @@ export default function DataQualityPage() {
     { key: 'advice', header: t('Rekomendasi') },
   ];
 
-  const hasProblem = quality.rejected > 0;
+  const hasProblem = issues.some(
+    (item) => item.severity === 'Critical Error' && item.count > 0,
+  );
 
   return (
     <>
@@ -173,22 +135,26 @@ export default function DataQualityPage() {
       </div>
 
       <div
-        className={`gh-result mb-3 ${hasProblem ? 'gh-result-fail' : 'gh-result-ok'}`}
+        className={`gh-result mb-3 ${hasProblem || quality.error ? 'gh-result-fail' : 'gh-result-ok'}`}
         role="status"
       >
-        <Icon name={hasProblem ? 'alert' : 'success'} size={20} />
+        <Icon name={hasProblem || quality.error ? 'alert' : 'success'} size={20} />
         <div>
           <strong className="d-block">
-            {hasProblem
-              ? t('Ada data yang perlu ditinjau')
-              : t('Tidak ada masalah kritis')}
+            {quality.error
+              ? t('Kualitas data tidak dapat dimuat')
+              : hasProblem
+                ? t('Ada data yang perlu ditinjau')
+                : t('Tidak ada masalah kritis')}
           </strong>
           <span>
-            {batches.length === 0
-              ? t('Belum ada impor. Metrik terisi setelah file diimpor.')
-              : t('Dihitung dari {count} batch impor pada browser ini.', {
-                  count: batches.length,
-                })}
+            {quality.error
+              ? t(quality.error.message)
+              : totalBatch === 0
+                ? t('Belum ada impor. Metrik terisi setelah file diimpor.')
+                : t('Dihitung server dari {count} batch impor.', {
+                    count: formatNumber(totalBatch),
+                  })}
           </span>
         </div>
       </div>
@@ -206,9 +172,11 @@ export default function DataQualityPage() {
         <Link to="/data/history" className="btn btn-outline-secondary">
           {t('Riwayat Impor')}
         </Link>
-        <Link to="/data/import" className="btn btn-gold">
-          {t('Impor data baru')}
-        </Link>
+        {canAccess('/data/import') && (
+          <Link to="/data/import" className="btn btn-gold">
+            {t('Impor data baru')}
+          </Link>
+        )}
       </div>
     </>
   );

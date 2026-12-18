@@ -24,9 +24,15 @@ function findDownloadedAt(wb, rows) {
 
 export function parseUnsettled(wb) {
   const rows = sheetRows(wb.Sheets[findUnsettledSheet(wb)]);
-  const headerIndex = rows.findIndex((r) => (r || []).some((c) => String(c ?? "").trim() === "Jenis transaksi"));
+  // Header dicari lewat "Jenis transaksi"; sheet Onhold_unsettle_order bisa tanpa kolom itu,
+  // jadi cadangannya "ID Pesanan/Penyesuaian" (sama dengan client).
+  const adaKolom = (nama) => (r) => (r || []).some((c) => String(c ?? "").trim() === nama);
+  let headerIndex = rows.findIndex(adaKolom("Jenis transaksi"));
+  if (headerIndex < 0) headerIndex = rows.findIndex(adaKolom("ID Pesanan/Penyesuaian"));
   if (headerIndex < 0) {
-    return { fatal: "Header tabel (Jenis transaksi) tidak ditemukan pada file Status pembayaran." };
+    return {
+      fatal: "Header tabel (Jenis transaksi atau ID Pesanan/Penyesuaian) tidak ditemukan pada file Status pembayaran.",
+    };
   }
   const waktuTeks = findDownloadedAt(wb, rows) ?? null;
 

@@ -9,7 +9,7 @@ import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { simulateLatency } from '../services/api.js';
+import { dataManagementApi, simulateLatency } from '../services/api.js';
 import { resizeAvatar } from '../utils/avatar.js';
 
 function AccountSection() {
@@ -279,6 +279,7 @@ function DataMaintenanceSection() {
   const { t } = useLanguage();
   const { notify, confirm } = useUI();
   const { clearAllData } = useData();
+  const [isClearing, setIsClearing] = useState(false);
 
   const handleClear = async () => {
     const isConfirmed = await confirm({
@@ -289,9 +290,23 @@ function DataMaintenanceSection() {
       confirmLabel: t('Kosongkan data'),
       danger: true,
     });
-    if (isConfirmed) {
+    if (!isConfirmed) {
+      return;
+    }
+    setIsClearing(true);
+    try {
+      // Kosongkan data di server (DELETE /api/data), lalu salinan di browser.
+      await dataManagementApi.clearData('KOSONGKAN DATA');
       clearAllData();
-      notify('success', t('Data dikosongkan'), t('Muat data atau impor ulang untuk mulai lagi.'));
+      notify(
+        'success',
+        t('Data dikosongkan'),
+        t('Muat data atau impor ulang untuk mulai lagi.'),
+      );
+    } catch (error) {
+      notify('danger', t('Data gagal dikosongkan'), t(error.message));
+    } finally {
+      setIsClearing(false);
     }
   };
 
@@ -302,10 +317,18 @@ function DataMaintenanceSection() {
       subtitle={t('Tindakan berikut hanya tersedia untuk Superadmin.')}
     >
       <p className="gh-text-secondary text-muted-gh">
-        {t('Kosongkan data untuk menghapus seluruh data operasional tanpa menghapus anggota tim.')}
+        {t(
+          'Kosongkan data untuk menghapus seluruh data operasional tanpa menghapus anggota tim.',
+        )}
       </p>
-      <button type="button" className="btn btn-outline-danger" onClick={handleClear}>
-        <Icon name="delete" size={16} /> {t('Kosongkan data')}
+      <button
+        type="button"
+        className="btn btn-outline-danger"
+        onClick={handleClear}
+        disabled={isClearing}
+      >
+        <Icon name="delete" size={16} />{' '}
+        {isClearing ? t('Mengosongkan...') : t('Kosongkan data')}
       </button>
     </SectionCard>
   );

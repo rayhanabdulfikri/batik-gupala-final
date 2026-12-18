@@ -1,14 +1,14 @@
-import { ROLES } from "../constants.js";
 import { getDataQuality } from "../controller/data-quality.controller.js";
 import { docs } from "../lib/docs/meta.js";
 import { createRouter } from "../lib/docs/tracker.js";
-import { requireAuth, requireRole } from "../middlewares/auth.middleware.js";
+import { requireAuth } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import { dataQualityQuery, dataQualityResponse } from "../validations/import.validation.js";
 
 const router = createRouter();
 
-router.use(requireAuth, requireRole(ROLES.SUPERADMIN));
+// Kualitas data hanya dibaca, jadi terbuka untuk semua peran yang sudah login.
+router.use(requireAuth);
 
 router.get(
   "/",
