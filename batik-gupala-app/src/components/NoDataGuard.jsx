@@ -6,8 +6,10 @@ import DummyDataButton from '../dummy/DummyDataButton.jsx';
 import EmptyState from './EmptyState.jsx';
 
 // Menampilkan ajakan impor data bila belum ada transaksi.
-export default function NoDataGuard({ children }) {
-  const { hasData } = useData();
+// `hasData` dapat diisi halaman yang datanya dari API; tanpa itu dipakai data di browser.
+export default function NoDataGuard({ children, hasData: hasServerData }) {
+  const { hasData: hasLocalData } = useData();
+  const hasData = hasServerData ?? hasLocalData;
   const { can } = useAuth();
   const { t } = useLanguage();
 

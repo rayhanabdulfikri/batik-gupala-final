@@ -1,5 +1,5 @@
 // Lapisan layanan (service layer).
-// Auth dan Data Management (impor, riwayat impor, kualitas data, kosongkan data) sudah memanggil
+// Auth, Data Management (impor, riwayat impor, kualitas data, kosongkan data) dan Produk memanggil
 // Back-End Express. Halaman lain masih membaca data di browser (DataContext + localStorage)
 // sampai endpoint-nya tersedia. Kontrak respons: lihat docs/API_CONTRACT.md.
 
@@ -19,12 +19,16 @@ export const ENDPOINTS = {
   dataQuality: 'GET /api/data-quality?jenis=',
   clearData: 'DELETE /api/data  { konfirmasi: "KOSONGKAN DATA" }',
   orders: 'GET /api/orders?dateFrom=&dateTo=&status=&q=&page=',
+  products:
+    'GET /api/products?q=&kategori=&statusHpp=&hargaMin=&hargaMax=&hppMin=&hppMax=&urut=&arah=',
+  productSummary: 'GET /api/products/ringkasan',
+  productDetail: 'GET|PATCH|DELETE /api/products/:sellerSku  (termasuk HPP)',
+  productCategories: 'GET|POST /api/product-categories',
   // Belum tersambung
   orderDetail: 'GET /api/v1/orders/:id',
   deleteOrder: 'DELETE /api/v1/orders/:id',
   summary: 'GET /api/v1/metrics/summary?from=&to=',
   daily: 'GET /api/v1/metrics/daily?from=&to=',
-  products: 'GET|POST /api/v1/products, PUT|DELETE /api/v1/products/:key  (termasuk HPP)',
   campaigns: 'GET|POST /api/v1/campaigns, PUT|DELETE /api/v1/campaigns/:id',
   expenses: 'GET|POST /api/v1/expenses, PUT|DELETE /api/v1/expenses/:id',
   pnl: 'GET /api/v1/reports/pnl?from=&to=',
@@ -120,6 +124,21 @@ export const dataManagementApi = {
   getDataQuality: (jenis) => request('/api/data-quality', { query: { jenis } }),
   clearData: (konfirmasi) =>
     request('/api/data', { method: 'DELETE', body: { konfirmasi } }),
+};
+
+const skuPath = (sellerSku) => `/api/products/${encodeURIComponent(sellerSku)}`;
+
+export const productsApi = {
+  listProducts: (query) => request('/api/products', { query }),
+  getSummary: () => request('/api/products/ringkasan'),
+  getProduct: (sellerSku) => request(skuPath(sellerSku)),
+  /** body: { sellerSku?, kodeKategori?, hargaJual?, hpp?, aktif? } (minimal satu). */
+  updateProduct: (sellerSku, body) =>
+    request(skuPath(sellerSku), { method: 'PATCH', body }),
+  deleteProduct: (sellerSku) => request(skuPath(sellerSku), { method: 'DELETE' }),
+  listCategories: () => request('/api/product-categories'),
+  createCategory: (kode, label) =>
+    request('/api/product-categories', { method: 'POST', body: { kode, label } }),
 };
 
 // Simulasi latensi jaringan agar indikator "sedang diproses" terlihat
