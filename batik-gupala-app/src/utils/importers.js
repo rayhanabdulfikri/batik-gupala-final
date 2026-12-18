@@ -396,15 +396,20 @@ export function parseEarnings(workbook) {
     const sucRaw = w['Waktu keberhasilan'];
     const requestDate = parseOrderDate(reqRaw);
     const successDate = parseOrderDate(sucRaw);
+    const amount = toNum(w.Total);
+    // Jenis kosong atau placeholder ("/", "-") ditentukan dari tanda nominal, sama dengan API:
+    // Withdrawal selalu negatif, jadi nilai >= 0 adalah Earnings.
+    const rawType = String(w['Jenis transaksi'] ?? '').trim();
+    const isPlaceholder = ['', 'nan', 'none', '-', '/'].includes(rawType.toLowerCase());
     withdrawals.push({
       id: refId,
-      type: String(w['Jenis transaksi'] ?? '').trim() || 'Withdrawal',
+      type: isPlaceholder ? (amount >= 0 ? 'Earnings' : 'Withdrawal') : rawType,
       requestDate,
       requestDateTime: reqRaw ? String(reqRaw).trim() : null,
       successDate,
       successDateTime: sucRaw ? String(sucRaw).trim() : null,
       date: successDate || requestDate,
-      amount: toNum(w.Total),
+      amount,
       status: String(w.Status ?? '').trim() || 'Selesai',
       bankAccount: w['Rekening bank'] ? String(w['Rekening bank']).trim() : '',
     });

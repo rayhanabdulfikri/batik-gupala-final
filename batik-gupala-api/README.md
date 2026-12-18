@@ -30,6 +30,7 @@ src/validations/       skema zod (query, body, response untuk /docs)
 src/middlewares/       auth, validate, upload, error
 src/lib/importers/     parser file TikTok Shop (port dari client)
 src/lib/cleaning/      aturan pembersihan data (port folder "cleaning data")
+src/lib/funds/         kalkulator Dana TikTok (salinan dari client)
 src/lib/auth.js        konfigurasi Better Auth
 ```
 
@@ -85,6 +86,36 @@ Nilai yang dihitung server sama dengan rumus client:
 Mengganti SKU Seller ikut memindahkan SKU ID dan pesanannya (`ON UPDATE CASCADE`). Produk yang
 dihapus dibuat ulang oleh impor Semua pesanan berikutnya bila SKU Seller-nya masih muncul.
 
+## Dana TikTok
+
+Tiga tab halaman Dana TikTok. Hanya membaca data, jadi boleh untuk semua peran yang login.
+
+| Metode | Path | Fungsi |
+|---|---|---|
+| GET | `/api/funds/receivables` | Piutang: KPI, komposisi status, umur piutang, tren snapshot, daftar piutang per Order ID, dan daftar retur |
+| GET | `/api/funds/withdrawals` | Penarikan & Settlement: total Earnings/Withdrawal, Net Movement, seri harian, riwayat transaksi, pembanding Laporan!F6 |
+| GET | `/api/funds/ad-invoices` | Biaya Iklan: cakupan invoice vs Product List, total (dengan/tanpa pajak), biaya harian, daftar invoice |
+
+Periode: `dateFrom` dan `dateTo` (YYYY-MM-DD, WIB), atau `days` berisi tanggal-tanggal terpilih
+dipisah koma (menggantikan `dateFrom`/`dateTo`; tidak berlaku untuk biaya iklan). Tanpa periode,
+piutang dan penarikan memakai seluruh data, sedangkan biaya iklan memakai rentang seluruh invoice.
+Piutang difilter menurut tanggal pesanan; penarikan menurut tanggal berhasil (atau tanggal permintaan
+bila belum berhasil); biaya iklan menurut tanggal terbit invoice.
+
+Perhitungannya memakai kalkulator yang disalin dari client (`src/lib/funds/`), jadi angkanya sama
+dengan halaman Dana TikTok. Bila aturan bisnisnya berubah, ubah di client dan API sekaligus.
+
+- Piutang memakai snapshot Status Pembayaran dengan waktu pengunduhan terbaru. Nominal = estimasi
+  penyelesaian di snapshot; pesanan yang belum ada di snapshot bernominal `null`
+  (belum direkonsiliasi). Umur piutang dihitung sampai tanggal snapshot.
+- Penarikan hanya menghitung transaksi berstatus berhasil dan punya waktu keberhasilan. Nomor
+  rekening dikirim tersamar (4 digit terakhir).
+- Jenis transaksi penarikan yang kosong di file (misalnya `/`) ditentukan dari tanda nominal saat
+  impor: nilai ≥ 0 = Earnings, negatif = Withdrawal.
+
+Pencarian, filter tabel (status, kategori, alasan, dan sebagainya), urutan tabel, dan ekspor CSV/XLSX
+dikerjakan di client atas data periode yang dikembalikan.
+
 ## Pengujian dengan Postman
 
 Koleksi ada di `postman/batik-gupala-api.postman_collection.json`, dengan file sampel
@@ -102,7 +133,7 @@ berisi data palsu di `postman/sampel/` (sebagian barisnya sengaja rusak).
    supaya file sampel terbaca.
 
 Request **Kosongkan semua data** dilewati kecuali variabel `izinkanKosongkan` bernilai `ya`
-(misalnya `--env-var izinkanKosongkan=ya`). Folder **7. Hak Akses** mengakhiri sesi dengan logout.
+(misalnya `--env-var izinkanKosongkan=ya`). Folder **8. Hak Akses** mengakhiri sesi dengan logout.
 
 ## Catatan
 

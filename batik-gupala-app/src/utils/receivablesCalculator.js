@@ -1,5 +1,6 @@
 // Centralized TikTok Receivables (Piutang TikTok) calculator
 // Mengikuti aturan bisnis GUPALA BUSINESS HUB & DataContext tanpa data dummy.
+// Salinan aturan ini dipakai API: batik-gupala-api/src/lib/funds/receivables.js. Ubah keduanya sekaligus.
 
 const DAY_MS = 86400000;
 

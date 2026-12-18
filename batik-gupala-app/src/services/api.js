@@ -1,5 +1,5 @@
 // Lapisan layanan (service layer).
-// Auth, Data Management (impor, riwayat impor, kualitas data, kosongkan data) dan Produk memanggil
+// Auth, Data Management (impor, riwayat impor, kualitas data, kosongkan data), Produk, dan Dana TikTok memanggil
 // Back-End Express. Halaman lain masih membaca data di browser (DataContext + localStorage)
 // sampai endpoint-nya tersedia. Kontrak respons: lihat docs/API_CONTRACT.md.
 
@@ -24,6 +24,9 @@ export const ENDPOINTS = {
   productSummary: 'GET /api/products/ringkasan',
   productDetail: 'GET|PATCH|DELETE /api/products/:sellerSku  (termasuk HPP)',
   productCategories: 'GET|POST /api/product-categories',
+  receivables: 'GET /api/funds/receivables?dateFrom=&dateTo=&days=',
+  withdrawals: 'GET /api/funds/withdrawals?dateFrom=&dateTo=&days=',
+  adInvoices: 'GET /api/funds/ad-invoices?dateFrom=&dateTo=',
   // Belum tersambung
   orderDetail: 'GET /api/v1/orders/:id',
   deleteOrder: 'DELETE /api/v1/orders/:id',
@@ -139,6 +142,21 @@ export const productsApi = {
   listCategories: () => request('/api/product-categories'),
   createCategory: (kode, label) =>
     request('/api/product-categories', { method: 'POST', body: { kode, label } }),
+};
+
+// Dana TikTok. `days` (daftar tanggal) dikirim bila periode berupa tanggal-tanggal terpilih.
+const periodQuery = ({ from, to, days } = {}) =>
+  Array.isArray(days) && days.length > 0
+    ? { days: days.join(',') }
+    : { dateFrom: from || undefined, dateTo: to || undefined };
+
+export const fundsApi = {
+  getReceivables: (period) =>
+    request('/api/funds/receivables', { query: periodQuery(period) }),
+  getWithdrawals: (period) =>
+    request('/api/funds/withdrawals', { query: periodQuery(period) }),
+  getAdInvoices: ({ from, to } = {}) =>
+    request('/api/funds/ad-invoices', { query: periodQuery({ from, to }) }),
 };
 
 // Simulasi latensi jaringan agar indikator "sedang diproses" terlihat

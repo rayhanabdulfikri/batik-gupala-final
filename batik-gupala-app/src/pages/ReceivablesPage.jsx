@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import DataTable from '../components/DataTable.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Icon from '../components/Icons.jsx';
+import LoadingIndicator from '../components/LoadingIndicator.jsx';
 import ModalDialog from '../components/ModalDialog.jsx';
 import MultiFilter from '../components/MultiFilter.jsx';
 import SectionCard from '../components/SectionCard.jsx';
@@ -12,8 +13,9 @@ import { COLORS, HBars } from '../components/Charts.jsx';
 import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
+import useApiQuery from '../hooks/useApiQuery.js';
 import useDebounce from '../hooks/useDebounce.js';
-import { calculateReceivables } from '../utils/receivablesCalculator.js';
+import { fundsApi } from '../services/api.js';
 import {
   formatDate,
   formatDateRange,
@@ -44,30 +46,113 @@ const statusTone = (row) => {
   return 'neutral';
 };
 
+const jumlahNominal = (value) => ({ count: value?.jumlah ?? 0, amount: value?.nominal ?? 0 });
+
+// Respons GET /api/funds/receivables -> bentuk hasil kalkulator piutang yang dipakai tampilan ini.
+function toCalc(data) {
+  const r = data?.ringkasan;
+  const toShip = jumlahNominal(r?.perluDikirim);
+  const inTransit = jumlahNominal(r?.sedangTransit);
+  const waiting = jumlahNominal(r?.terkirimMenunggu);
+  const overdue = jumlahNominal(r?.melewatiEstimasi);
+  return {
+    kpis: {
+      totalReceivables: r?.totalPiutang ?? 0,
+      receivablesOrderCount: r?.jumlahPesanan ?? 0,
+      toShipCount: toShip.count,
+      toShipAmount: toShip.amount,
+      inTransitCount: inTransit.count,
+      inTransitAmount: inTransit.amount,
+      deliveredWaitingCount: waiting.count,
+      deliveredWaitingAmount: waiting.amount,
+      overdueCount: overdue.count,
+      overdueAmount: overdue.amount,
+      unreconciledCount: r?.belumDirekonsiliasi ?? 0,
+      unmatchedCount: r?.unmatched ?? 0,
+      returnsCount: r?.jumlahRetur ?? 0,
+      snapshotUnsettledTotal: data?.snapshot?.totalEstimasi ?? 0,
+      snapshotAt: data?.snapshot?.waktuPengunduhan ?? null,
+      dominantStatusName: r?.statusDominan ?? '-',
+    },
+    items: (data?.piutang || []).map((item) => ({
+      id: item.idPesanan,
+      orderId: item.idPesanan,
+      orderDate: item.tanggalPesanan,
+      status: item.status,
+      substatus: item.substatus,
+      category: item.kategori,
+      cancelType: item.jenisBatalRetur,
+      shippedTime: item.waktuDikirim,
+      deliveredTime: item.waktuDiterima,
+      paymentMethod: item.metodePembayaran,
+      shippingProvider: item.jasaKirim,
+      estSettlementDate: item.estimasiPenyelesaian,
+      reason: item.alasan,
+      nominal: item.nominal,
+      hasUnsettledRecord: item.adaDiStatusPembayaran,
+      isUnmatched: item.unmatched,
+      isOverdue: item.melewatiEstimasi,
+      statusMismatch: item.statusTidakSesuai,
+      agingDays: item.umurHari,
+      agingBasis: item.dasarUmur,
+      agingBucket: item.kelompokUmur,
+      skuLines: item.rincian.map((line, index) => ({
+        key: `${line.idSku || 'sku'}-${index}`,
+        skuId: line.idSku,
+        sellerSku: line.sellerSku,
+        productName: line.namaProduk,
+        skuName: line.namaSku,
+        qty: line.jumlah,
+        net: line.nilaiBersih ?? 0,
+        // Baris dari Status Pembayaran menampilkan estimasi penyelesaian, bukan nilai bersih.
+        ...(line.estimasiNominal !== null && { estSettlement: line.estimasiNominal }),
+      })),
+    })),
+    returns: (data?.retur || []).map((item) => ({
+      orderId: item.idPesanan,
+      status: item.status,
+      cancelType: item.jenisBatalRetur,
+      reason: item.keterangan,
+      estSettlement: item.nominalSnapshot,
+    })),
+    statusComposition: (data?.komposisiStatus || []).map((item) => ({
+      name: item.nama,
+      count: item.jumlah,
+      amount: item.nominal,
+      color: item.warna,
+    })),
+    agingDistribution: (data?.distribusiUmur || []).map((item) => ({
+      name: item.nama,
+      count: item.jumlah,
+      amount: item.nominal,
+    })),
+    snapshotTrend: (data?.trenSnapshot || []).map((item) => ({
+      // HBars memakai `name` sebagai label sumbu dan key.
+      name: item.label,
+      label: item.label,
+      downloadedAt: item.waktuPengunduhan,
+      amount: item.nominal,
+      orderCount: item.jumlahPesanan,
+    })),
+  };
+}
+
 export function ReceivablesContent() {
   const { t } = useLanguage();
   const { notify } = useUI();
-  const { orders, unsettled, earnings, unsettledAt, unsettledSnapshots, range } =
-    useData();
+  // Periode di topbar; perhitungan piutang dikerjakan server.
+  const { range } = useData();
 
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebounce(query, 200).trim().toLowerCase();
   const [selectedOrder, setSelectedOrder] = useState(null);
 
-  const calc = useMemo(
-    () =>
-      calculateReceivables({
-        orders,
-        unsettled,
-        earnings,
-        unsettledAt,
-        unsettledSnapshots,
-        from: range.from || null,
-        to: range.to || null,
-        days: range.days || null,
-      }),
-    [orders, unsettled, earnings, unsettledAt, unsettledSnapshots, range],
+  const daysKey = (range.days || []).join(',');
+  const receivables = useApiQuery(
+    () => fundsApi.getReceivables({ from: range.from, to: range.to, days: range.days }),
+    [range.from, range.to, daysKey],
   );
+  const calc = useMemo(() => toCalc(receivables.data), [receivables.data]);
 
   const filterFields = useMemo(() => {
     const uniqueVals = (arr) =>
@@ -276,8 +361,31 @@ export function ReceivablesContent() {
     },
   ];
 
+  if (!receivables.data) {
+    return receivables.error ? (
+      <div className="gh-result gh-result-fail" role="alert">
+        <Icon name="alert" size={20} />
+        <div>
+          <strong className="d-block">{t('Data piutang tidak dapat dimuat')}</strong>
+          <span>{t(receivables.error.message)}</span>
+        </div>
+      </div>
+    ) : (
+      <LoadingIndicator />
+    );
+  }
+
   return (
     <>
+      {receivables.error && (
+        <div className="gh-result gh-result-fail mb-3" role="alert">
+          <Icon name="alert" size={20} />
+          <div>
+            <strong className="d-block">{t('Data piutang tidak dapat dimuat')}</strong>
+            <span>{t(receivables.error.message)}</span>
+          </div>
+        </div>
+      )}
       <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
         <div className="d-flex flex-wrap align-items-center gap-2">
           <span className="gh-badge gh-badge-gold">

@@ -1,6 +1,7 @@
 import { createRouter } from "../lib/docs/tracker.js";
 import dataQualityRoutes from "./data-quality.routes.js";
 import dataRoutes from "./data.routes.js";
+import fundsRoutes from "./funds.routes.js";
 import healthRoutes from "./health.routes.js";
 import importsRoutes from "./imports.routes.js";
 import ordersRoutes from "./orders.routes.js";
@@ -14,6 +15,7 @@ router.use("/health", healthRoutes);
 router.use("/orders", ordersRoutes);
 router.use("/products", productsRoutes);
 router.use("/product-categories", productCategoriesRoutes);
+router.use("/funds", fundsRoutes);
 
 // Data Management (lihat: semua peran, ubah: superadmin)
 router.use("/imports", importsRoutes);
