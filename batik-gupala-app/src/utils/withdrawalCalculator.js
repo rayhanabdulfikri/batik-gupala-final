@@ -1,5 +1,6 @@
 // Centralized TikTok Earnings & Withdrawal (Penarikan & Settlement) calculator
 // Mengikuti aturan bisnis GUPALA BUSINESS HUB & DataContext tanpa data dummy.
+// Salinan aturan ini dipakai API: batik-gupala-api/src/lib/funds/withdrawals.js. Ubah keduanya sekaligus.
 
 const SUCCESS_STATUSES = new Set([
   'selesai',

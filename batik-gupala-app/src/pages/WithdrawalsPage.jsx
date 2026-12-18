@@ -16,6 +16,7 @@ import {
 import DataTable from '../components/DataTable.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Icon from '../components/Icons.jsx';
+import LoadingIndicator from '../components/LoadingIndicator.jsx';
 import ModalDialog from '../components/ModalDialog.jsx';
 import MultiFilter from '../components/MultiFilter.jsx';
 import SectionCard from '../components/SectionCard.jsx';
@@ -26,8 +27,9 @@ import { COLORS } from '../components/Charts.jsx';
 import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
+import useApiQuery from '../hooks/useApiQuery.js';
 import useDebounce from '../hooks/useDebounce.js';
-import { calculateWithdrawals } from '../utils/withdrawalCalculator.js';
+import { fundsApi } from '../services/api.js';
 import {
   formatCompactRupiah,
   formatDate,
@@ -168,10 +170,55 @@ function CashflowChart({ data, mode }) {
   );
 }
 
+// Respons GET /api/funds/withdrawals -> bentuk hasil kalkulator penarikan yang dipakai tampilan ini.
+function toCalc(data) {
+  const r = data?.ringkasan;
+  return {
+    kpis: {
+      totalEarnings: r?.totalEarnings ?? 0,
+      totalWithdrawal: r?.totalWithdrawal ?? 0,
+      netMovement: r?.netMovement ?? 0,
+      earningsCount: r?.jumlahEarnings ?? 0,
+      realizedEarningsCount: r?.earningsBerhasil ?? 0,
+      withdrawalCount: r?.jumlahWithdrawal ?? 0,
+      realizedWithdrawalCount: r?.withdrawalBerhasil ?? 0,
+      pendingOrIssueCount: r?.pendingAtauBermasalah ?? 0,
+      totalTransactions: r?.totalTransaksi ?? 0,
+      laporanSettlementTotal: data?.laporanPendapatan?.jumlahPenyelesaian ?? null,
+      laporanFrom: data?.laporanPendapatan?.periodeMulai ?? null,
+      laporanTo: data?.laporanPendapatan?.periodeSelesai ?? null,
+    },
+    items: (data?.transaksi || []).map((item) => ({
+      id: item.idReferensi,
+      type: item.jenis,
+      requestDate: item.tanggalPermintaan,
+      requestDateTime: item.waktuPermintaan,
+      successDate: item.tanggalBerhasil,
+      successDateTime: item.waktuBerhasil,
+      effectiveDate: item.tanggalEfektif,
+      amount: item.nominal,
+      absAmount: Math.abs(item.nominal),
+      status: item.status,
+      isRealized: item.berhasil,
+      // Server hanya mengirim nomor rekening yang sudah disamarkan.
+      maskedBank: item.rekeningBank,
+    })),
+    dailySeries: (data?.harian || []).map((day) => ({
+      date: day.tanggal,
+      label: day.tanggal.slice(5),
+      earnings: day.earnings,
+      withdrawal: day.withdrawal,
+      net: day.net,
+      cumulative: day.kumulatif,
+    })),
+  };
+}
+
 export function WithdrawalsContent() {
   const { t } = useLanguage();
   const { notify } = useUI();
-  const { withdrawals, feeSummary, range } = useData();
+  // Periode di topbar; perhitungan dikerjakan server.
+  const { range } = useData();
 
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebounce(query, 200).trim().toLowerCase();
@@ -189,17 +236,17 @@ export function WithdrawalsContent() {
   const effectiveTo = dateTo || range.to || null;
   const effectiveDays = !dateFrom && !dateTo ? range.days || null : null;
 
-  const calc = useMemo(
+  const daysKey = (effectiveDays || []).join(',');
+  const withdrawals = useApiQuery(
     () =>
-      calculateWithdrawals({
-        withdrawals,
-        feeSummary,
+      fundsApi.getWithdrawals({
         from: effectiveFrom,
         to: effectiveTo,
         days: effectiveDays,
       }),
-    [withdrawals, feeSummary, effectiveFrom, effectiveTo, effectiveDays],
+    [effectiveFrom, effectiveTo, daysKey],
   );
+  const calc = useMemo(() => toCalc(withdrawals.data), [withdrawals.data]);
 
   const filterFields = useMemo(() => {
     const uniqueStatus = [
@@ -325,8 +372,23 @@ export function WithdrawalsContent() {
     },
   ];
 
+  const loadError = withdrawals.error && (
+    <div className="gh-result gh-result-fail mb-3" role="alert">
+      <Icon name="alert" size={20} />
+      <div>
+        <strong className="d-block">{t('Data penarikan tidak dapat dimuat')}</strong>
+        <span>{t(withdrawals.error.message)}</span>
+      </div>
+    </div>
+  );
+
+  if (!withdrawals.data) {
+    return loadError || <LoadingIndicator />;
+  }
+
   return (
     <>
+      {loadError}
       <div className="mb-3 px-3 py-2 rounded-3 border bg-white small text-muted-gh d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
           <strong className="text-dark">Catatan perbedaan saldo:</strong>{' '}
@@ -395,6 +457,11 @@ export function WithdrawalsContent() {
               Pembanding Sheet Laporan!F6 (Jumlah penyelesaian pembayaran):
             </span>
             <strong>{formatRupiah(calc.kpis.laporanSettlementTotal)}</strong>
+            {calc.kpis.laporanFrom && (
+              <span className="text-muted-gh ms-2">
+                (periode {formatDateRange(calc.kpis.laporanFrom, calc.kpis.laporanTo)})
+              </span>
+            )}
           </div>
           <span className="text-muted-gh">
             Bandingkan hanya dengan periode ekspor file Pendapatan yang sama (tidak

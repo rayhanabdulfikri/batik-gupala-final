@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "273f4603-b584-4882-a8e2-a82362513321",
     "name": "Batik Gupala API",
-    "description": "Pengujian endpoint Data Management (Impor Data, Riwayat Impor, Kualitas Data, Kosongkan Data), /api/orders, dan Produk.\n\n**Persiapan sekali saja**\n1. Jalankan API (`npm run dev`) dan pastikan `baseUrl` sesuai.\n2. Jalankan folder **0. Auth** sekali untuk mendaftarkan dua akun.\n3. Jadikan akun admin superadmin lewat SQL:\n   `UPDATE \"user\" SET role = 'superadmin' WHERE email = 'admin@uji.local';`\n4. Postman desktop: Settings → General → Working directory diarahkan ke folder `postman/` di repo ini,\n   supaya file di `sampel/` terbaca. Atau pilih file sendiri di tab Body.\n\n**Catatan**\n- Login memakai cookie; Postman menyimpannya otomatis.\n- Header `Origin` ditambahkan otomatis oleh script koleksi (dibutuhkan Better Auth untuk POST/DELETE).\n- File di `sampel/` berisi data palsu, sebagian barisnya sengaja rusak untuk menguji penolakan baris.\n- \"Kosongkan semua data\" dilewati kecuali variabel `izinkanKosongkan` diisi `ya`.\n- Folder **7. Hak Akses** mengganti sesi ke executive lalu logout; login ulang superadmin setelahnya.\n\nPostman CLI (dari folder `postman/`):\n`postman collection run batik-gupala-api.postman_collection.json --working-dir .`",
+    "description": "Pengujian endpoint Data Management (Impor Data, Riwayat Impor, Kualitas Data, Kosongkan Data), /api/orders, Produk, dan Dana TikTok.\n\n**Persiapan sekali saja**\n1. Jalankan API (`npm run dev`) dan pastikan `baseUrl` sesuai.\n2. Jalankan folder **0. Auth** sekali untuk mendaftarkan dua akun.\n3. Jadikan akun admin superadmin lewat SQL:\n   `UPDATE \"user\" SET role = 'superadmin' WHERE email = 'admin@uji.local';`\n4. Postman desktop: Settings → General → Working directory diarahkan ke folder `postman/` di repo ini,\n   supaya file di `sampel/` terbaca. Atau pilih file sendiri di tab Body.\n\n**Catatan**\n- Login memakai cookie; Postman menyimpannya otomatis.\n- Header `Origin` ditambahkan otomatis oleh script koleksi (dibutuhkan Better Auth untuk POST/DELETE).\n- File di `sampel/` berisi data palsu, sebagian barisnya sengaja rusak untuk menguji penolakan baris.\n- \"Kosongkan semua data\" dilewati kecuali variabel `izinkanKosongkan` diisi `ya`.\n- Folder **7. Hak Akses** mengganti sesi ke executive lalu logout; login ulang superadmin setelahnya.\n\nPostman CLI (dari folder `postman/`):\n`postman collection run batik-gupala-api.postman_collection.json --working-dir .`",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -58,6 +58,16 @@
       "key": "kategoriBaru",
       "value": "",
       "description": "Diisi otomatis (kode acak)"
+    },
+    {
+      "key": "piutangTanggal",
+      "value": "",
+      "description": "Diisi otomatis (tanggal pesanan piutang pertama)"
+    },
+    {
+      "key": "invoiceTanggal",
+      "value": "",
+      "description": "Diisi otomatis (tanggal invoice iklan)"
     }
   ],
   "event": [
@@ -1815,7 +1825,427 @@
       ]
     },
     {
-      "name": "6. Kosongkan Data",
+      "name": "6. Dana TikTok",
+      "description": "Halaman Dana TikTok: Piutang, Penarikan & Settlement, dan Biaya Iklan. Hanya membaca data, boleh untuk semua peran yang login. Butuh data dari folder 1. Data sampel buatan, jadi yang diuji adalah konsistensi antarbagian respons.",
+      "item": [
+        {
+          "name": "Piutang",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "const kategori = [\"Perlu Dikirim\", \"Sedang Transit\", \"Terkirim, Menunggu Penyelesaian\"];",
+                  "pm.test(\"total piutang = jumlah nominal di daftar\", () => pm.expect(d.ringkasan.totalPiutang).to.be.closeTo(d.piutang.reduce((s, p) => s + (p.nominal || 0), 0), 0.01));",
+                  "pm.test(\"jumlah Order ID = panjang daftar\", () => pm.expect(d.ringkasan.jumlahPesanan).to.eql(d.piutang.length));",
+                  "pm.test(\"kategori dan kelompok umur valid\", () => d.piutang.forEach((p) => {",
+                  "  pm.expect(kategori).to.include(p.kategori);",
+                  "  pm.expect([\"0–1 hari\", \"2–3 hari\", \"> 3 hari\"]).to.include(p.kelompokUmur);",
+                  "}));",
+                  "pm.test(\"komposisi status menjumlah ke ringkasan\", () => pm.expect(d.komposisiStatus.reduce((s, k) => s + k.jumlah, 0)).to.eql(d.ringkasan.jumlahPesanan));",
+                  "pm.test(\"urut nominal terbesar\", () => d.piutang.slice(1).forEach((p, i) => pm.expect(p.nominal ?? -1).to.be.at.most(d.piutang[i].nominal ?? -1)));",
+                  "pm.test(\"ada snapshot dan tren\", () => { pm.expect(d.snapshot).to.be.an(\"object\"); pm.expect(d.trenSnapshot.length).to.be.above(0); });",
+                  "if (d.piutang[0]) pm.collectionVariables.set(\"piutangTanggal\", d.piutang[0].tanggalPesanan);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/funds/receivables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "funds",
+                "receivables"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2026-10-01",
+                  "description": "Tanggal pesanan awal (WIB), YYYY-MM-DD",
+                  "disabled": true
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2026-10-31",
+                  "description": "Tanggal pesanan akhir (WIB), YYYY-MM-DD",
+                  "disabled": true
+                },
+                {
+                  "key": "days",
+                  "value": "2026-10-01,2026-10-02",
+                  "description": "Tanggal-tanggal tertentu, pisahkan koma; menggantikan dateFrom/dateTo",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Tanpa periode = semua pesanan. Nominal = estimasi penyelesaian di snapshot Status Pembayaran terbaru."
+          }
+        },
+        {
+          "name": "Piutang per periode",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "const t = pm.collectionVariables.get(\"piutangTanggal\");",
+                  "pm.test(\"periode dikembalikan\", () => pm.expect(d.periode.dari).to.eql(t));",
+                  "pm.test(\"semua baris pada tanggal itu\", () => d.piutang.forEach((p) => pm.expect(p.tanggalPesanan).to.eql(t)));",
+                  "pm.test(\"minimal satu baris\", () => pm.expect(d.piutang.length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/funds/receivables?dateFrom={{piutangTanggal}}&dateTo={{piutangTanggal}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "funds",
+                "receivables"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "{{piutangTanggal}}",
+                  "description": "Diisi dari request Piutang"
+                },
+                {
+                  "key": "dateTo",
+                  "value": "{{piutangTanggal}}",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Piutang per tanggal terpilih",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"daftar tanggal dikembalikan\", () => pm.expect(d.periode.tanggal).to.eql([pm.collectionVariables.get(\"piutangTanggal\")]));",
+                  "d.piutang.forEach((p) => pm.test(\"tanggal \" + p.idPesanan, () => pm.expect(p.tanggalPesanan).to.eql(pm.collectionVariables.get(\"piutangTanggal\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/funds/receivables?days={{piutangTanggal}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "funds",
+                "receivables"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "{{piutangTanggal}}",
+                  "description": "Diisi dari request Piutang"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Piutang: tanggal tidak valid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "      pm.test(\"kode error VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/funds/receivables?days=2026-10-01,kemarin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "funds",
+                "receivables"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "2026-10-01,kemarin",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Penarikan & Settlement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "const r = d.ringkasan;",
+                  "const berhasil = (jenis) => d.transaksi.filter((t) => t.jenis === jenis && t.berhasil);",
+                  "pm.test(\"total earnings = jumlah earnings berhasil\", () => pm.expect(r.totalEarnings).to.be.closeTo(berhasil(\"Earnings\").reduce((s, t) => s + t.nominal, 0), 0.01));",
+                  "pm.test(\"total withdrawal = nilai mutlak withdrawal berhasil\", () => pm.expect(r.totalWithdrawal).to.be.closeTo(Math.abs(berhasil(\"Withdrawal\").reduce((s, t) => s + t.nominal, 0)), 0.01));",
+                  "pm.test(\"net movement = earnings - withdrawal\", () => pm.expect(r.netMovement).to.be.closeTo(r.totalEarnings - r.totalWithdrawal, 0.01));",
+                  "pm.test(\"kumulatif harian terakhir = net movement\", () => d.harian.length && pm.expect(d.harian[d.harian.length - 1].kumulatif).to.be.closeTo(Math.round(r.netMovement), 1));",
+                  "pm.test(\"nomor rekening tersamar\", () => d.transaksi.forEach((t) => pm.expect(t.rekeningBank).to.not.match(/\\d{5,}/)));",
+                  "pm.test(\"urut tanggal terbaru\", () => d.transaksi.slice(1).forEach((t, i) => pm.expect((t.tanggalEfektif || \"\") <= (d.transaksi[i].tanggalEfektif || \"\"), t.idReferensi).to.be.true));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/funds/withdrawals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "funds",
+                "withdrawals"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2026-10-01",
+                  "description": "Tanggal berhasil awal (WIB)",
+                  "disabled": true
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2026-10-31",
+                  "description": "Tanggal berhasil akhir (WIB)",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Penarikan: rentang terbalik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "      pm.test(\"kode error VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/funds/withdrawals?dateFrom=2026-10-05&dateTo=2026-10-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "funds",
+                "withdrawals"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2026-10-05",
+                  "description": ""
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2026-10-01",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Biaya iklan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "const nilai = (i) => i.denganPajak || i.tanpaPajak + i.pajak;",
+                  "pm.test(\"tanpa periode = rentang seluruh invoice\", () => {",
+                  "  pm.expect(d.periode.dari).to.eql(d.cakupan.invoiceDari);",
+                  "  pm.expect(d.periode.sampai).to.eql(d.cakupan.invoiceSampai);",
+                  "  pm.expect(d.invoice.length).to.eql(d.cakupan.jumlahInvoice);",
+                  "});",
+                  "pm.test(\"total = jumlah invoice\", () => pm.expect(d.ringkasan.denganPajak).to.be.closeTo(d.invoice.reduce((s, i) => s + nilai(i), 0), 0.01));",
+                  "pm.test(\"biaya harian menjumlah ke total\", () => pm.expect(d.harian.reduce((s, h) => s + h.biaya, 0)).to.be.closeTo(d.ringkasan.denganPajak, d.harian.length));",
+                  "pm.test(\"satu titik per hari\", () => pm.expect(d.harian[0].tanggal).to.eql(d.periode.dari));",
+                  "if (d.invoice.length) pm.collectionVariables.set(\"invoiceTanggal\", d.invoice[d.invoice.length - 1].tanggal);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/funds/ad-invoices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "funds",
+                "ad-invoices"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "2026-11-01",
+                  "description": "Tanggal terbit awal; kosong = invoice paling awal",
+                  "disabled": true
+                },
+                {
+                  "key": "dateTo",
+                  "value": "2026-11-30",
+                  "description": "Tanggal terbit akhir; kosong = invoice paling akhir",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Biaya iklan per periode",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"semua invoice pada tanggal itu\", () => d.invoice.forEach((i) => pm.expect(i.tanggal).to.eql(pm.collectionVariables.get(\"invoiceTanggal\"))));",
+                  "pm.test(\"satu titik harian\", () => pm.expect(d.harian.length).to.eql(1));",
+                  "pm.test(\"cakupan tetap seluruh invoice\", () => pm.expect(d.cakupan.jumlahInvoice).to.be.at.least(d.invoice.length));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/funds/ad-invoices?dateFrom={{invoiceTanggal}}&dateTo={{invoiceTanggal}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "funds",
+                "ad-invoices"
+              ],
+              "query": [
+                {
+                  "key": "dateFrom",
+                  "value": "{{invoiceTanggal}}",
+                  "description": "Diisi dari request Biaya iklan"
+                },
+                {
+                  "key": "dateTo",
+                  "value": "{{invoiceTanggal}}",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Biaya iklan: parameter days tidak didukung",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "      pm.test(\"kode error VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/funds/ad-invoices?days=2026-11-01",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "funds",
+                "ad-invoices"
+              ],
+              "query": [
+                {
+                  "key": "days",
+                  "value": "2026-11-01",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Kosongkan Data",
       "description": "Menghapus seluruh data bisnis dan riwayat impor. Tidak bisa dibatalkan.",
       "item": [
         {
@@ -1920,7 +2350,7 @@
       ]
     },
     {
-      "name": "7. Hak Akses",
+      "name": "8. Hak Akses",
       "description": "Mengganti sesi ke executive lalu logout. Jalankan Login superadmin lagi setelahnya.",
       "item": [
         {
@@ -2356,6 +2786,93 @@
                   "language": "json"
                 }
               }
+            }
+          }
+        },
+        {
+          "name": "Executive boleh melihat piutang",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/funds/receivables",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "funds",
+                "receivables"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Executive boleh melihat penarikan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/funds/withdrawals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "funds",
+                "withdrawals"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Executive boleh melihat biaya iklan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/funds/ad-invoices",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "funds",
+                "ad-invoices"
+              ]
             }
           }
         },

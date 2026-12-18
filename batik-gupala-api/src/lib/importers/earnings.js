@@ -83,12 +83,15 @@ export function parseEarnings(wb) {
     const waktuPermintaan = parseDateTime(w["Waktu permintaan"]);
     if (!idReferensi) { reject("ID referensi penarikan kosong"); continue; }
     if (!waktuPermintaan) { reject("Waktu permintaan penarikan tidak valid"); continue; }
+    const total = bersihkanAngka(w.Total);
     withdrawals.push({
       id_referensi: idReferensi,
-      jenis_transaksi: bersihkanTeks(w["Jenis transaksi"]) || "Withdrawal",
+      // Jenis kosong atau placeholder ("/", "-") ditentukan dari tanda nominal, sama dengan
+      // aturan kalkulator Dana TikTok: Withdrawal selalu negatif, jadi nilai >= 0 adalah Earnings.
+      jenis_transaksi: bersihkanTeks(w["Jenis transaksi"]) || (total >= 0 ? "Earnings" : "Withdrawal"),
       waktu_permintaan: waktuPermintaan,
       waktu_keberhasilan: parseDateTime(w["Waktu keberhasilan"]),
-      total: bersihkanAngka(w.Total),
+      total,
       status: bersihkanTeks(w.Status) || "Selesai",
       rekening_bank: teksAtauNull(w["Rekening bank"]),
     });

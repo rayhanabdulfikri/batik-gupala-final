@@ -11,19 +11,19 @@ import {
 import DataTable from '../components/DataTable.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Icon from '../components/Icons.jsx';
+import LoadingIndicator from '../components/LoadingIndicator.jsx';
 import MultiFilter from '../components/MultiFilter.jsx';
 import SectionCard from '../components/SectionCard.jsx';
 import StatCard from '../components/StatCard.jsx';
 import StatusBadge from '../components/StatusBadge.jsx';
 import TableToolbar from '../components/TableToolbar.jsx';
 import { COLORS } from '../components/Charts.jsx';
-import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
+import useApiQuery from '../hooks/useApiQuery.js';
 import useDebounce from '../hooks/useDebounce.js';
-import { getAdvertisingCoverage } from '../utils/marketing.js';
+import { fundsApi } from '../services/api.js';
 import {
-  eachDay,
   formatCompactRupiah,
   formatDate,
   formatDateRange,
@@ -102,14 +102,23 @@ function DailySpendChart({ data }) {
   );
 }
 
+// Respons GET /api/funds/ad-invoices -> bentuk yang dipakai tampilan ini.
+const toInvoice = (item) => ({
+  id: item.noInvoice,
+  invoiceNo: item.noInvoice,
+  date: item.tanggal,
+  accountName: item.namaAkun,
+  amountNoTax: item.tanpaPajak,
+  tax: item.pajak,
+  amountWithTax: item.denganPajak,
+  status: item.statusInvoice,
+  paymentStatus: item.statusPembayaran,
+  unpaid: item.sisaTagihan,
+});
+
 export function AdvertisingContent() {
   const { t } = useLanguage();
   const { notify } = useUI();
-  const { marketingInvoices, productListReports } = useData();
-  const coverage = useMemo(
-    () => getAdvertisingCoverage({ marketingInvoices, productListReports }),
-    [marketingInvoices, productListReports],
-  );
 
   const [query, setQuery] = useState('');
   const debouncedQuery = useDebounce(query, 200).trim().toLowerCase();
@@ -120,75 +129,48 @@ export function AdvertisingContent() {
     sort: 'date-desc',
   });
 
-  const effectiveFrom = filters.issueDate.min || coverage.invoiceFrom;
-  const effectiveTo = filters.issueDate.max || coverage.invoiceTo;
-
-  const invoicesInRange = useMemo(() => {
-    if (!marketingInvoices || marketingInvoices.length === 0) {
-      return [];
-    }
-    return marketingInvoices.filter(
-      (invoice) =>
-        (!effectiveFrom || invoice.date >= effectiveFrom) &&
-        (!effectiveTo || invoice.date <= effectiveTo),
-    );
-  }, [marketingInvoices, effectiveFrom, effectiveTo]);
-
-  const totals = useMemo(
+  // Tanpa rentang tanggal terbit, server memakai rentang seluruh invoice.
+  const ads = useApiQuery(
     () =>
-      invoicesInRange.reduce(
-        (acc, invoice) => {
-          const amountWithTax =
-            Number(invoice.amountWithTax) ||
-            (Number(invoice.amountNoTax) || 0) + (Number(invoice.tax) || 0);
-          acc.withTax += amountWithTax;
-          acc.noTax += Number(invoice.amountNoTax) || 0;
-          acc.tax += Number(invoice.tax) || 0;
-          acc.unpaid += Number(invoice.unpaid) || 0;
-          return acc;
-        },
-        { withTax: 0, noTax: 0, tax: 0, unpaid: 0 },
-      ),
-    [invoicesInRange],
+      fundsApi.getAdInvoices({
+        from: filters.issueDate.min,
+        to: filters.issueDate.max,
+      }),
+    [filters.issueDate.min, filters.issueDate.max],
+  );
+  const data = ads.data;
+  const coverage = {
+    invoiceFrom: data?.cakupan.invoiceDari ?? null,
+    invoiceTo: data?.cakupan.invoiceSampai ?? null,
+    invoiceCount: data?.cakupan.jumlahInvoice ?? 0,
+    productFrom: data?.cakupan.productListDari ?? null,
+    productTo: data?.cakupan.productListSampai ?? null,
+    exact: data?.cakupan.samaPersis ?? false,
+  };
+  const effectiveFrom = data?.periode.dari ?? null;
+  const effectiveTo = data?.periode.sampai ?? null;
+
+  const invoicesInRange = useMemo(() => (data?.invoice || []).map(toInvoice), [data]);
+
+  const totals = {
+    withTax: data?.ringkasan.denganPajak ?? 0,
+    noTax: data?.ringkasan.tanpaPajak ?? 0,
+    tax: data?.ringkasan.pajak ?? 0,
+    unpaid: data?.ringkasan.belumDibayar ?? 0,
+  };
+
+  const dailyData = useMemo(
+    () =>
+      (data?.harian || []).map((day) => ({
+        date: day.tanggal,
+        label: formatDate(day.tanggal, false),
+        spend: day.biaya,
+      })),
+    [data],
   );
 
-  const dailyData = useMemo(() => {
-    if (!effectiveFrom || !effectiveTo || effectiveFrom > effectiveTo) {
-      return [];
-    }
-    const byDate = new Map();
-    invoicesInRange.forEach((invoice) => {
-      if (!invoice.date) {
-        return;
-      }
-      const value =
-        Number(invoice.amountWithTax) ||
-        (Number(invoice.amountNoTax) || 0) + (Number(invoice.tax) || 0);
-      byDate.set(invoice.date, (byDate.get(invoice.date) || 0) + value);
-    });
-    return eachDay(effectiveFrom, effectiveTo).map((date) => ({
-      date,
-      label: formatDate(date, false),
-      spend: Math.round(byDate.get(date) || 0),
-    }));
-  }, [invoicesInRange, effectiveFrom, effectiveTo]);
-
-  const statusOptions = useMemo(
-    () =>
-      [
-        ...new Set(marketingInvoices.map((invoice) => invoice.status).filter(Boolean)),
-      ].sort(),
-    [marketingInvoices],
-  );
-  const paymentOptions = useMemo(
-    () =>
-      [
-        ...new Set(
-          marketingInvoices.map((invoice) => invoice.paymentStatus).filter(Boolean),
-        ),
-      ].sort(),
-    [marketingInvoices],
-  );
+  const statusOptions = useMemo(() => data?.opsiStatusInvoice || [], [data]);
+  const paymentOptions = useMemo(() => data?.opsiStatusPembayaran || [], [data]);
 
   const filteredItems = useMemo(() => {
     const list = invoicesInRange
@@ -328,6 +310,20 @@ export function AdvertisingContent() {
     [statusOptions, paymentOptions],
   );
 
+  if (!data) {
+    return ads.error ? (
+      <div className="gh-result gh-result-fail" role="alert">
+        <Icon name="alert" size={20} />
+        <div>
+          <strong className="d-block">{t('Biaya iklan tidak dapat dimuat')}</strong>
+          <span>{t(ads.error.message)}</span>
+        </div>
+      </div>
+    ) : (
+      <LoadingIndicator />
+    );
+  }
+
   if (coverage.invoiceCount === 0) {
     return (
       <SectionCard id="ads-empty" title={t('Riwayat biaya iklan')}>
@@ -344,6 +340,15 @@ export function AdvertisingContent() {
 
   return (
     <>
+      {ads.error && (
+        <div className="gh-result gh-result-fail mb-3" role="alert">
+          <Icon name="alert" size={20} />
+          <div>
+            <strong className="d-block">{t('Biaya iklan tidak dapat dimuat')}</strong>
+            <span>{t(ads.error.message)}</span>
+          </div>
+        </div>
+      )}
       <div className="mb-3 px-3 py-2 rounded-3 border bg-white small text-muted-gh d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
           <strong className="text-dark">{t('Periode biaya iklan')}:</strong>{' '}

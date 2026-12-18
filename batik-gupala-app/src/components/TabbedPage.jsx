@@ -7,7 +7,9 @@ import { useLanguage } from '../contexts/LanguageContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import useTabParam from '../hooks/useTabParam.js';
 
-export default function TabbedPage({ title, tabs, tabsLabel }) {
+// requireLocalData = false untuk halaman yang datanya dari API: tiap tab menampilkan
+// keadaan kosongnya sendiri, jadi tidak perlu menunggu data di browser.
+export default function TabbedPage({ title, tabs, tabsLabel, requireLocalData = true }) {
   const { t } = useLanguage();
   const [activeTabId, setActiveTabId] = useTabParam(tabs);
   const activeTab = tabs.find((tab) => tab.id === activeTabId);
@@ -18,7 +20,7 @@ export default function TabbedPage({ title, tabs, tabsLabel }) {
   return (
     <>
       <PageHeader title={t(title)} description={t(activeTab.description)} />
-      <NoDataGuard>
+      <NoDataGuard hasData={requireLocalData ? undefined : true}>
         <TabNav
           tabs={tabs}
           activeTabId={activeTabId}

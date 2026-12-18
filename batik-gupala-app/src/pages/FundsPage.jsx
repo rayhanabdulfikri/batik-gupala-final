@@ -42,5 +42,13 @@ const fundTabs = [
 ];
 
 export default function FundsPage() {
-  return <TabbedPage title="Dana TikTok" tabs={fundTabs} tabsLabel="Tab Dana TikTok" />;
+  // Ketiga tab membaca /api/funds/*, bukan data di browser.
+  return (
+    <TabbedPage
+      title="Dana TikTok"
+      tabs={fundTabs}
+      tabsLabel="Tab Dana TikTok"
+      requireLocalData={false}
+    />
+  );
 }
