@@ -24,13 +24,14 @@ db/schema.sql          skema lengkap (acuan; dipakai migrasi awal)
 migrations/            node-pg-migrate (ESM)
 src/routes/            definisi endpoint
 src/controller/        handler request/response
-src/services/          alur yang melibatkan beberapa repository (impor file)
+src/services/          alur yang melibatkan beberapa repository (impor file, piutang)
 src/repositories/      query SQL (node-postgres)
 src/validations/       skema zod (query, body, response untuk /docs)
 src/middlewares/       auth, validate, upload, error
 src/lib/importers/     parser file TikTok Shop (port dari client)
 src/lib/cleaning/      aturan pembersihan data (port folder "cleaning data")
 src/lib/funds/         kalkulator Dana TikTok (salinan dari client)
+src/lib/reports/       kalkulator Laporan Keuangan (salinan dari client)
 src/lib/auth.js        konfigurasi Better Auth
 ```
 
@@ -116,6 +117,32 @@ dengan halaman Dana TikTok. Bila aturan bisnisnya berubah, ubah di client dan AP
 Pencarian, filter tabel (status, kategori, alasan, dan sebagainya), urutan tabel, dan ekspor CSV/XLSX
 dikerjakan di client atas data periode yang dikembalikan.
 
+## Laporan Keuangan
+
+Angka halaman Laporan (siap cetak). Hanya membaca data, jadi boleh untuk semua peran yang login.
+
+| Metode | Path | Fungsi |
+|---|---|---|
+| GET | `/api/reports/financial` | Order ID per status, penjualan dan omzet, 41 komponen biaya potongan platform, revenue, HPP per kategori, laba kotor, biaya marketing, laba bersih, piutang, dan pencairan dana |
+
+Periode: `dateFrom` dan `dateTo` (YYYY-MM-DD, WIB) menurut tanggal pesanan, ditambah `days` bila
+hanya tanggal-tanggal tertentu yang dihitung. Tanpa periode, dipakai rentang seluruh pesanan
+(`rentangData` di respons, juga dipakai client sebagai batas pilihan tanggal).
+
+Perhitungannya memakai kalkulator yang disalin dari client (`src/lib/reports/`), jadi angkanya sama
+dengan halaman Laporan. Bila aturan bisnisnya berubah, ubah di client dan API sekaligus.
+
+- Omzet = subtotal setelah diskon penjual − dibatalkan − return/refund.
+- Rincian 41 komponen biaya diambil per pesanan: snapshot Status Pembayaran terbaru lebih dulu, lalu
+  Detail pesanan file Pendapatan. Bila tidak ada keduanya, sheet Laporan file Pendapatan diskalakan
+  ke fee periode. Pesanan tanpa data biaya diestimasi 18,7% dari nilai pesanan.
+- HPP = HPP per Seller SKU (menu Produk) × unit terjual valid (bukan batal/retur).
+- Marketing = total invoice iklan (dengan pajak) pada periode; bila belum ada invoice, dipakai biaya
+  kampanye yang dibagi rata per hari aktif.
+- Piutang sama dengan total di tab Piutang (Dana TikTok). Pencairan = jumlah penyelesaian
+  pembayaran (Detail pesanan) untuk Order ID pada periode.
+- Persentase bernilai rasio 0–1, `null` bila pembaginya 0.
+
 ## Pengujian dengan Postman
 
 Koleksi ada di `postman/batik-gupala-api.postman_collection.json`, dengan file sampel
@@ -133,7 +160,7 @@ berisi data palsu di `postman/sampel/` (sebagian barisnya sengaja rusak).
    supaya file sampel terbaca.
 
 Request **Kosongkan semua data** dilewati kecuali variabel `izinkanKosongkan` bernilai `ya`
-(misalnya `--env-var izinkanKosongkan=ya`). Folder **8. Hak Akses** mengakhiri sesi dengan logout.
+(misalnya `--env-var izinkanKosongkan=ya`). Folder **9. Hak Akses** mengakhiri sesi dengan logout.
 
 ## Catatan
 
