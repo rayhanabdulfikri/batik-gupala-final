@@ -60,6 +60,31 @@ Aturan dari folder `cleaning data` yang dipakai saat impor (`src/lib/cleaning/`)
 - `wrangling.py`: pembersihan ID (akhiran `.0` dari Excel). Data gabungan tidak disimpan
   karena tabel bisa di-join langsung.
 
+## Produk
+
+Katalog per SKU Seller untuk halaman Produk. Melihat boleh untuk semua peran; mengubah hanya superadmin.
+
+| Metode | Path | Peran | Fungsi |
+|---|---|---|---|
+| GET | `/api/products` | semua | Katalog (`q`, `kategori`, `statusHpp`, `aktif`, `hargaMin/Max`, `hppMin/Max`, `urut`, `arah`, `page`, `limit` maks. 500) |
+| GET | `/api/products/ringkasan` | semua | Kartu produk aktif, HPP terisi, rata-rata margin kotor |
+| GET | `/api/products/:sellerSku` | semua | Detail produk beserta SKU ID dan variasinya |
+| PATCH | `/api/products/:sellerSku` | superadmin | Ubah `sellerSku`, `kodeKategori`, `hargaJual`, `hpp`, `aktif` |
+| DELETE | `/api/products/:sellerSku` | superadmin | Hapus dari katalog (pesanan tetap ada) |
+| GET | `/api/product-categories` | semua | Daftar kategori dan jumlah produknya |
+| POST | `/api/product-categories` | superadmin | Tambah kategori, body `{ "kode": "TAS", "label": "Tas" }` |
+
+`:sellerSku` di path harus di-encode (`encodeURIComponent`), karena SKU Seller berisi spasi.
+Nilai yang dihitung server sama dengan rumus client:
+
+- `hargaJual`: transaksi terbaru (harga satuan − diskon penjual per unit); bila belum ada
+  transaksi, harga katalog (`sumberHarga` menjelaskan asalnya).
+- `terjual`: jumlah − retur, tanpa baris `Batal` dan `Retur / Refund`.
+- `margin`: (hargaJual − hpp) / hargaJual, `null` bila HPP belum diisi.
+
+Mengganti SKU Seller ikut memindahkan SKU ID dan pesanannya (`ON UPDATE CASCADE`). Produk yang
+dihapus dibuat ulang oleh impor Semua pesanan berikutnya bila SKU Seller-nya masih muncul.
+
 ## Pengujian dengan Postman
 
 Koleksi ada di `postman/batik-gupala-api.postman_collection.json`, dengan file sampel
@@ -77,7 +102,7 @@ berisi data palsu di `postman/sampel/` (sebagian barisnya sengaja rusak).
    supaya file sampel terbaca.
 
 Request **Kosongkan semua data** dilewati kecuali variabel `izinkanKosongkan` bernilai `ya`
-(misalnya `--env-var izinkanKosongkan=ya`). Folder **6. Hak Akses** mengakhiri sesi dengan logout.
+(misalnya `--env-var izinkanKosongkan=ya`). Folder **7. Hak Akses** mengakhiri sesi dengan logout.
 
 ## Catatan
 

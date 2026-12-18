@@ -19,7 +19,12 @@ export const ROLE_BY_API = {
 
 // Aksi yang di Back-End hanya boleh dilakukan superadmin. Izin ini tidak dapat diberikan
 // ke peran atau anggota lain karena server tetap akan menolaknya (403).
-export const SERVER_SUPERADMIN_PERMISSIONS = ['data.import', 'data.clear'];
+export const SERVER_SUPERADMIN_PERMISSIONS = [
+  'data.import',
+  'data.clear',
+  'product.edit',
+  'product.hpp',
+];
 
 export const ROLE_DESCRIPTIONS = {
   Superadmin: 'Akses penuh: seluruh menu, pengaturan hak akses, dan manajemen pengguna.',

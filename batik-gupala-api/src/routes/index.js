@@ -4,14 +4,18 @@ import dataRoutes from "./data.routes.js";
 import healthRoutes from "./health.routes.js";
 import importsRoutes from "./imports.routes.js";
 import ordersRoutes from "./orders.routes.js";
+import productCategoriesRoutes from "./product-categories.routes.js";
+import productsRoutes from "./products.routes.js";
 
 const router = createRouter();
 
 // Router yang di-mount di sini otomatis masuk ke dokumentasi /docs.
 router.use("/health", healthRoutes);
 router.use("/orders", ordersRoutes);
+router.use("/products", productsRoutes);
+router.use("/product-categories", productCategoriesRoutes);
 
-// Data Management (hanya superadmin)
+// Data Management (lihat: semua peran, ubah: superadmin)
 router.use("/imports", importsRoutes);
 router.use("/data-quality", dataQualityRoutes);
 router.use("/data", dataRoutes);

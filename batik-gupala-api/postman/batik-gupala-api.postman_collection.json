@@ -1,8 +1,8 @@
 {
   "info": {
     "_postman_id": "273f4603-b584-4882-a8e2-a82362513321",
-    "name": "Batik Gupala API - Data Management",
-    "description": "Pengujian endpoint Data Management (Impor Data, Riwayat Impor, Kualitas Data, Kosongkan Data) dan /api/orders.\n\n**Persiapan sekali saja**\n1. Jalankan API (`npm run dev`) dan pastikan `baseUrl` sesuai.\n2. Jalankan folder **0. Auth** sekali untuk mendaftarkan dua akun.\n3. Jadikan akun admin superadmin lewat SQL:\n   `UPDATE \"user\" SET role = 'superadmin' WHERE email = 'admin@uji.local';`\n4. Postman desktop: Settings → General → Working directory diarahkan ke folder `postman/` di repo ini,\n   supaya file di `sampel/` terbaca. Atau pilih file sendiri di tab Body.\n\n**Catatan**\n- Login memakai cookie; Postman menyimpannya otomatis.\n- Header `Origin` ditambahkan otomatis oleh script koleksi (dibutuhkan Better Auth untuk POST/DELETE).\n- File di `sampel/` berisi data palsu, sebagian barisnya sengaja rusak untuk menguji penolakan baris.\n- \"Kosongkan semua data\" dilewati kecuali variabel `izinkanKosongkan` diisi `ya`.\n- Folder **6. Hak Akses** mengganti sesi ke executive lalu logout; login ulang superadmin setelahnya.\n\nPostman CLI (dari folder `postman/`):\n`postman collection run batik-gupala-api.postman_collection.json --working-dir .`",
+    "name": "Batik Gupala API",
+    "description": "Pengujian endpoint Data Management (Impor Data, Riwayat Impor, Kualitas Data, Kosongkan Data), /api/orders, dan Produk.\n\n**Persiapan sekali saja**\n1. Jalankan API (`npm run dev`) dan pastikan `baseUrl` sesuai.\n2. Jalankan folder **0. Auth** sekali untuk mendaftarkan dua akun.\n3. Jadikan akun admin superadmin lewat SQL:\n   `UPDATE \"user\" SET role = 'superadmin' WHERE email = 'admin@uji.local';`\n4. Postman desktop: Settings → General → Working directory diarahkan ke folder `postman/` di repo ini,\n   supaya file di `sampel/` terbaca. Atau pilih file sendiri di tab Body.\n\n**Catatan**\n- Login memakai cookie; Postman menyimpannya otomatis.\n- Header `Origin` ditambahkan otomatis oleh script koleksi (dibutuhkan Better Auth untuk POST/DELETE).\n- File di `sampel/` berisi data palsu, sebagian barisnya sengaja rusak untuk menguji penolakan baris.\n- \"Kosongkan semua data\" dilewati kecuali variabel `izinkanKosongkan` diisi `ya`.\n- Folder **7. Hak Akses** mengganti sesi ke executive lalu logout; login ulang superadmin setelahnya.\n\nPostman CLI (dari folder `postman/`):\n`postman collection run batik-gupala-api.postman_collection.json --working-dir .`",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -43,6 +43,21 @@
     {
       "key": "gagalId",
       "value": ""
+    },
+    {
+      "key": "produkSku",
+      "value": "KMJ-MARTANDA RENTESAN L",
+      "description": "SKU Seller dari sampel semua_pesanan.xlsx"
+    },
+    {
+      "key": "produkSkuEnc",
+      "value": "",
+      "description": "Diisi otomatis (encodeURIComponent produkSku)"
+    },
+    {
+      "key": "kategoriBaru",
+      "value": "",
+      "description": "Diisi otomatis (kode acak)"
     }
   ],
   "event": [
@@ -390,8 +405,8 @@
                   "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
                   "const [hasil] = pm.response.json().data;",
                   "pm.test(\"dikenali sebagai Status pembayaran\", () => pm.expect(hasil.jenis).to.eql(\"unsettled\"));",
-                  "pm.test(\"2 baris diterima, baris tanpa ID ditolak\", () => {",
-                  "  pm.expect(hasil.diterima).to.eql(2);",
+                  "pm.test(\"2 baris terbaca (baru atau duplikat bila diunggah ulang), baris tanpa ID ditolak\", () => {",
+                  "  pm.expect(hasil.diterima + hasil.duplikat).to.eql(2);",
                   "  pm.expect(hasil.ditolak).to.eql(1);",
                   "  pm.expect(hasil.barisDitolak[0].alasan).to.eql(\"ID pesanan kosong\");",
                   "});"
@@ -990,7 +1005,817 @@
       ]
     },
     {
-      "name": "5. Kosongkan Data",
+      "name": "5. Produk",
+      "description": "Katalog per SKU Seller. Melihat: semua peran yang login. Mengubah, menghapus, dan menambah kategori: superadmin. Butuh data dari folder 1.",
+      "item": [
+        {
+          "name": "Ringkasan produk",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set(\"produkSkuEnc\", encodeURIComponent(pm.collectionVariables.get(\"produkSku\")));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"berisi kartu ringkasan\", () => pm.expect(pm.response.json().data).to.have.keys([\"totalProduk\", \"produkAktif\", \"hppTerisi\", \"rataRataMargin\"]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/ringkasan",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "ringkasan"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Katalog produk",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const { data, meta } = pm.response.json();",
+                  "pm.test(\"katalog terisi dari impor pesanan\", () => pm.expect(data.length).to.be.above(0));",
+                  "pm.test(\"urut terjual terbanyak\", () => data.slice(1).forEach((p, i) => pm.expect(p.terjual).to.be.at.most(data[i].terjual)));",
+                  "pm.test(\"kolom produk lengkap\", () => pm.expect(data[0]).to.include.keys([\"sellerSku\", \"idSku\", \"kodeKategori\", \"kategori\", \"hargaJual\", \"sumberHarga\", \"hpp\", \"margin\", \"terjual\", \"aktif\"]));",
+                  "pm.test(\"ada meta halaman\", () => pm.expect(meta).to.include.keys([\"page\", \"limit\", \"total\", \"totalPages\"]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?page=1&limit=50",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "description": "Nomor halaman"
+                },
+                {
+                  "key": "limit",
+                  "value": "50",
+                  "description": "Maks. 500"
+                },
+                {
+                  "key": "q",
+                  "value": "MARTANDA",
+                  "description": "Cari sebagian SKU Seller",
+                  "disabled": true
+                },
+                {
+                  "key": "kategori",
+                  "value": "KMJ,HEM",
+                  "description": "Kode kategori, pisahkan dengan koma",
+                  "disabled": true
+                },
+                {
+                  "key": "statusHpp",
+                  "value": "kosong",
+                  "description": "terisi | kosong",
+                  "disabled": true
+                },
+                {
+                  "key": "aktif",
+                  "value": "true",
+                  "description": "true | false",
+                  "disabled": true
+                },
+                {
+                  "key": "hargaMin",
+                  "value": "100000",
+                  "description": "Harga jual minimal",
+                  "disabled": true
+                },
+                {
+                  "key": "hargaMax",
+                  "value": "300000",
+                  "description": "Harga jual maksimal",
+                  "disabled": true
+                },
+                {
+                  "key": "hppMin",
+                  "value": "0",
+                  "description": "HPP minimal",
+                  "disabled": true
+                },
+                {
+                  "key": "hppMax",
+                  "value": "200000",
+                  "description": "HPP maksimal",
+                  "disabled": true
+                },
+                {
+                  "key": "urut",
+                  "value": "terjual",
+                  "description": "terjual | sellerSku | hargaJual | hpp | margin",
+                  "disabled": true
+                },
+                {
+                  "key": "arah",
+                  "value": "desc",
+                  "description": "asc | desc",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter: kategori KMJ, HPP kosong",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"semua KMJ dengan HPP 0\", () => pm.response.json().data.forEach((p) => {",
+                  "  pm.expect(p.kodeKategori).to.eql(\"KMJ\");",
+                  "  pm.expect(p.hpp).to.eql(0);",
+                  "}));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?kategori=KMJ&statusHpp=kosong",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "kategori",
+                  "value": "KMJ",
+                  "description": ""
+                },
+                {
+                  "key": "statusHpp",
+                  "value": "kosong",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Filter: rentang harga terbalik",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "      pm.test(\"kode error VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products?hargaMin=500000&hargaMax=1000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "hargaMin",
+                  "value": "500000",
+                  "description": ""
+                },
+                {
+                  "key": "hargaMax",
+                  "value": "1000",
+                  "description": ""
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detail produk",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"SKU Seller sesuai\", () => pm.expect(d.sellerSku).to.eql(pm.collectionVariables.get(\"produkSku\")));",
+                  "pm.test(\"harga dari transaksi terbaru (harga satuan − diskon penjual per unit)\", () => {",
+                  "  pm.expect(d.sumberHarga).to.eql(\"transaksi\");",
+                  "  pm.expect(d.hargaJual).to.eql(240000);",
+                  "});",
+                  "pm.test(\"ada daftar variasi\", () => pm.expect(d.variasi).to.be.an(\"array\").that.is.not.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{produkSkuEnc}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{produkSkuEnc}}"
+              ]
+            },
+            "description": "SKU Seller di path harus di-encode (spasi menjadi %20)."
+          }
+        },
+        {
+          "name": "Detail: produk tidak ada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "      pm.test(\"kode error NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"NOT_FOUND\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/TIDAK-ADA-SAMA-SEKALI",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "TIDAK-ADA-SAMA-SEKALI"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Daftar kategori",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"kategori awal ada\", () => pm.expect(pm.response.json().data.map((k) => k.kode)).to.include.members([\"KMJ\", \"HEM\", \"KAIN\"]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/product-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "product-categories"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Tambah kategori",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Kode acak supaya koleksi bisa dijalankan berulang.",
+                  "pm.collectionVariables.set(\"kategoriBaru\", \"UJ\" + Math.floor(Math.random() * 1e6));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"kode tersimpan huruf kapital\", () => pm.expect(pm.response.json().data.kode).to.eql(pm.collectionVariables.get(\"kategoriBaru\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/product-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "product-categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode\": \"{{kategoriBaru}}\",\n  \"label\": \"Kategori Uji\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tambah kategori: kode sudah dipakai",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "      pm.test(\"kode error CATEGORY_EXISTS\", () => pm.expect(pm.response.json().code).to.eql(\"CATEGORY_EXISTS\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/product-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "product-categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode\": \"KMJ\",\n  \"label\": \"Kemeja\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Tambah kategori: kode tidak valid",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "      pm.test(\"kode error VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/product-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "product-categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode\": \"X\",\n  \"label\": \"Satu huruf\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ubah HPP",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"HPP tersimpan dan margin dihitung\", () => {",
+                  "  pm.expect(d.hpp).to.eql(100000);",
+                  "  pm.expect(d.hppDummy).to.eql(false);",
+                  "  pm.expect(d.margin).to.be.closeTo((d.hargaJual - 100000) / d.hargaJual, 0.0001);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{produkSkuEnc}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{produkSkuEnc}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hpp\": 100000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ubah: harga jual 0 ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "      pm.test(\"kode error VALIDATION_ERROR\", () => pm.expect(pm.response.json().code).to.eql(\"VALIDATION_ERROR\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{produkSkuEnc}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{produkSkuEnc}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hargaJual\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ubah: kategori belum terdaftar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", () => pm.response.to.have.status(422));",
+                  "      pm.test(\"kode error CATEGORY_NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"CATEGORY_NOT_FOUND\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{produkSkuEnc}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{produkSkuEnc}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kodeKategori\": \"ZZZZZZ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ubah: SKU Seller sudah dipakai",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+                  "      pm.test(\"kode error PRODUCT_EXISTS\", () => pm.expect(pm.response.json().code).to.eql(\"PRODUCT_EXISTS\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{produkSkuEnc}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{produkSkuEnc}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sellerSku\": \"HEM-PARANG GODONGAN M\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Ganti SKU Seller dan kategori",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "const d = pm.response.json().data;",
+                  "pm.test(\"SKU, kategori, dan status berubah\", () => {",
+                  "  pm.expect(d.sellerSku).to.eql(pm.collectionVariables.get(\"produkSku\") + \" UJI\");",
+                  "  pm.expect(d.kodeKategori).to.eql(pm.collectionVariables.get(\"kategoriBaru\"));",
+                  "  pm.expect(d.aktif).to.eql(false);",
+                  "});",
+                  "pm.test(\"SKU ID dan penjualan ikut pindah\", () => {",
+                  "  pm.expect(d.idSku).to.not.be.empty;",
+                  "  pm.expect(d.terjual).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{produkSkuEnc}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{produkSkuEnc}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sellerSku\": \"{{produkSku}} UJI\",\n  \"kodeKategori\": \"{{kategoriBaru}}\",\n  \"aktif\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "SKU ID dan pesanan ikut pindah ke SKU Seller baru."
+          }
+        },
+        {
+          "name": "Kembalikan SKU Seller",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"kembali ke SKU semula\", () => pm.expect(pm.response.json().data.sellerSku).to.eql(pm.collectionVariables.get(\"produkSku\")));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{produkSkuEnc}}%20UJI",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{produkSkuEnc}}%20UJI"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sellerSku\": \"{{produkSku}}\",\n  \"kodeKategori\": \"KMJ\",\n  \"aktif\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Hapus produk",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"mengembalikan SKU yang dihapus\", () => pm.expect(pm.response.json().data.sellerSku).to.eql(\"KAIN-SAWUNGGALING HONG\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/KAIN-SAWUNGGALING%20HONG",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "KAIN-SAWUNGGALING%20HONG"
+              ]
+            },
+            "description": "Pesanan tetap ada. Impor Semua pesanan berikutnya membuat ulang produk ini."
+          }
+        },
+        {
+          "name": "Hapus produk: sudah tidak ada",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+                  "      pm.test(\"kode error NOT_FOUND\", () => pm.expect(pm.response.json().code).to.eql(\"NOT_FOUND\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/KAIN-SAWUNGGALING%20HONG",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "KAIN-SAWUNGGALING%20HONG"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Kosongkan Data",
       "description": "Menghapus seluruh data bisnis dan riwayat impor. Tidak bisa dibatalkan.",
       "item": [
         {
@@ -1095,7 +1920,7 @@
       ]
     },
     {
-      "name": "6. Hak Akses",
+      "name": "7. Hak Akses",
       "description": "Mengganti sesi ke executive lalu logout. Jalankan Login superadmin lagi setelahnya.",
       "item": [
         {
@@ -1358,6 +2183,179 @@
                 "api",
                 "orders"
               ]
+            }
+          }
+        },
+        {
+          "name": "Executive boleh melihat katalog produk",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Executive boleh melihat kategori produk",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/product-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "product-categories"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Executive ubah produk ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "      pm.test(\"kode error FORBIDDEN\", () => pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{produkSkuEnc}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{produkSkuEnc}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"hpp\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Executive hapus produk ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "      pm.test(\"kode error FORBIDDEN\", () => pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/products/{{produkSkuEnc}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "products",
+                "{{produkSkuEnc}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Executive tambah kategori ditolak",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));",
+                  "      pm.test(\"kode error FORBIDDEN\", () => pm.expect(pm.response.json().code).to.eql(\"FORBIDDEN\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/product-categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "product-categories"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kode\": \"EXE\",\n  \"label\": \"Tidak boleh\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           }
         },
