@@ -1,0 +1,875 @@
+{
+  "generatedAt": "2026-12-19T04:36:46.503758+00:00",
+  "sources": {
+    "productList": "C:\\Users\\dell\\Documents\\batik gupala\\batik-gupala-dashboard\\batik-gupala-ai\\data\\raw\\product_list_cleaned.xlsx",
+    "orders": "C:\\Users\\dell\\Documents\\batik gupala\\batik-gupala-dashboard\\batik-gupala-ai\\data\\raw\\Semua_Pesanan_Clean_2026-11-20_v2.xlsx"
+  },
+  "counts": {
+    "products": 132,
+    "skus": 141,
+    "productMatchedPrice": 23,
+    "productAmbiguousPrice": 0,
+    "productUnmatchedPrice": 109
+  },
+  "jenisProduk": {
+    "Kain": 65,
+    "Kemeja": 40,
+    "Kemeja & Hem": 18,
+    "Blouse": 5,
+    "Lainnya": 3,
+    "Sarung": 1
+  },
+  "jenisSku": {
+    "Kemeja": 82,
+    "Hem": 56,
+    "Kain": 3
+  },
+  "motifUnikSku": 25,
+  "ukuranSku": {
+    "XL": 23,
+    "L": 21,
+    "XXXXXL": 21,
+    "XXL": 17,
+    "XXXL": 16,
+    "M": 16,
+    "S": 12,
+    "XXXXL": 9,
+    "Kain": 6
+  },
+  "matchQuality": {
+    "tidak cocok": 109,
+    "cocok motif": 20,
+    "cocok alias": 2,
+    "cocok motif tanpa warna": 1
+  },
+  "hargaNormalRange": {
+    "min": 110000,
+    "max": 250000
+  },
+  "hargaSetelahDiskonRange": {
+    "min": 71999,
+    "max": 160000
+  },
+  "manualColumns": {
+    "bahan": 0,
+    "deskripsi": 0,
+    "stok": 0,
+    "foto_url": 0
+  },
+  "unmatchedProducts": [
+    {
+      "produk_id": "1733863883140532044",
+      "nama_produk": "MARTANDA KEMBANG RENTESAN - BATIK BUTTER YELLOW - baju kemeja & hem batik cowok modern kain katun premium lapis furing Lengan panjang & Lengan pendek",
+      "jenis": "Kemeja & Hem",
+      "motif": "Martanda Kembang Rentesan",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1735190130194417484",
+      "nama_produk": "MARTANDA RENTESAN YELLOW BUTTER - baju kemeja & hem batik cowok modern kain katun premium lapis furing Lengan panjang & pendek",
+      "jenis": "Kemeja & Hem",
+      "motif": "Martanda Rentesan Yellow Butter",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395769962497868",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA ATBM SUTRA BARON TANAHAN GB250925(1) Kain Pria Panjang Atasan Batik Modern Pekalongan Jawa Tengah",
+      "jenis": "Kain",
+      "motif": "Tidak tercatat",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1730755177419933516",
+      "nama_produk": "LUNGLUNGAN KUNING Baju Kemeja Batik Pria Modern Bahan Katun Nyaman Berlapis Furing Lengan Panjang dan Lengan Pendek Best Seller",
+      "jenis": "Kemeja",
+      "motif": "Lunglungan Kuning",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729597297075586892",
+      "nama_produk": "PARANG GENI GOLD Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Parang Geni Gold",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1732275872206194508",
+      "nama_produk": "ABSTRAK PEACH PINK - baju kemeja & hem batik cowok modern lapis furing kain katun premium lengan panjang & pendek",
+      "jenis": "Kemeja & Hem",
+      "motif": "Abstrak Peach Pink",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395795620038476",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA KATUN POLOS motif DWIHONG WENING warna NAVY QBKtnPls250925(2) Kain Pria Panjang Atasan Batik Modern Pekalongan Jawa Tengah",
+      "jenis": "Kain",
+      "motif": "Dwihong Wening",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1730653951765088076",
+      "nama_produk": "ABSTRAK SOFTBLUE Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Abstrak Softblue",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1730754841959696204",
+      "nama_produk": "PARANG LORENG EMERALD GREEN Baju Kemeja Batik Premium Pria Modern Bahan Katun premium Berlapis Furing Semi formal Lengan Panjang dan Lengan Pendek Best Seller",
+      "jenis": "Kemeja",
+      "motif": "Parang Loreng Emerald Green",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729612199149930316",
+      "nama_produk": "Baju Kemeja Batik Pria Modern Bahan Katun Primis Lapis furing Jahitan Reguler Fit warna EMERALD GREEN, BABY BLUE, BURGUNDY, TERAKOTA, HITAM Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Tidak tercatat",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1730710207530764108",
+      "nama_produk": "GODONG LUKIS BURGUNDY Baju Kemeja Batik Premium Pria Modern Bahan Katun Nyaman Berlapis Furing Lengan Panjang dan Lengan Pendek Best Seller Fit",
+      "jenis": "Kemeja",
+      "motif": "Godong Lukis Burgundy",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1730710567726319436",
+      "nama_produk": "PARANG GODONGAN MAROON Baju Kemeja Batik Pria Modern Bahan Katun Premium Lapis Furing Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Parang Godongan Maroon",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729579303532595020",
+      "nama_produk": "MEGA MENDUNG UNGU TARO Baju Batik Pria Modern Bahan Katun Premium Nyaman Di Pakai Lengan Panjang dan Lengan Pendek Reguler Fit",
+      "jenis": "Lainnya",
+      "motif": "Mega Mendung Ungu Taro",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1734581204885866316",
+      "nama_produk": "GEOMETRI atau SUTENA EMERALD BLUE - baju kemeja & hem batik cowok modern best seller kain katun premium lapis furing Lengan panjang & pendek",
+      "jenis": "Kemeja & Hem",
+      "motif": "Geometri Atau Sutena Emerald Blue",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729624335922464588",
+      "nama_produk": "Baju Kemeja Batik Pria Modern Bahan Katun Primis Nyaman Terlaris dan Termurah Anti Luntur motif Kawung Geni Biru Reguler Fit baju Kerja",
+      "jenis": "Kemeja",
+      "motif": "Kawung Geni Biru Reguler Fit",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729604792056055628",
+      "nama_produk": "PISANBALI HITAM Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Pisanbali Hitam",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729579303501399884",
+      "nama_produk": "PARANG PISANBALI TANAHAN HITAM DENIM Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Parang Pisanbali Tanahan Hitam Denim",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729597372656224076",
+      "nama_produk": "BURUNG TRACKING HITAM PUTIH Baju Kemeja Batik Pria Modern Bahan Katun Premium Nyaman Terlaris dan Terpopuler Anti Luntur jahitan Reguler Fit",
+      "jenis": "Kemeja",
+      "motif": "Burung Tracking Hitam Putih",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1732247572135839564",
+      "nama_produk": "SAWUNGGALING GURDO Baju Batik Kemeja Pria Bahan Katun Premium Lapis Furing Nyaman dipakai Lengan Panjang dan Lengan Pendek Bahan Adem Nyaman Jahitan Reguler Fit",
+      "jenis": "Kemeja",
+      "motif": "Sawunggaling Gurdo",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729597372538980172",
+      "nama_produk": "PARANG PISANBALI TARO Baju Kemeja Batik Pria Premium Bahan Katun Primis Nyaman jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Parang Pisanbali Taro",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729586800971188044",
+      "nama_produk": "Baju Batik Kemeja Pria Modern Termurah dan Terpopuler Anti Luntur Motif Parang Godongan Warna HITAM Reguler Fit",
+      "jenis": "Kemeja",
+      "motif": "Parang Godongan",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729726385024632652",
+      "nama_produk": "PARANG PISANBALI SILVER atau ABU Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Parang Pisanbali Silver Atau Abu",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729604629290518348",
+      "nama_produk": "PARANG GENI MAROON Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Parang Geni Maroon",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729579303408535372",
+      "nama_produk": "SAWUNGGALING TANAHAN SAGE Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Sawunggaling Tanahan Sage",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752354875212",
+      "nama_produk": "KAIN BATIK TULIS KEMEJA ATBM SUTRA BARON TANAHAN HANDMADE GB080BT",
+      "jenis": "Kain",
+      "motif": "Tidak tercatat",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729597365344503628",
+      "nama_produk": "PARANG SALJU MAHOGANY Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Parang Salju Mahogany",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395769833981772",
+      "nama_produk": "BATIK TULIS KEMEJA KATUN POLOS GB006",
+      "jenis": "Kain",
+      "motif": "Batik Tulis",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395766910879564",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS ATBM SUTERA BARON TANAHAN grade B motif BURUNG HONG SASMITA Warna ABU GBBrnTEXB(3)",
+      "jenis": "Kain",
+      "motif": "Burung Hong Sasmita",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395740981954380",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN LUKIS warna OCHRE GOLD motif MACAN WUKIRAGA QBRKtnLks150225 (2)",
+      "jenis": "Kain",
+      "motif": "Macan Wukiraga Qbrktn Lks150225",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752463140684",
+      "nama_produk": "Gupala BATIK TULIS ATBM SUTRA BARON TANAHAN GB004BTA Kain Ukuran 2.60 x 1.15 Meter Jasa Jahit By Request Batik Modern Pekalongan Jawa Tengah",
+      "jenis": "Lainnya",
+      "motif": "Tidak tercatat",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729586801205282636",
+      "nama_produk": "KAWUNG CEPLOK GURDO HITAM BIRU Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Kawung Ceplok Gurdo Hitam Biru",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395755803641676",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS ATBM SUTERA BARON POLOS motif GURDO PRASETYA warna Slate Blue KGBBrnPRnt260826(1)",
+      "jenis": "Kain",
+      "motif": "Gurdo Prasetya",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395740979922764",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS BARON LUKIS GUPALA BATIK motif MERAK warna MERAH KPFBrnLks----25(1)",
+      "jenis": "Kain",
+      "motif": "Merak",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731903413409580876",
+      "nama_produk": "SAWUNGGALIG HONG PARANG HITAM Blouse Baju Batik Atasan Wanita Kerja Premium Modern Terbaru Elegant Katun Resleting Depan",
+      "jenis": "Blouse",
+      "motif": "Sawunggalig Hong Parang Hitam",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395756148885324",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS SUTRA BARON LUKIS motif RUSA warna MAROON",
+      "jenis": "Kain",
+      "motif": "Rusa",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395766929753932",
+      "nama_produk": "Kain BATIK TULIS KEMEJA ATBM SUTRA BARON POLOS grade B motif PISAN BALI warna Kuning",
+      "jenis": "Kain",
+      "motif": "Pisan Bali",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395769834899276",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA KATUN POLOS motif GARUDALAYA KENCANA warna HITAM SOGAN QBKtnPls021225(1) Kain Pria Panjang Atasan Batik Modern Pekalongan Jawa Tengah",
+      "jenis": "Kain",
+      "motif": "Garudalaya Kencana",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752341505868",
+      "nama_produk": "BATIK TULIS KEMEJA KATUN LUKIS GB004KL",
+      "jenis": "Kain",
+      "motif": "Batik Tulis",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395740531328844",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN SATIN POLOS motif GURDO TRUNTUM KBPFRStnPls251125(8)",
+      "jenis": "Kain",
+      "motif": "Gurdo Truntum Kbpfrstn Pls251125",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395795728762700",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN TANAHAN motif PISANBALI JENGGALA warna HIJAU BDRKtnTExc060825(1)",
+      "jenis": "Kain",
+      "motif": "Pisanbali Jenggala",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395795977406284",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA ATBM SUTRA BARON PRADA motif PUSPA TARU BAWANA warna HITAM KBPFBrnPrd070925(1)",
+      "jenis": "Kain",
+      "motif": "Puspa Taru Bawana",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395740878866252",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA KATUN TANAHAN motif LARAS KUSUMANTARA warna DENIM OLIVE KMBKStnPls250526(1) Kain Pria Panjang Atasan Batik Modern Pekalongan Jawa Tengah",
+      "jenis": "Kain",
+      "motif": "Laras Kusumantara",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1737833470251468620",
+      "nama_produk": "AMURTA PREMA BATIK WARNA HIJAU SAGE - baju kemeja & hem batik cowok modern kain katun premium lapis furing Lengan panjang & Lengan pendek",
+      "jenis": "Kemeja & Hem",
+      "motif": "Amurta Prema Batik Warna Hijau Sage",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731924534455666508",
+      "nama_produk": "GODONG LUKIS BURGUNDY Blouse Baju Batik Atasan Wanita Kerja Premium Modern Terbaru Elegant Katun Resleting Depan",
+      "jenis": "Blouse",
+      "motif": "Godong Lukis Burgundy",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729588097992984396",
+      "nama_produk": "AYAM TARUNG Baju Batik Kemeja Pria Dewasa Modern Bahan Katun Premium Nyaman Lengan Panjang dan Lengan Pendek Jahitan Reguler Fit",
+      "jenis": "Kemeja",
+      "motif": "Ayam Tarung",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395740444559180",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN TANAHAN motif SEKAR LARAS warna HIJAU EMERALD QBKTnhExc080826 (5)",
+      "jenis": "Kain",
+      "motif": "Sekar Laras",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395795977799500",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS ATBM SUTERA BARON LUKIS motif ELANG warna Hitam KBPFBrnLks301025(1)",
+      "jenis": "Kain",
+      "motif": "Elang",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395755635345228",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN LUKIS motif NAGA warna COKLAT KBPFRKtnLks180126(1)",
+      "jenis": "Kain",
+      "motif": "Naga",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395740200503116",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS ATBM SUTERA BARON TANAHAN grade B motif BURUNG HONG MUKTI Warna SOGAN KREM GBBrnTEXB(1)",
+      "jenis": "Kain",
+      "motif": "Burung Hong Mukti",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1737833432923866956",
+      "nama_produk": "SURYA PUSPA PARNA BATIK WARNA HITAM - baju kemeja & hem batik cowok modern kain katun premium lapis furing Lengan panjang & Lengan pendek",
+      "jenis": "Kemeja & Hem",
+      "motif": "Surya Puspa Parna Batik Warna Hitam",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752718600012",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN LUKIS warna MAROON motif KALANDR QBRKtnLks150225 (4)",
+      "jenis": "Kain",
+      "motif": "Kalandr Qbrktn Lks150225",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395796023347020",
+      "nama_produk": "Gupala Batik - Kain Kemeja Batik Tulis Sutra Baron Polos - Motif Merak Ngibing warna Merah Sogan",
+      "jenis": "Kain",
+      "motif": "Merak Ngibing",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395740237858636",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS ATBM SUTERA POLOS motif GURDO PUSPA AGNI warna KREM BEIGE KGBBrnPlsB 260826(1)",
+      "jenis": "Kain",
+      "motif": "Gurdo Puspa Agni",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395739984693068",
+      "nama_produk": "Gupala Batik - Kain Kemeja Batik Tulis Sutra Baron Polos - Motif Aggrek Kawung warna Biru",
+      "jenis": "Kain",
+      "motif": "Aggrek Kawung",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395766893315916",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN TANAHAN motif HONG WIRAGA warna OLIVE BPFKtnTExc090826(1)",
+      "jenis": "Kain",
+      "motif": "Hong Wiraga",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729603503461402444",
+      "nama_produk": "Baju Kemeja Batik Pria Modern Bahan Katun Primis ter Nyaman Terlaris dan Termurah Anti Luntur motif Parang Geni Biru Jahitan Reguler Fit",
+      "jenis": "Kemeja",
+      "motif": "Parang Geni Biru Jahitan Reguler Fit",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752422311756",
+      "nama_produk": "BATIK TULIS KEMEJA KATUN POLOS GB007KL",
+      "jenis": "Kain",
+      "motif": "Batik Tulis",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395796016203596",
+      "nama_produk": "BATIK TULIS KEMEJA KATUN POLOS GB022KP",
+      "jenis": "Kain",
+      "motif": "Batik Tulis",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752445380428",
+      "nama_produk": "BATIK TULIS KEMEJA ATBM SUTRA BARON POLOS GB020BP",
+      "jenis": "Kain",
+      "motif": "Batik Tulis",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731924608168200012",
+      "nama_produk": "ABSTRAK COKLAT Blouse Baju Batik Atasan Wanita Kerja Premium Modern Terbaru Elegant Katun Resleting Depan",
+      "jenis": "Blouse",
+      "motif": "Abstrak Coklat",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752354023244",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN LUKIS warna HITAM motif BANGAU WENGI QBRKtnLks050526 (1)",
+      "jenis": "Kain",
+      "motif": "Bangau Wengi Qbrktn Lks050526",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395769782536012",
+      "nama_produk": "BATIK TULIS KEMEJA KATUN POLOS GB012KP",
+      "jenis": "Kain",
+      "motif": "Batik Tulis",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752366933836",
+      "nama_produk": "BATIK TULIS KEMEJA KATUN POLOS GB021KP",
+      "jenis": "Kain",
+      "motif": "Batik Tulis",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395740444952396",
+      "nama_produk": "BATIK TULIS KEMEJA KATUN TANAHAN GB039KT",
+      "jenis": "Kain",
+      "motif": "Batik Tulis",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1730905033591850828",
+      "nama_produk": "PARANG SAWUNGGALING Baju Batik Pria Modern Bahan Katun Berlapis Furing Lengan Panjang dan Lengan Pendek warna Hitam Jahitan Reguler Fit",
+      "jenis": "Lainnya",
+      "motif": "Parang Sawunggaling",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395797348419404",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN TANAHAN motif SAHITYA LARASSATI warna HIJAU QBKTnhExc101125 (1)",
+      "jenis": "Kain",
+      "motif": "Sahitya Larassati",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395767209461580",
+      "nama_produk": "BATIK TULIS KEMEJA KATUN POLOS HB039KP",
+      "jenis": "Kemeja",
+      "motif": "Batik Tulis",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395740881946444",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS ATBM SUTERA BARON TANAHAN grade B motif SAWUNGGALING Warna ABU GBBrnTEXB(4)",
+      "jenis": "Kain",
+      "motif": "Sawunggaling",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752944895820",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN POLOS GUPALA BATIK motif SAWUNGGALING MERAK warna OLIVE KQBKtnPls051125(3)",
+      "jenis": "Kain",
+      "motif": "Sawunggaling Merak",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395755873503052",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN TANAHAN motif HONG PRADIPTA warna BEIGE NAVY QBKtnTExc290826(1)",
+      "jenis": "Kain",
+      "motif": "Hong Pradipta",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731931720699512652",
+      "nama_produk": "GENI SALJU TERRACOTA Blouse Baju Batik Atasan Wanita Kerja Premium Modern Terbaru Elegant Katun Resleting Depan",
+      "jenis": "Blouse",
+      "motif": "Geni Salju Terracota",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395756222089036",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN LUKIS warna KUNING motif TURANGGA KENCANA QBKtnLks150225 (1)",
+      "jenis": "Kain",
+      "motif": "Turangga Kencana Qbktn Lks150225",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729586801126770508",
+      "nama_produk": "MOTIF HEWAN ELANG BULAN PARANG NAVY atau BIRU DONKER Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Motif Hewan Elang Bulan Parang Navy Atau Biru Donker",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395756222744396",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS SUTRA BARON LUKIS motif Merak Biru KBPFBrnLks151125(1)",
+      "jenis": "Kain",
+      "motif": "Merak Biru Kbpfbrn Lks151125",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1730710362804881228",
+      "nama_produk": "GODOG KEMBANG LILAC Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Godog Kembang Lilac",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395769962956620",
+      "nama_produk": "Gupalabatik KAIN KEMEJA BATIK TULIS KATUN LUKIS warna BIRU motif SAMBA MEGA MENDUNG \"BPFKtn3DLks090726\" untuk Pria Bahan Katun Ukuran 2.60 x 1.15 meter",
+      "jenis": "Kemeja",
+      "motif": "Gupalabatik",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731886200554948428",
+      "nama_produk": "SAWUNGGALIG HONG KREM MOCA COKSU Blouse Baju Batik Atasan Wanita Kerja Premium Modern Terbaru Elegant Katun Resleting Depan",
+      "jenis": "Blouse",
+      "motif": "Sawunggalig Hong Krem Moca Coksu",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395767324673868",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA ATBM SUTRA BARON TANAHAN TANPA HEWAN QBBrnTTxtr17042026(5) Kain Pria Panjang Atasan Batik Modern Pekalongan Jawa Tengah",
+      "jenis": "Kain",
+      "motif": "Tidak tercatat",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395769835226956",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS BARON LUKIS GUPALA BATIK motif ELANG warna MERAH KPFBrnLks210925(1)",
+      "jenis": "Kain",
+      "motif": "Elang",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729724824287872844",
+      "nama_produk": "SAWUNGGALING GURDO Baju Batik Kemeja Pria Dewasa Modern Bahan Katun Primis Premium Nyaman dipakai Lengan Panjang dan Lengan Pendek Bahan Adem Nyaman Jahitan Reguler Fit",
+      "jenis": "Kemeja",
+      "motif": "Sawunggaling Gurdo",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395740203059020",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA KATUN TANAHAN motif LARAS KUSUMANTARA warna MAROM SOGAN KMBKStnPls250526(1) Kain Pria Panjang Atasan Batik Modern Pekalongan Jawa Tengah",
+      "jenis": "Kain",
+      "motif": "Laras Kusumantara",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752324859724",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS ATBM SUTERA BARON TANAHAN grade B motif BURUNG PHOENIX Warna SAGE GBBrnTEXB(2)",
+      "jenis": "Kain",
+      "motif": "Burung Phoenix",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395766927132492",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS ATBM SUTERA BARON POLOS A motif SAWUNGGALING KAWUNG KQBBrnPls091025(1)",
+      "jenis": "Kain",
+      "motif": "Sawunggaling Kawung Kqbbrn Pls091025",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395756530960204",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN POLOS GUPALA BATIK motif SAWUNGGALING PARANG warna MERAH KQBKtnPls250925(3)",
+      "jenis": "Kain",
+      "motif": "Sawunggaling Parang",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1729713365691107148",
+      "nama_produk": "Sarung Batik Hadroh Motif Iring Genjring Asli Pekalongan Kain Katun",
+      "jenis": "Sarung",
+      "motif": "Iring Genjring Asli Pekalongan",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395756935251788",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN POLOS GUPALA BATIK motif BURUNG warna HITAM SOGAN KQBKtnPls251125(1)",
+      "jenis": "Kain",
+      "motif": "Burung",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395740716926796",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA KATUN TANAHAN motif PARANGMERAK KUSUMA warna SOGAN KQBKTnhExc290525 (1) Kain Pria Panjang Atasan Batik Modern Pekalongan Jawa Tengah",
+      "jenis": "Kain",
+      "motif": "Parangmerak Kusuma",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395767183247180",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN TANAHAN motif BURUNG SAWUNGGALING SOGAN KQBKtnTnh051125(1)",
+      "jenis": "Kain",
+      "motif": "Tidak tercatat",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395796017710924",
+      "nama_produk": "BATIK TULIS KEMEJA KATUN POLOS GB015KP",
+      "jenis": "Kain",
+      "motif": "Batik Tulis",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752099678028",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA KATUN POLOS motif SEKAR MERAK warna NAVY QBKtnPrd160826(1) Kain Pria Panjang Atasan Batik Modern Pekalongan Jawa Tengah",
+      "jenis": "Kain",
+      "motif": "Sekar Merak",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395769962628940",
+      "nama_produk": "Gupala Kain Kemeja Batik Tulis ATBM Sutera Tanahan Motif Sawunggaling Parang Warna Kuning Hijau KRBBrnTAlm250925 Bahan ATBM Sutera Baron Ukuran 2.60 x 1.15 Meter Menerima Jasa Jahit By Request Batikmodern Batikpekalongan Tangan",
+      "jenis": "Kain",
+      "motif": "Sawunggaling Parang",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395797348550476",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN TANAHAN ALAM motif PISANBALI PARANG KQBKtnhAlm301025(2)",
+      "jenis": "Kain",
+      "motif": "Pisanbali Parang Kqbktnh Alm301025",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752323876684",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN LUKIS warna HITAM NAVY motif MACAN JAYANTARA BPFKtnLks180526 (1)",
+      "jenis": "Kain",
+      "motif": "Macan Jayantara Bpfktn Lks180526",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395756149606220",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA ATBM SUTRA BARON TANAHAN motif Merak warna Hijau KGB121125(1)",
+      "jenis": "Kain",
+      "motif": "Merak",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395769663850316",
+      "nama_produk": "Gupala Batik - Kain Kemeja Batik Tulis Sutra Baron Polos - Motif Sawunggaling warna Hitam Sogan",
+      "jenis": "Kain",
+      "motif": "Sawunggaling",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395796540360524",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS ATBM SUTERA TANAHAN motif PHOENIX warna PASTEL KQBBrnTExc240126(1)(1)",
+      "jenis": "Kain",
+      "motif": "Phoenix",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752462616396",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA KATUN TANAHAN motif DWIHONG JAYAKUSUMA warna OREN SOGAN KMBKStnPls250526(1) Kain Pria Panjang Atasan Batik Modern Pekalongan Jawa Tengah",
+      "jenis": "Kain",
+      "motif": "Dwihong Jayakusuma",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395755801282380",
+      "nama_produk": "BATIK TULIS KEMEJA KATUN TANAHAN GB037KT",
+      "jenis": "Kain",
+      "motif": "Batik Tulis",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395766941288268",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA ATBM SUTRA BARON TANAHAN motif BungaLotus warna Sogan KQB191225(1)",
+      "jenis": "Kain",
+      "motif": "Bunga Lotus",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1730654048441632588",
+      "nama_produk": "ABSTRAK COKLAT Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Abstrak Coklat",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395756453824332",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS ATBM SUTRA BARON motif SAWUNGGALING MERAK PARANG KQB-BrnPlsA-180924(2)",
+      "jenis": "Kain",
+      "motif": "Sawunggaling Merak Parang Kqb",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1730611594133669708",
+      "nama_produk": "KAWUNG ABSTRAK MUSTARD Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Kawung Abstrak Mustard",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395756223858508",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS ATBM SUTERA POLOS motif HONG WANA JATMIKA warna OLIVE KGBBrnPlsB260826(1)",
+      "jenis": "Kain",
+      "motif": "Hong Wana Jatmika",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395756454348620",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN LUKIS motif NAGA warna COKLAT KBPFKtnLks070126 (2)",
+      "jenis": "Kain",
+      "motif": "Naga",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395767294854988",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS ATBM SUTERA TANAHAN motif BURUNG HONG warna BIRU SOGAN",
+      "jenis": "Kain",
+      "motif": "Burung Hong",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395740201027404",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA ATBM SUTRA BARON TANAHAN TANPA HEWAN QBBrnTTxtr17042026(4) Kain Pria Panjang Atasan Batik Modern Pekalongan Jawa Tengah",
+      "jenis": "Kain",
+      "motif": "Tidak tercatat",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731591327305992012",
+      "nama_produk": "PISANBALI HITAM Baju Batik Pria Kemeja Dewasa Premium Modern Bahan Katun Premium Adem dan Nyaman dipakai jahitan Reguler Fit Lengan Panjang dan Lengan Pendek",
+      "jenis": "Kemeja",
+      "motif": "Pisanbali Hitam",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395752463009612",
+      "nama_produk": "Gupala KAIN BATIK TULIS KEMEJA ATBM SUTRA BARON TANAHAN SEKAR ARUM KIRANA QBBrnTTxtr17042026(1) Kain Pria Panjang Atasan Batik Modern Pekalongan Jawa Tengah",
+      "jenis": "Kain",
+      "motif": "Tidak tercatat",
+      "alasan": "tidak cocok"
+    },
+    {
+      "produk_id": "1731395795980093260",
+      "nama_produk": "KAIN KEMEJA BATIK TULIS KATUN POLOS GUPALA BATIK motif BURUNG MERAK warna SOFTBLUE KQBKtnPls051125(1)",
+      "jenis": "Kain",
+      "motif": "Burung Merak",
+      "alasan": "tidak cocok"
+    }
+  ],
+  "skuPriceAnomalies": [
+    {
+      "seller_sku": "HEM-MARTANDA PUTIH - L",
+      "jenis_masalah": "Harga normal bervariasi antar pesanan",
+      "nilai_unik": [
+        190000,
+        200000
+      ]
+    },
+    {
+      "seller_sku": "HEM-MARTANDA PUTIH - S",
+      "jenis_masalah": "Harga normal bervariasi antar pesanan",
+      "nilai_unik": [
+        190000,
+        200000
+      ]
+    },
+    {
+      "seller_sku": "HEM-MARTANDA PUTIH - XL",
+      "jenis_masalah": "Harga normal bervariasi antar pesanan",
+      "nilai_unik": [
+        190000,
+        200000
+      ]
+    },
+    {
+      "seller_sku": "KMJ-MARTANDA PUTIH - XL",
+      "jenis_masalah": "Harga normal bervariasi antar pesanan",
+      "nilai_unik": [
+        135000,
+        200000
+      ]
+    },
+    {
+      "seller_sku": "KMJ-MARTANDA PUTIH - XXXL (3L)",
+      "jenis_masalah": "Harga normal bervariasi antar pesanan",
+      "nilai_unik": [
+        150000,
+        200000
+      ]
+    }
+  ],
+  "skuPriceAnomalyCount": 5,
+  "notes": [
+    "Harga dihitung dari pesanan (1 Okt - 20 Nov 2026), bukan dari product list.",
+    "Pencocokan harga bersifat konservatif: hanya motif lengkap/alias/tanpa warna yang jelas.",
+    "Produk tanpa pasangan SKU yang cocok/ambigu tetap disertakan dengan harga kosong.",
+    "Penyebab umum tidak cocok: produk kain di product list tidak memiliki SKU kain di pesanan, jenis Blouse/Sarung tidak ada di SKU pesanan, atau warna/motif berbeda.",
+    "HPP, bahan, deskripsi, stok, dan foto belum ada di file DS; isi lewat template manual.",
+    "HPP bersifat internal; jangan dimasukkan ke korpus RAG pelanggan."
+  ]
+}

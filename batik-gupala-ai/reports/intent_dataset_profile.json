@@ -1,0 +1,14 @@
+{
+  "totalRows": 1291,
+  "classCounts": {
+    "tanya_produk": 300,
+    "tanya_penjualan": 297,
+    "di_luar_konteks": 240,
+    "tanya_pesanan": 234,
+    "tanya_keuangan": 220
+  },
+  "imbalanceRatioMaxMin": 1.36,
+  "isImbalanced": false,
+  "duplicateTextsRemoved": 9,
+  "sourceNote": "Disusun dari kosakata data Batik Gupala (motif, jenis produk, ukuran, provinsi, ekspedisi, pembayaran, istilah pesanan). Data mentah DS tidak memuat teks percakapan sehingga contoh pertanyaan dibangkitkan dari template lalu diverifikasi/dilabeli manual per intent."
+}

@@ -982,7 +982,10 @@ Konvensi lain:
 
 Dokumentasi pendukung:
 
-- [`docs/API_CONTRACT.md`](batik-gupala-app/docs/API_CONTRACT.md): kontrak API Back-End.
+- [`docs/API_CONTRACT.md`](batik-gupala-app/docs/API_CONTRACT.md): kontrak API Back-End, termasuk endpoint layanan Gen AI, format request/response, kode error, dan tabel riwayat `chat_log`.
 - [`docs/Product List Rules.md`](batik-gupala-app/docs/Product%20List%20Rules.md): aturan dan data dictionary file Product List.
+- [`batik-gupala-ai/README-AI.md`](batik-gupala-ai/README-AI.md): dokumentasi lengkap layanan Gen AI (asisten bisnis internal, model intent & sentimen, perbandingan model, penanganan imbalance, RAG PostgreSQL/pgvector, prompt, uji luar konteks, keamanan, integrasi widget chat web login-only, dan master produk/SKU dari data DS).
+- [`batik-gupala-ai/docs/PANDUAN_SENTIMEN.md`](batik-gupala-ai/docs/PANDUAN_SENTIMEN.md): status data ulasan (saat ini belum tersedia), panduan pengumpulan/pelabelan sentimen, dan hubungannya dengan master produk/HPP/harga/Q&A.
+- [`batik-gupala-ai/reports/master_produk_summary.md`](batik-gupala-ai/reports/master_produk_summary.md): ringkasan master produk & katalog SKU (132 produk, 141 SKU, 23 produk cocok harga, anomali harga, daftar kolom manual).
 
 © 2026 Batik Gupala. All Rights Reserved.

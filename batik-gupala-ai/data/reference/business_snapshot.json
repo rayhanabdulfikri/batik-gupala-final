@@ -1,0 +1,419 @@
+{
+  "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala: TikTok Shop @batikgupala (ekspor 1 Okt - 20 Nov 2026))",
+  "isDemo": true,
+  "coverage": {
+    "from": "2026-10-01",
+    "to": "2026-11-20",
+    "note": "Data demo ekspor TikTok Shop periode 2026-10-01 s.d. 2026-11-20; November 2026 belum lengkap (hanya sampai 20 November 2026)."
+  },
+  "availableMonths": [
+    {
+      "key": "2026-10",
+      "label": "Oktober 2026",
+      "complete": true,
+      "periodFrom": "2026-10-01",
+      "periodTo": "2026-10-31"
+    },
+    {
+      "key": "2026-11",
+      "label": "November 2026",
+      "complete": false,
+      "periodFrom": "2026-11-01",
+      "periodTo": "2026-11-20"
+    }
+  ],
+  "months": {
+    "2026-10": {
+      "label": "Oktober 2026",
+      "complete": true,
+      "periodFrom": "2026-10-01",
+      "periodTo": "2026-10-31",
+      "sales": {
+        "revenue": 99865139,
+        "grossSales": 158990000,
+        "discount": 59124861,
+        "orders": 569,
+        "units": 843,
+        "returnedUnits": 24,
+        "aov": 175509.91,
+        "revenuePerPcs": 118463.98
+      },
+      "orders": {
+        "allOrders": 679,
+        "countedOrders": 569,
+        "cancelledOrders": 110,
+        "cancellationRatePercent": 16.2,
+        "statusBreakdown": {
+          "Selesai": 564,
+          "Dibatalkan": 110,
+          "Dikirim": 5
+        }
+      },
+      "topProducts": [
+        {
+          "name": "Martanda Rentesan · Kemeja",
+          "revenue": 58364318,
+          "units": 484
+        },
+        {
+          "name": "Parang Godongan · Kemeja",
+          "revenue": 15301138,
+          "units": 132
+        },
+        {
+          "name": "Martanda Rentesan · Hem",
+          "revenue": 7468497,
+          "units": 66
+        },
+        {
+          "name": "Parang Godongan · Hem",
+          "revenue": 3672076,
+          "units": 33
+        },
+        {
+          "name": "Kusuma Lata · Kemeja",
+          "revenue": 3536050,
+          "units": 28
+        }
+      ],
+      "topMotifs": [
+        {
+          "name": "Martanda Rentesan",
+          "revenue": 65919808
+        },
+        {
+          "name": "Parang Godongan",
+          "revenue": 18973214
+        },
+        {
+          "name": "Kusuma Lata",
+          "revenue": 3736937
+        },
+        {
+          "name": "Sawunggaling Hong",
+          "revenue": 3401691
+        },
+        {
+          "name": "Patravali",
+          "revenue": 2778112
+        }
+      ],
+      "revenueByType": [
+        {
+          "name": "Kemeja",
+          "revenue": 85936427
+        },
+        {
+          "name": "Hem",
+          "revenue": 13642720
+        },
+        {
+          "name": "Kain",
+          "revenue": 285992
+        }
+      ],
+      "topSizesByUnits": [
+        {
+          "name": "L",
+          "units": 245
+        },
+        {
+          "name": "XL",
+          "units": 180
+        },
+        {
+          "name": "M",
+          "units": 173
+        },
+        {
+          "name": "XXL",
+          "units": 80
+        },
+        {
+          "name": "S",
+          "units": 63
+        }
+      ],
+      "topProvincesByOrders": [
+        {
+          "name": "Sumatera Selatan",
+          "orders": 82
+        },
+        {
+          "name": "Jawa Barat",
+          "orders": 63
+        },
+        {
+          "name": "Jawa Timur",
+          "orders": 62
+        },
+        {
+          "name": "Lampung",
+          "orders": 45
+        },
+        {
+          "name": "Jawa Tengah",
+          "orders": 45
+        }
+      ],
+      "topChannelsByOrders": [
+        {
+          "name": "Product cards",
+          "orders": 297
+        },
+        {
+          "name": "Videos",
+          "orders": 242
+        },
+        {
+          "name": "LIVE",
+          "orders": 45
+        }
+      ],
+      "topPaymentMethodsByOrders": [
+        {
+          "name": "Bayar di tempat",
+          "orders": 411
+        },
+        {
+          "name": "PayLater",
+          "orders": 67
+        },
+        {
+          "name": "QRIS",
+          "orders": 41
+        },
+        {
+          "name": "Transfer bank",
+          "orders": 28
+        },
+        {
+          "name": "DANA",
+          "orders": 16
+        }
+      ],
+      "topCouriersByOrders": [
+        {
+          "name": "J&T Express",
+          "orders": 566
+        },
+        {
+          "name": "J&T Cargo",
+          "orders": 3
+        }
+      ],
+      "earnings": {
+        "transactions": 665,
+        "revenue": 110510513,
+        "refund": -23517498,
+        "totalFee": -24846190,
+        "commission": -5216064,
+        "preorderFee": -309164,
+        "shipping": -1346720,
+        "settlement": 85702323
+      }
+    },
+    "2026-11": {
+      "label": "November 2026",
+      "complete": false,
+      "periodFrom": "2026-11-01",
+      "periodTo": "2026-11-20",
+      "sales": {
+        "revenue": 62126603,
+        "grossSales": 102700000,
+        "discount": 40573397,
+        "orders": 365,
+        "units": 544,
+        "returnedUnits": 0,
+        "aov": 170209.87,
+        "revenuePerPcs": 114203.31
+      },
+      "orders": {
+        "allOrders": 431,
+        "countedOrders": 365,
+        "cancelledOrders": 66,
+        "cancellationRatePercent": 15.31,
+        "statusBreakdown": {
+          "Dibatalkan": 66,
+          "Selesai": 176,
+          "Dikirim": 182,
+          "Perlu dikirim": 7
+        }
+      },
+      "topProducts": [
+        {
+          "name": "Martanda Rentesan · Kemeja",
+          "revenue": 36446320,
+          "units": 314
+        },
+        {
+          "name": "Parang Godongan · Kemeja",
+          "revenue": 8946113,
+          "units": 83
+        },
+        {
+          "name": "Martanda Rentesan · Hem",
+          "revenue": 3893527,
+          "units": 34
+        },
+        {
+          "name": "Sawunggaling Hong · Kemeja",
+          "revenue": 3770046,
+          "units": 30
+        },
+        {
+          "name": "Parang Godongan · Hem",
+          "revenue": 1906043,
+          "units": 19
+        }
+      ],
+      "topMotifs": [
+        {
+          "name": "Martanda Rentesan",
+          "revenue": 40339847
+        },
+        {
+          "name": "Parang Godongan",
+          "revenue": 10852156
+        },
+        {
+          "name": "Sawunggaling Hong",
+          "revenue": 5010117
+        },
+        {
+          "name": "Geometry Emerald",
+          "revenue": 1543040
+        },
+        {
+          "name": "Kusuma Lata",
+          "revenue": 1262600
+        }
+      ],
+      "revenueByType": [
+        {
+          "name": "Kemeja",
+          "revenue": 53633918
+        },
+        {
+          "name": "Hem",
+          "revenue": 8492685
+        }
+      ],
+      "topSizesByUnits": [
+        {
+          "name": "L",
+          "units": 168
+        },
+        {
+          "name": "XL",
+          "units": 144
+        },
+        {
+          "name": "M",
+          "units": 77
+        },
+        {
+          "name": "XXL",
+          "units": 49
+        },
+        {
+          "name": "S",
+          "units": 42
+        }
+      ],
+      "topProvincesByOrders": [
+        {
+          "name": "Jawa Barat",
+          "orders": 56
+        },
+        {
+          "name": "Sumatera Selatan",
+          "orders": 39
+        },
+        {
+          "name": "Lampung",
+          "orders": 33
+        },
+        {
+          "name": "Sumatera Utara",
+          "orders": 32
+        },
+        {
+          "name": "Riau",
+          "orders": 31
+        }
+      ],
+      "topChannelsByOrders": [
+        {
+          "name": "Product cards",
+          "orders": 204
+        },
+        {
+          "name": "Videos",
+          "orders": 147
+        },
+        {
+          "name": "LIVE",
+          "orders": 21
+        }
+      ],
+      "topPaymentMethodsByOrders": [
+        {
+          "name": "Bayar di tempat",
+          "orders": 283
+        },
+        {
+          "name": "QRIS",
+          "orders": 31
+        },
+        {
+          "name": "PayLater",
+          "orders": 30
+        },
+        {
+          "name": "Transfer bank",
+          "orders": 10
+        },
+        {
+          "name": "TikTok Shop Balance",
+          "orders": 4
+        }
+      ],
+      "topCouriersByOrders": [
+        {
+          "name": "J&T Express",
+          "orders": 358
+        }
+      ],
+      "earnings": {
+        "transactions": 297,
+        "revenue": 44539573,
+        "refund": -11162999,
+        "totalFee": -10190659,
+        "commission": -2102268,
+        "preorderFee": -310059,
+        "shipping": -449270,
+        "settlement": 34572914
+      }
+    }
+  },
+  "account": {
+    "withdrawals": {
+      "count": 63,
+      "totalWithdrawn": 339367130,
+      "statuses": {
+        "Transferred": 63
+      }
+    },
+    "unsettled": {
+      "count": 176,
+      "estimatedSettlement": 20120989,
+      "estimatedFee": -5694737
+    }
+  },
+  "notes": [
+    "Angka penjualan bulanan dihitung dari pesanan berstatus selain Dibatalkan, dikurangi porsi unit yang diretur.",
+    "Data HPP dan laba bersih tidak tersedia pada ringkasan demo ini; jangan mengarang angkanya.",
+    "Data periode setelah 20 November 2026 belum tersedia."
+  ]
+}

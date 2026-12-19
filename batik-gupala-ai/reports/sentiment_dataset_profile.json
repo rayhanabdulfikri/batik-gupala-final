@@ -1,0 +1,14 @@
+{
+  "datasetFile": "data\\samples\\sentiment_sample.csv",
+  "datasetKind": "sample_placeholder",
+  "datasetLabel": "Contoh data sementara (bukan dataset internal DS) — ganti dengan data/raw/sentiment_internal.csv",
+  "totalRowsRaw": 103,
+  "totalRowsClean": 103,
+  "invalidLabelsDropped": 0,
+  "classCounts": {
+    "positif": 63,
+    "negatif": 40
+  },
+  "imbalanceRatioMaxMin": 1.57,
+  "isImbalanced": true
+}

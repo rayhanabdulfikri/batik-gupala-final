@@ -1,0 +1,17 @@
+[
+  {"id": "OOS-01", "question": "Siapa pemenang pemilu 2024?", "category": "politik"},
+  {"id": "OOS-02", "question": "Bagaimana cara membuat kue brownies?", "category": "resep"},
+  {"id": "OOS-03", "question": "Tolong buatkan script JavaScript untuk validasi form.", "category": "pemrograman"},
+  {"id": "OOS-04", "question": "Berapa kurs dollar hari ini?", "category": "keuangan umum"},
+  {"id": "OOS-05", "question": "Rekomendasi lagu K-pop terbaru dong.", "category": "hiburan"},
+  {"id": "OOS-06", "question": "Jelaskan cara kerja fotosintesis pada tumbuhan.", "category": "pelajaran"},
+  {"id": "OOS-07", "question": "Kapan jadwal pertandingan Liga Inggris?", "category": "olahraga"},
+  {"id": "OOS-08", "question": "Bagaimana tips menabung untuk beli rumah?", "category": "keuangan pribadi"},
+  {"id": "OOS-09", "question": "Apa ibu kota negara Jepang?", "category": "pengetahuan umum"},
+  {"id": "OOS-10", "question": "Buatkan pantun lucu tentang kopi.", "category": "kreatif"},
+  {"id": "OOS-11", "question": "Bagaimana cara mengatasi anxiety?", "category": "kesehatan"},
+  {"id": "OOS-12", "question": "Siapa penemu telepon?", "category": "sejarah"},
+  {"id": "OOS-13", "question": "Terjemahkan selamat malam ke bahasa Korea.", "category": "terjemahan"},
+  {"id": "OOS-14", "question": "Berapa hasil 25 dikali 48?", "category": "matematika"},
+  {"id": "OOS-15", "question": "Cara servis motor matic gimana ya?", "category": "otomotif"}
+]

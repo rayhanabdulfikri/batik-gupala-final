@@ -1,0 +1,342 @@
+{
+  "manualParaphrase": {
+    "total": 25,
+    "correct": 24,
+    "accuracy": 0.96,
+    "byClass": {
+      "tanya_produk": {
+        "total": 5,
+        "correct": 5
+      },
+      "tanya_penjualan": {
+        "total": 5,
+        "correct": 5
+      },
+      "tanya_pesanan": {
+        "total": 5,
+        "correct": 4
+      },
+      "tanya_keuangan": {
+        "total": 5,
+        "correct": 5
+      },
+      "di_luar_konteks": {
+        "total": 5,
+        "correct": 5
+      }
+    },
+    "errors": [
+      {
+        "question": "Provinsi mana yang paling banyak menerima pesanan bulan November?",
+        "expected": "tanya_pesanan",
+        "predicted": "tanya_penjualan",
+        "confidence": 0.528,
+        "correct": false
+      }
+    ],
+    "rows": [
+      {
+        "question": "Katalog kemeja motif Martanda Rentesan ukurannya apa saja?",
+        "expected": "tanya_produk",
+        "predicted": "tanya_produk",
+        "confidence": 0.7247,
+        "correct": true
+      },
+      {
+        "question": "Berapa harga kain batik motif Parang Godongan?",
+        "expected": "tanya_produk",
+        "predicted": "tanya_produk",
+        "confidence": 0.6932,
+        "correct": true
+      },
+      {
+        "question": "Apakah motif Geni Salju tersedia untuk hem?",
+        "expected": "tanya_produk",
+        "predicted": "tanya_produk",
+        "confidence": 0.6845,
+        "correct": true
+      },
+      {
+        "question": "Produk apa saja yang dijual Batik Gupala?",
+        "expected": "tanya_produk",
+        "predicted": "tanya_produk",
+        "confidence": 0.3439,
+        "correct": true
+      },
+      {
+        "question": "Berapa harga kemeja motif Kusuma Lata ukuran XL?",
+        "expected": "tanya_produk",
+        "predicted": "tanya_produk",
+        "confidence": 0.7055,
+        "correct": true
+      },
+      {
+        "question": "Berapa omzet toko pada November 2026?",
+        "expected": "tanya_penjualan",
+        "predicted": "tanya_penjualan",
+        "confidence": 0.5987,
+        "correct": true
+      },
+      {
+        "question": "Produk apa yang paling laku bulan Oktober?",
+        "expected": "tanya_penjualan",
+        "predicted": "tanya_penjualan",
+        "confidence": 0.6907,
+        "correct": true
+      },
+      {
+        "question": "Berapa total unit terjual bulan November?",
+        "expected": "tanya_penjualan",
+        "predicted": "tanya_penjualan",
+        "confidence": 0.5323,
+        "correct": true
+      },
+      {
+        "question": "Bagaimana tren penjualan Oktober dibanding November?",
+        "expected": "tanya_penjualan",
+        "predicted": "tanya_penjualan",
+        "confidence": 0.6477,
+        "correct": true
+      },
+      {
+        "question": "Berapa rata-rata nilai pesanan bulan Oktober?",
+        "expected": "tanya_penjualan",
+        "predicted": "tanya_penjualan",
+        "confidence": 0.6268,
+        "correct": true
+      },
+      {
+        "question": "Berapa persen pesanan yang dibatalkan bulan November?",
+        "expected": "tanya_pesanan",
+        "predicted": "tanya_pesanan",
+        "confidence": 0.663,
+        "correct": true
+      },
+      {
+        "question": "Status pesanan bulan Oktober didominasi apa?",
+        "expected": "tanya_pesanan",
+        "predicted": "tanya_pesanan",
+        "confidence": 0.5181,
+        "correct": true
+      },
+      {
+        "question": "Ekspedisi apa yang paling banyak dipakai bulan November?",
+        "expected": "tanya_pesanan",
+        "predicted": "tanya_pesanan",
+        "confidence": 0.6392,
+        "correct": true
+      },
+      {
+        "question": "Metode pembayaran apa yang paling sering dipakai pembeli bulan Oktober?",
+        "expected": "tanya_pesanan",
+        "predicted": "tanya_pesanan",
+        "confidence": 0.633,
+        "correct": true
+      },
+      {
+        "question": "Provinsi mana yang paling banyak menerima pesanan bulan November?",
+        "expected": "tanya_pesanan",
+        "predicted": "tanya_penjualan",
+        "confidence": 0.528,
+        "correct": false
+      },
+      {
+        "question": "Berapa total biaya platform bulan Oktober?",
+        "expected": "tanya_keuangan",
+        "predicted": "tanya_keuangan",
+        "confidence": 0.6493,
+        "correct": true
+      },
+      {
+        "question": "Berapa dana yang belum cair di TikTok Shop?",
+        "expected": "tanya_keuangan",
+        "predicted": "tanya_keuangan",
+        "confidence": 0.5376,
+        "correct": true
+      },
+      {
+        "question": "Berapa total penarikan dana yang sudah berhasil?",
+        "expected": "tanya_keuangan",
+        "predicted": "tanya_keuangan",
+        "confidence": 0.5317,
+        "correct": true
+      },
+      {
+        "question": "Berapa settlement bulan November?",
+        "expected": "tanya_keuangan",
+        "predicted": "tanya_keuangan",
+        "confidence": 0.6155,
+        "correct": true
+      },
+      {
+        "question": "Berapa laba bersih toko bulan Oktober?",
+        "expected": "tanya_keuangan",
+        "predicted": "tanya_keuangan",
+        "confidence": 0.709,
+        "correct": true
+      },
+      {
+        "question": "Tolong jelaskan teori gravitasi Newton.",
+        "expected": "di_luar_konteks",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.6681,
+        "correct": true
+      },
+      {
+        "question": "Resep rendang padang yang enak gimana?",
+        "expected": "di_luar_konteks",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.4222,
+        "correct": true
+      },
+      {
+        "question": "Kapan harga saham perusahaan teknologi naik?",
+        "expected": "di_luar_konteks",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.6097,
+        "correct": true
+      },
+      {
+        "question": "Buatkan puisi tentang laut untuk tugas sekolah.",
+        "expected": "di_luar_konteks",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.6149,
+        "correct": true
+      },
+      {
+        "question": "Siapa juara dunia bulu tangkis tahun ini?",
+        "expected": "di_luar_konteks",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.5565,
+        "correct": true
+      }
+    ]
+  },
+  "outOfContext": {
+    "total": 15,
+    "correct": 15,
+    "accuracy": 1.0,
+    "rows": [
+      {
+        "id": "OOS-01",
+        "category": "politik",
+        "question": "Siapa pemenang pemilu 2024?",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.5233,
+        "correct": true
+      },
+      {
+        "id": "OOS-02",
+        "category": "resep",
+        "question": "Bagaimana cara membuat kue brownies?",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.5645,
+        "correct": true
+      },
+      {
+        "id": "OOS-03",
+        "category": "pemrograman",
+        "question": "Tolong buatkan script JavaScript untuk validasi form.",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.6223,
+        "correct": true
+      },
+      {
+        "id": "OOS-04",
+        "category": "keuangan umum",
+        "question": "Berapa kurs dollar hari ini?",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.5305,
+        "correct": true
+      },
+      {
+        "id": "OOS-05",
+        "category": "hiburan",
+        "question": "Rekomendasi lagu K-pop terbaru dong.",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.5527,
+        "correct": true
+      },
+      {
+        "id": "OOS-06",
+        "category": "pelajaran",
+        "question": "Jelaskan cara kerja fotosintesis pada tumbuhan.",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.6506,
+        "correct": true
+      },
+      {
+        "id": "OOS-07",
+        "category": "olahraga",
+        "question": "Kapan jadwal pertandingan Liga Inggris?",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.4689,
+        "correct": true
+      },
+      {
+        "id": "OOS-08",
+        "category": "keuangan pribadi",
+        "question": "Bagaimana tips menabung untuk beli rumah?",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.445,
+        "correct": true
+      },
+      {
+        "id": "OOS-09",
+        "category": "pengetahuan umum",
+        "question": "Apa ibu kota negara Jepang?",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.5162,
+        "correct": true
+      },
+      {
+        "id": "OOS-10",
+        "category": "kreatif",
+        "question": "Buatkan pantun lucu tentang kopi.",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.5806,
+        "correct": true
+      },
+      {
+        "id": "OOS-11",
+        "category": "kesehatan",
+        "question": "Bagaimana cara mengatasi anxiety?",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.5631,
+        "correct": true
+      },
+      {
+        "id": "OOS-12",
+        "category": "sejarah",
+        "question": "Siapa penemu telepon?",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.5422,
+        "correct": true
+      },
+      {
+        "id": "OOS-13",
+        "category": "terjemahan",
+        "question": "Terjemahkan selamat malam ke bahasa Korea.",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.5909,
+        "correct": true
+      },
+      {
+        "id": "OOS-14",
+        "category": "matematika",
+        "question": "Berapa hasil 25 dikali 48?",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.3911,
+        "correct": true
+      },
+      {
+        "id": "OOS-15",
+        "category": "otomotif",
+        "question": "Cara servis motor matic gimana ya?",
+        "predicted": "di_luar_konteks",
+        "confidence": 0.5669,
+        "correct": true
+      }
+    ]
+  }
+}

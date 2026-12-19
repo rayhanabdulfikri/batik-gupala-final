@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asisten Bisnis Batik Gupala — Widget Lokal</title>
+  <style>
+    :root {
+      --brown-900: #2b1a0e;
+      --brown-800: #3d2614;
+      --brown-700: #5a3a1e;
+      --gold-600: #b8862b;
+      --gold-500: #d4a24a;
+      --gold-100: #f7edd8;
+      --cream: #fbf6ec;
+      --ink: #24170d;
+      --muted: #7a6a58;
+      --line: #e8dcc6;
+      --danger: #a12d1f;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(212,162,74,.20), transparent 32%),
+        radial-gradient(circle at 88% 92%, rgba(90,58,30,.16), transparent 36%),
+        var(--cream);
+    }
+
+    /* ---------- Latar demo dashboard (dekoratif) ---------- */
+    .demo-page { max-width: 1120px; margin: 0 auto; padding: 28px 22px 120px; opacity: .9; }
+    .demo-head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+    .demo-logo {
+      width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center;
+      background: linear-gradient(135deg, var(--brown-700), var(--brown-900));
+      color: var(--gold-500); font-weight: 800; font-size: 15px;
+    }
+    .demo-title { font-weight: 700; font-size: 16px; }
+    .demo-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .demo-chip {
+      margin-left: auto; font-size: 11px; padding: 6px 10px; border-radius: 999px;
+      background: #fff; border: 1px solid var(--line); color: var(--muted);
+    }
+    .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+    .card {
+      background: #fffdf8; border: 1px solid var(--line); border-radius: 14px;
+      padding: 15px 16px; box-shadow: 0 6px 18px rgba(43,26,14,.05);
+    }
+    .card .label { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+    .card .value { font-size: 21px; font-weight: 700; margin-top: 6px; color: var(--brown-800); }
+    .card .hint { font-size: 11px; color: var(--muted); margin-top: 5px; }
+    .demo-note {
+      margin-top: 18px; font-size: 12.5px; color: var(--muted);
+      background: rgba(255,255,255,.7); border: 1px dashed #e0d2b8;
+      border-radius: 12px; padding: 12px 14px; max-width: 560px; line-height: 1.55;
+    }
+    .demo-note b { color: var(--brown-700); }
+    @media (max-width: 760px) { .cards { grid-template-columns: repeat(2, 1fr); } }
+
+    /* ---------- Widget chat ---------- */
+    .widget { position: fixed; right: 22px; bottom: 22px; z-index: 9999; }
+
+    .launcher {
+      width: 60px; height: 60px; border-radius: 50%; border: none; cursor: pointer;
+      background: linear-gradient(135deg, var(--brown-700), var(--brown-900));
+      color: var(--gold-500); display: grid; place-items: center;
+      box-shadow: 0 12px 28px rgba(43,26,14,.32), 0 0 0 5px rgba(212,162,74,.16);
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .launcher:hover { transform: translateY(-2px) scale(1.03); box-shadow: 0 16px 34px rgba(43,26,14,.38), 0 0 0 6px rgba(212,162,74,.20); }
+    .launcher svg { width: 27px; height: 27px; }
+    .launcher .icon-close { display: none; }
+    .widget.open .launcher .icon-chat { display: none; }
+    .widget.open .launcher .icon-close { display: block; }
+    .launcher .dot {
+      position: absolute; top: 2px; right: 2px; width: 13px; height: 13px;
+      border-radius: 50%; background: #3fb27f; border: 2.5px solid var(--cream);
+    }
+
+    .panel {
+      position: absolute; right: 0; bottom: 76px;
+      width: 392px; height: min(620px, calc(100vh - 120px));
+      background: #fffdf8; border: 1px solid var(--line); border-radius: 18px;
+      box-shadow: 0 26px 60px rgba(43,26,14,.26);
+      display: flex; flex-direction: column; overflow: hidden;
+      opacity: 0; visibility: hidden; transform: translateY(14px) scale(.97);
+      transform-origin: bottom right;
+      transition: opacity .18s ease, transform .18s ease, visibility .18s;
+    }
+    .widget.open .panel { opacity: 1; visibility: visible; transform: translateY(0) scale(1); }
+
+    .panel-head {
+      background: linear-gradient(135deg, var(--brown-900), var(--brown-700));
+      color: #fff; padding: 14px 15px; display: flex; align-items: center; gap: 11px;
+    }
+    .panel-logo {
+      width: 38px; height: 38px; border-radius: 11px; flex: 0 0 auto;
+      background: var(--gold-500); color: var(--brown-900);
+      display: grid; place-items: center; font-weight: 800; font-size: 14px;
+    }
+    .panel-title { font-size: 14px; font-weight: 700; line-height: 1.2; }
+    .panel-status { font-size: 11px; color: #e9d8bd; margin-top: 3px; display: flex; align-items: center; gap: 5px; }
+    .panel-status .live { width: 7px; height: 7px; border-radius: 50%; background: #57c99a; display: inline-block; }
+    .panel-head .head-actions { margin-left: auto; display: flex; gap: 5px; align-items: center; }
+    .model-select {
+      max-width: 108px; height: 28px; border-radius: 8px; cursor: pointer;
+      background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18);
+      color: #f2e4cd; font-size: 10.5px; padding: 0 4px; outline: none;
+    }
+    .model-select option { color: #2b1a0e; background: #fff; }
+    .icon-btn {
+      width: 28px; height: 28px; border-radius: 8px; cursor: pointer;
+      background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.18);
+      color: #f2e4cd; display: grid; place-items: center; font-size: 13px;
+    }
+    .icon-btn:hover { background: rgba(255,255,255,.18); }
+
+    .key-bar {
+      display: none; gap: 8px; padding: 8px 13px; align-items: center;
+      background: #f3e9d6; border-bottom: 1px solid var(--line);
+    }
+    .key-bar.open { display: flex; }
+    .key-bar label { font-size: 11px; color: var(--brown-700); white-space: nowrap; }
+    .key-bar input {
+      flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 7px;
+      padding: 5px 8px; font-size: 11.5px; background: #fff;
+    }
+
+    .chat { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+    .row { display: flex; gap: 7px; align-items: flex-end; }
+    .row.user { justify-content: flex-end; }
+    .avatar {
+      width: 26px; height: 26px; border-radius: 8px; flex: 0 0 auto;
+      display: grid; place-items: center; font-size: 10.5px; font-weight: 700;
+      background: var(--brown-700); color: #fff;
+    }
+    .bubble {
+      max-width: 82%; padding: 9px 12px; border-radius: 13px;
+      line-height: 1.48; font-size: 13px; overflow-wrap: anywhere;
+    }
+    .bot .bubble {
+      background: #fff; border: 1px solid var(--line); border-bottom-left-radius: 4px;
+      box-shadow: 0 2px 5px rgba(43,26,14,.05);
+    }
+    .user .bubble {
+      background: linear-gradient(135deg, var(--brown-700), var(--brown-800));
+      color: #fff; border-bottom-right-radius: 4px;
+    }
+    .meta {
+      margin-top: 7px; padding-top: 6px; border-top: 1px dashed var(--line);
+      display: flex; flex-wrap: wrap; gap: 5px; font-size: 10px; color: var(--muted);
+    }
+    .meta .pill { background: var(--gold-100); color: var(--brown-700); border-radius: 999px; padding: 2px 7px; }
+    .sources { margin-top: 6px; display: flex; flex-direction: column; gap: 3px; }
+    .source {
+      font-size: 10.5px; color: var(--brown-700); background: #faf3e4;
+      border: 1px solid #efe2c8; border-radius: 7px; padding: 4px 7px;
+    }
+    .notice { margin-top: 6px; font-size: 10.5px; color: var(--muted); font-style: italic; }
+    .error .bubble { background: #fdeceb; border-color: #f3c3bd; color: var(--danger); }
+    .typing { display: inline-flex; gap: 4px; padding: 3px 2px; }
+    .typing span {
+      width: 6px; height: 6px; border-radius: 50%; background: var(--gold-600);
+      animation: blink 1.2s infinite ease-in-out;
+    }
+    .typing span:nth-child(2) { animation-delay: .18s; }
+    .typing span:nth-child(3) { animation-delay: .36s; }
+    @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+
+    .suggestions { display: flex; gap: 6px; flex-wrap: wrap; padding: 0 13px 9px; }
+    .chip {
+      border: 1px solid #e2d2b5; background: #fffaf0; color: var(--brown-700);
+      border-radius: 999px; padding: 5px 9px; font-size: 11px; cursor: pointer;
+      transition: background .15s ease, border-color .15s ease;
+    }
+    .chip:hover { background: var(--gold-100); border-color: var(--gold-500); }
+
+    form {
+      display: flex; gap: 7px; padding: 10px 12px 12px;
+      border-top: 1px solid var(--line); background: #fff;
+    }
+    textarea {
+      flex: 1; resize: none; border: 1px solid var(--line); border-radius: 10px;
+      padding: 8px 10px; font: inherit; font-size: 13px; max-height: 96px;
+      background: #fffdf8; color: var(--ink); outline: none;
+    }
+    textarea:focus { border-color: var(--gold-500); box-shadow: 0 0 0 3px rgba(212,162,74,.15); }
+    button.send {
+      border: none; border-radius: 10px; padding: 0 14px; cursor: pointer;
+      background: linear-gradient(135deg, var(--gold-600), var(--gold-500));
+      color: var(--brown-900); font-weight: 700; font-size: 12px;
+    }
+    button.send:hover { filter: brightness(1.05); }
+    button.send:disabled { opacity: .55; cursor: not-allowed; }
+    .footnote { font-size: 9.5px; color: #9a8a76; text-align: center; padding: 0 10px 7px; background: #fff; }
+
+    @media (max-width: 520px) {
+      .widget { right: 14px; bottom: 14px; }
+      .panel {
+        position: fixed; inset: 0; width: 100%; height: 100%; border-radius: 0;
+        border: none; bottom: 0; transform-origin: center;
+      }
+      .widget.open .panel { transform: none; }
+      .launcher { position: fixed; }
+      .bubble { max-width: 88%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="demo-page" aria-hidden="true">
+    <div class="demo-head">
+      <div class="demo-logo">BG</div>
+      <div>
+        <div class="demo-title">Gupala Business Hub</div>
+        <div class="demo-sub">Demo tampilan — widget chat ada di pojok kanan bawah</div>
+      </div>
+      <div class="demo-chip">Mode lokal</div>
+    </div>
+    <div class="cards">
+      <div class="card"><div class="label">Revenue</div><div class="value">Rp62,1 jt</div><div class="hint">1–20 Nov 2026</div></div>
+      <div class="card"><div class="label">Pesanan</div><div class="value">365</div><div class="hint">aktif</div></div>
+      <div class="card"><div class="label">Unit terjual</div><div class="value">544</div><div class="hint">pcs</div></div>
+      <div class="card"><div class="label">Pembatalan</div><div class="value">15,31%</div><div class="hint">66 pesanan</div></div>
+    </div>
+    <div class="demo-note">
+      Ini halaman demo lokal untuk mencoba <b>Asisten Bisnis Batik Gupala</b>. Klik tombol bulat di
+      pojok kanan bawah untuk membuka pop-up chat. Widget memanggil <code>POST /chat</code> pada
+      layanan AI yang sama dan menampilkan intent, route, sumber data, serta latensi.
+    </div>
+  </div>
+
+  <div class="widget" id="widget">
+    <div class="panel" id="panel" role="dialog" aria-label="Asisten Bisnis Batik Gupala" aria-hidden="true">
+      <div class="panel-head">
+        <div class="panel-logo">BG</div>
+        <div>
+          <div class="panel-title">Asisten Bisnis Batik Gupala</div>
+          <div class="panel-status"><span class="live"></span> Online · data internal toko</div>
+        </div>
+        <div class="head-actions">
+          <select class="model-select" id="modelSelect" title="Pilih model AI untuk uji" aria-label="Pilih model AI">
+            <option value="auto">Auto</option>
+            <option value="dattio">DeepSeek</option>
+            <option value="gemini">Gemini</option>
+          </select>
+          <button class="icon-btn" type="button" id="keyToggle" title="Atur kunci internal" aria-label="Atur kunci internal">🔑</button>
+          <button class="icon-btn" type="button" id="closeBtn" title="Tutup" aria-label="Tutup chat">✕</button>
+        </div>
+      </div>
+
+      <div class="key-bar" id="keyBar">
+        <label for="apiKey">X-Internal-Key</label>
+        <input id="apiKey" type="password" placeholder="isi hanya jika AI_SERVICE_KEY aktif" autocomplete="off" />
+      </div>
+
+      <div class="chat" id="chat" aria-live="polite"></div>
+
+      <div class="suggestions" id="suggestions">
+        <button class="chip" type="button">Penjualan November 2026?</button>
+        <button class="chip" type="button">Produk terlaris Oktober?</button>
+        <button class="chip" type="button">Biaya platform Oktober?</button>
+        <button class="chip" type="button">Dana belum cair?</button>
+      </div>
+
+      <form id="chatForm">
+        <textarea id="input" rows="1" maxlength="1000" placeholder="Tulis pertanyaan bisnis…" required></textarea>
+        <button class="send" id="sendBtn" type="submit">Kirim</button>
+      </form>
+      <div class="footnote">Hanya untuk pengguna internal Batik Gupala</div>
+    </div>
+
+    <button class="launcher" id="launcher" type="button" aria-label="Buka asisten bisnis" aria-expanded="false">
+      <span class="dot"></span>
+      <svg class="icon-chat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+      </svg>
+      <svg class="icon-close" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <path d="M6 6l12 12M18 6L6 18"/>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    const widget = document.getElementById('widget');
+    const panel = document.getElementById('panel');
+    const launcher = document.getElementById('launcher');
+    const closeBtn = document.getElementById('closeBtn');
+    const chat = document.getElementById('chat');
+    const form = document.getElementById('chatForm');
+    const input = document.getElementById('input');
+    const sendBtn = document.getElementById('sendBtn');
+    const apiKeyInput = document.getElementById('apiKey');
+    const keyBar = document.getElementById('keyBar');
+    const modelSelect = document.getElementById('modelSelect');
+    let started = false;
+    let busy = false;
+
+    const savedKey = sessionStorage.getItem('gupala_ai_key') || '';
+    apiKeyInput.value = savedKey;
+    apiKeyInput.addEventListener('input', () => {
+      sessionStorage.setItem('gupala_ai_key', apiKeyInput.value.trim());
+    });
+
+    const savedModel = sessionStorage.getItem('gupala_ai_model') || 'auto';
+    if (['auto', 'dattio', 'gemini'].includes(savedModel)) modelSelect.value = savedModel;
+    modelSelect.addEventListener('change', () => {
+      sessionStorage.setItem('gupala_ai_model', modelSelect.value);
+    });
+    document.getElementById('keyToggle').addEventListener('click', () => {
+      keyBar.classList.toggle('open');
+    });
+
+    function toggleWidget(force) {
+      const open = typeof force === 'boolean' ? force : !widget.classList.contains('open');
+      widget.classList.toggle('open', open);
+      launcher.setAttribute('aria-expanded', String(open));
+      panel.setAttribute('aria-hidden', String(!open));
+      if (open) {
+        if (!started) {
+          started = true;
+          addBotMessage({
+            answer: 'Halo! Saya Asisten Bisnis internal Batik Gupala. Silakan bertanya seputar penjualan, pesanan, keuangan, atau produk toko. Data demo mencakup 1 Oktober–20 November 2026 (November belum lengkap).',
+            intent: 'sapaan',
+            route: 'awal',
+            model: 'ui',
+            latencyMs: 0,
+            sources: []
+          });
+        }
+        setTimeout(() => input.focus(), 180);
+      }
+    }
+
+    launcher.addEventListener('click', () => toggleWidget());
+    closeBtn.addEventListener('click', () => toggleWidget(false));
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && widget.classList.contains('open')) toggleWidget(false);
+    });
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatAnswer(text) {
+      return escapeHtml(text)
+        .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+        .replace(/\n/g, '<br>');
+    }
+
+    function scrollToBottom() {
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function addUserMessage(text) {
+      const row = document.createElement('div');
+      row.className = 'row user';
+      row.innerHTML = '<div class="bubble"></div>';
+      row.querySelector('.bubble').textContent = text;
+      chat.appendChild(row);
+      scrollToBottom();
+    }
+
+    function addBotMessage(data) {
+      const row = document.createElement('div');
+      row.className = 'row bot';
+      row.innerHTML = '<div class="avatar">AI</div><div class="bubble"></div>';
+      const bubble = row.querySelector('.bubble');
+      bubble.innerHTML = formatAnswer(data.answer || 'Tidak ada jawaban.');
+
+      const meta = document.createElement('div');
+      meta.className = 'meta';
+      [
+        'Intent: ' + (data.intent || '-'),
+        'Route: ' + (data.route || '-'),
+        'Model: ' + (data.model || '-'),
+        (data.latencyMs != null ? data.latencyMs + ' ms' : '')
+      ].filter(Boolean).forEach((label) => {
+        const pill = document.createElement('span');
+        pill.className = 'pill';
+        pill.textContent = label;
+        meta.appendChild(pill);
+      });
+      bubble.appendChild(meta);
+
+      if (Array.isArray(data.sources) && data.sources.length > 0) {
+        const sources = document.createElement('div');
+        sources.className = 'sources';
+        data.sources.slice(0, 4).forEach((item, index) => {
+          const div = document.createElement('div');
+          div.className = 'source';
+          div.innerHTML = '<b>[' + (index + 1) + ']</b> ';
+          div.appendChild(document.createTextNode((item.title || item.id || 'Sumber') + (item.source ? ' — ' + item.source : '')));
+          sources.appendChild(div);
+        });
+        bubble.appendChild(sources);
+      }
+
+      if (data.notice) {
+        const notice = document.createElement('div');
+        notice.className = 'notice';
+        notice.textContent = data.notice;
+        bubble.appendChild(notice);
+      }
+
+      chat.appendChild(row);
+      scrollToBottom();
+    }
+
+    function addErrorMessage(message) {
+      const row = document.createElement('div');
+      row.className = 'row bot error';
+      row.innerHTML = '<div class="avatar">!</div><div class="bubble"></div>';
+      row.querySelector('.bubble').textContent = message;
+      chat.appendChild(row);
+      scrollToBottom();
+    }
+
+    function addTyping() {
+      const row = document.createElement('div');
+      row.className = 'row bot';
+      row.id = 'typingRow';
+      row.innerHTML = '<div class="avatar">AI</div><div class="bubble"><span class="typing"><span></span><span></span><span></span></span></div>';
+      chat.appendChild(row);
+      scrollToBottom();
+    }
+
+    function removeTyping() {
+      const row = document.getElementById('typingRow');
+      if (row) row.remove();
+    }
+
+    async function sendQuestion(text) {
+      if (busy) return;
+      busy = true;
+      sendBtn.disabled = true;
+      addUserMessage(text);
+      addTyping();
+
+      const headers = { 'Content-Type': 'application/json' };
+      const key = apiKeyInput.value.trim();
+      if (key) headers['X-Internal-Key'] = key;
+
+      try {
+        const response = await fetch('/chat', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ text, model: modelSelect.value })
+        });
+        const payload = await response.json().catch(() => null);
+        removeTyping();
+
+        if (!response.ok || !payload || payload.status !== 'success') {
+          const message = (payload && payload.message) || ('Gagal menghubungi layanan AI (HTTP ' + response.status + ').');
+          addErrorMessage(message);
+        } else {
+          addBotMessage(payload.data);
+        }
+      } catch (err) {
+        removeTyping();
+        addErrorMessage('Tidak dapat terhubung ke layanan AI lokal. Pastikan container/uvicorn berjalan di port 8000.');
+      } finally {
+        busy = false;
+        sendBtn.disabled = false;
+        input.focus();
+      }
+    }
+
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const text = input.value.trim();
+      if (text.length < 2) return;
+      input.value = '';
+      input.style.height = 'auto';
+      sendQuestion(text);
+    });
+
+    input.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        if (!busy) form.requestSubmit();
+      }
+    });
+
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 96) + 'px';
+    });
+
+    document.getElementById('suggestions').addEventListener('click', (event) => {
+      const chip = event.target.closest('.chip');
+      if (!chip) return;
+      if (!widget.classList.contains('open')) toggleWidget(true);
+      sendQuestion(chip.textContent.trim());
+    });
+
+    // Buka otomatis setelah jeda singkat agar widget terlihat saat halaman dibuka.
+    setTimeout(() => toggleWidget(true), 700);
+  </script>
+</body>
+</html>

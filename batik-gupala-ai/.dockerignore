@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+.git/
+data/raw/
+data/processed/
+data/history/
+data/models/
+gupala_postgres_import_package/
+*.log

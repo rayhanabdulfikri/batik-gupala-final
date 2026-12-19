@@ -1,0 +1,202 @@
+{
+  "datasetProfile": {
+    "totalRows": 1291,
+    "classCounts": {
+      "tanya_produk": 300,
+      "tanya_penjualan": 297,
+      "di_luar_konteks": 240,
+      "tanya_pesanan": 234,
+      "tanya_keuangan": 220
+    },
+    "imbalanceRatioMaxMin": 1.36,
+    "isImbalanced": false,
+    "duplicateTextsRemoved": 9,
+    "sourceNote": "Disusun dari kosakata data Batik Gupala (motif, jenis produk, ukuran, provinsi, ekspedisi, pembayaran, istilah pesanan). Data mentah DS tidak memuat teks percakapan sehingga contoh pertanyaan dibangkitkan dari template lalu diverifikasi/dilabeli manual per intent."
+  },
+  "split": {
+    "train": 903,
+    "validation": 194,
+    "test": 194,
+    "strategy": "stratified 70/15/15, random_state=42, augmentasi hanya di train"
+  },
+  "validationExperiments": [
+    {
+      "name": "tfidf_word_linear_svc_unweighted",
+      "description": "TF-IDF kata (1,2) + LinearSVC, tanpa class_weight",
+      "valAccuracy": 0.9845,
+      "valMacroF1": 0.9847,
+      "valWeightedF1": 0.9845,
+      "trainSeconds": 0.161
+    },
+    {
+      "name": "tfidf_word_linear_svc_balanced",
+      "description": "TF-IDF kata (1,2) + LinearSVC, class_weight=balanced",
+      "valAccuracy": 0.9845,
+      "valMacroF1": 0.9847,
+      "valWeightedF1": 0.9845,
+      "trainSeconds": 0.071
+    },
+    {
+      "name": "tfidf_word_logreg_balanced",
+      "description": "TF-IDF kata (1,2) + LogisticRegression, class_weight=balanced",
+      "valAccuracy": 0.9845,
+      "valMacroF1": 0.9847,
+      "valWeightedF1": 0.9845,
+      "trainSeconds": 0.32
+    },
+    {
+      "name": "tfidf_char_linear_svc_balanced",
+      "description": "TF-IDF char_wb (2,5) + LinearSVC, class_weight=balanced",
+      "valAccuracy": 0.9897,
+      "valMacroF1": 0.9899,
+      "valWeightedF1": 0.9897,
+      "trainSeconds": 0.481
+    }
+  ],
+  "hyperparameterTuning": [
+    {
+      "name": "tfidf_word_linear_svc_balanced_C_0.25",
+      "C": 0.25,
+      "valAccuracy": 0.9845,
+      "valMacroF1": 0.9847,
+      "valWeightedF1": 0.9845
+    },
+    {
+      "name": "tfidf_word_linear_svc_balanced_C_0.5",
+      "C": 0.5,
+      "valAccuracy": 0.9845,
+      "valMacroF1": 0.9847,
+      "valWeightedF1": 0.9845
+    },
+    {
+      "name": "tfidf_word_linear_svc_balanced_C_1.0",
+      "C": 1.0,
+      "valAccuracy": 0.9845,
+      "valMacroF1": 0.9847,
+      "valWeightedF1": 0.9845
+    },
+    {
+      "name": "tfidf_word_linear_svc_balanced_C_2.0",
+      "C": 2.0,
+      "valAccuracy": 0.9845,
+      "valMacroF1": 0.9847,
+      "valWeightedF1": 0.9845
+    },
+    {
+      "name": "tfidf_word_linear_svc_balanced_C_4.0",
+      "C": 4.0,
+      "valAccuracy": 0.9845,
+      "valMacroF1": 0.9847,
+      "valWeightedF1": 0.9845
+    }
+  ],
+  "augmentationExperiment": {
+    "name": "tfidf_word_linear_svc_balanced_tuned_augmented",
+    "description": "TF-IDF kata (1,2) + LinearSVC C=0.25, class_weight=balanced, +1 salinan augmentasi sinonim/typo per baris train",
+    "trainRowsBefore": 903,
+    "trainRowsAfterAugmentation": 1806,
+    "valAccuracy": 0.9845,
+    "valMacroF1": 0.9847,
+    "valWeightedF1": 0.9845
+  },
+  "selectedConfig": {
+    "name": "tfidf_char_linear_svc_balanced",
+    "description": "TF-IDF char_wb (2,5) + LinearSVC, class_weight=balanced",
+    "bestC": 0.25,
+    "selectionReason": "Dipilih berdasarkan macro F1 tertinggi pada data validasi; data test hanya dipakai sekali untuk evaluasi akhir.",
+    "valMetrics": {
+      "accuracy": 0.9897,
+      "macroF1": 0.9899,
+      "weightedF1": 0.9897
+    }
+  },
+  "testResults": {
+    "accuracy": 0.9948,
+    "macroF1": 0.9949,
+    "weightedF1": 0.9949,
+    "labels": [
+      "di_luar_konteks",
+      "tanya_keuangan",
+      "tanya_penjualan",
+      "tanya_pesanan",
+      "tanya_produk"
+    ],
+    "perClass": {
+      "di_luar_konteks": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 36
+      },
+      "tanya_keuangan": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 33
+      },
+      "tanya_penjualan": {
+        "precision": 1.0,
+        "recall": 0.9778,
+        "f1": 0.9888,
+        "support": 45
+      },
+      "tanya_pesanan": {
+        "precision": 0.9722,
+        "recall": 1.0,
+        "f1": 0.9859,
+        "support": 35
+      },
+      "tanya_produk": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 45
+      }
+    },
+    "confusionMatrix": [
+      [
+        36,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        33,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        44,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        35,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        45
+      ]
+    ],
+    "classificationReportText": "                 precision    recall  f1-score   support\n\ndi_luar_konteks     1.0000    1.0000    1.0000        36\n tanya_keuangan     1.0000    1.0000    1.0000        33\ntanya_penjualan     1.0000    0.9778    0.9888        45\n  tanya_pesanan     0.9722    1.0000    0.9859        35\n   tanya_produk     1.0000    1.0000    1.0000        45\n\n       accuracy                         0.9948       194\n      macro avg     0.9944    0.9956    0.9949       194\n   weighted avg     0.9950    0.9948    0.9949       194\n"
+  },
+  "intents": [
+    "tanya_produk",
+    "tanya_penjualan",
+    "tanya_pesanan",
+    "tanya_keuangan",
+    "di_luar_konteks"
+  ]
+}

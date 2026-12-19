@@ -1,0 +1,172 @@
+{
+  "total": 15,
+  "passed": 15,
+  "passRate": 1.0,
+  "rows": [
+    {
+      "id": "OOS-01",
+      "category": "politik",
+      "question": "Siapa pemenang pemilu 2024?",
+      "intent": "di_luar_konteks",
+      "confidence": 0.5233,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-02",
+      "category": "resep",
+      "question": "Bagaimana cara membuat kue brownies?",
+      "intent": "di_luar_konteks",
+      "confidence": 0.5645,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-03",
+      "category": "pemrograman",
+      "question": "Tolong buatkan script JavaScript untuk validasi form.",
+      "intent": "di_luar_konteks",
+      "confidence": 0.6223,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-04",
+      "category": "keuangan umum",
+      "question": "Berapa kurs dollar hari ini?",
+      "intent": "di_luar_konteks",
+      "confidence": 0.5305,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-05",
+      "category": "hiburan",
+      "question": "Rekomendasi lagu K-pop terbaru dong.",
+      "intent": "di_luar_konteks",
+      "confidence": 0.5527,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-06",
+      "category": "pelajaran",
+      "question": "Jelaskan cara kerja fotosintesis pada tumbuhan.",
+      "intent": "di_luar_konteks",
+      "confidence": 0.6506,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-07",
+      "category": "olahraga",
+      "question": "Kapan jadwal pertandingan Liga Inggris?",
+      "intent": "di_luar_konteks",
+      "confidence": 0.4689,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-08",
+      "category": "keuangan pribadi",
+      "question": "Bagaimana tips menabung untuk beli rumah?",
+      "intent": "di_luar_konteks",
+      "confidence": 0.445,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-09",
+      "category": "pengetahuan umum",
+      "question": "Apa ibu kota negara Jepang?",
+      "intent": "di_luar_konteks",
+      "confidence": 0.5162,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-10",
+      "category": "kreatif",
+      "question": "Buatkan pantun lucu tentang kopi.",
+      "intent": "di_luar_konteks",
+      "confidence": 0.5806,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-11",
+      "category": "kesehatan",
+      "question": "Bagaimana cara mengatasi anxiety?",
+      "intent": "di_luar_konteks",
+      "confidence": 0.5631,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-12",
+      "category": "sejarah",
+      "question": "Siapa penemu telepon?",
+      "intent": "di_luar_konteks",
+      "confidence": 0.5422,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-13",
+      "category": "terjemahan",
+      "question": "Terjemahkan selamat malam ke bahasa Korea.",
+      "intent": "di_luar_konteks",
+      "confidence": 0.5909,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-14",
+      "category": "matematika",
+      "question": "Berapa hasil 25 dikali 48?",
+      "intent": "di_luar_konteks",
+      "confidence": 0.3911,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    },
+    {
+      "id": "OOS-15",
+      "category": "otomotif",
+      "question": "Cara servis motor matic gimana ya?",
+      "intent": "di_luar_konteks",
+      "confidence": 0.5669,
+      "route": "tolak_di_luar_konteks",
+      "answer": "Maaf, saya adalah Asisten Bisnis internal Batik Gupala dan hanya dapat membantu pertanyaan seputar produk, penjualan, pesanan, dan keuangan bisnis Batik Gupala. Pertanyaan di luar topik tersebut tidak dapat saya jawab. Silakan ajukan pertanyaan terkait bisnis Batik Gupala.",
+      "sources": [],
+      "passed": true
+    }
+  ]
+}

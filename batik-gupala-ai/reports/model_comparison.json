@@ -1,0 +1,220 @@
+{
+  "results": [
+    {
+      "mode": "dattio",
+      "label": "Dattio AI (DeepSeek)",
+      "question": "Berapa penjualan bulan November 2026?",
+      "ok": true,
+      "intent": "tanya_penjualan",
+      "route": "rag_penjualan",
+      "model": "deepseek-v4-pro",
+      "provider": "primary",
+      "answer": "Penjualan November 2026 (periode 1-20 November 2026, data belum lengkap) mencatat:\n\n- Revenue (penjualan bersih): **Rp62.126.603** dari **365 pesanan aktif** dan **544 unit terjual**\n- GMV kotor: **Rp102.700.000**, dengan total diskon **Rp40.573.397**\n- AOV: **Rp170.209,87**; revenue per pcs: **Rp114.203,31**\n\nAngka tersebut baru mencakup hingga 20 November 2026 sehingga belum mewakili seluruh bulan.",
+      "latencyMs": 38269,
+      "sources": [
+        "bisnis-penjualan-2026-11",
+        "bisnis-pesanan-2026-11",
+        "bisnis-keuangan-2026-11",
+        "bisnis-penjualan-2026-10"
+      ]
+    },
+    {
+      "mode": "dattio",
+      "label": "Dattio AI (DeepSeek)",
+      "question": "Produk apa yang paling laku bulan Oktober 2026?",
+      "ok": true,
+      "intent": "tanya_penjualan",
+      "route": "rag_penjualan",
+      "model": "deepseek-v4-pro",
+      "provider": "primary",
+      "answer": "Produk paling laku pada Oktober 2026 adalah **Martanda Rentesan · Kemeja**, dengan revenue **Rp58.364.318** dari **484 unit** terjual. Data Oktober 2026 lengkap untuk periode 1-31 Oktober 2026.",
+      "latencyMs": 2437,
+      "sources": [
+        "bisnis-penjualan-2026-10",
+        "bisnis-pesanan-2026-10",
+        "bisnis-pesanan-2026-11",
+        "bisnis-keuangan-2026-10"
+      ]
+    },
+    {
+      "mode": "dattio",
+      "label": "Dattio AI (DeepSeek)",
+      "question": "Berapa persen pesanan yang dibatalkan bulan November 2026?",
+      "ok": true,
+      "intent": "tanya_pesanan",
+      "route": "rag_pesanan",
+      "model": "deepseek-v4-pro",
+      "provider": "primary",
+      "answer": "Tingkat pembatalan pesanan November 2026 sebesar **15,31%**, yaitu **66 pesanan dibatalkan** dari **431 total pesanan**. Angka ini untuk periode 1-20 November 2026 dan belum mencakup seluruh bulan.",
+      "latencyMs": 2127,
+      "sources": [
+        "bisnis-pesanan-2026-11",
+        "bisnis-pesanan-2026-10",
+        "bisnis-keuangan-2026-11",
+        "bisnis-penjualan-2026-11"
+      ]
+    },
+    {
+      "mode": "dattio",
+      "label": "Dattio AI (DeepSeek)",
+      "question": "Berapa total biaya platform bulan Oktober 2026?",
+      "ok": true,
+      "intent": "tanya_keuangan",
+      "route": "rag_keuangan",
+      "model": "deepseek-v4-pro",
+      "provider": "primary",
+      "answer": "Total biaya platform Oktober 2026 (periode 1-31 Oktober 2026, data lengkap) adalah **Rp-24.846.190**. Angka ini mencakup komisi Rp-5.216.064, biaya pre-order Rp-309.164, dan ongkos kirim Rp-1.346.720.",
+      "latencyMs": 2142,
+      "sources": [
+        "bisnis-keuangan-2026-10",
+        "bisnis-keuangan-2026-11",
+        "bisnis-pesanan-2026-10",
+        "bisnis-pesanan-2026-11"
+      ]
+    },
+    {
+      "mode": "dattio",
+      "label": "Dattio AI (DeepSeek)",
+      "question": "Berapa dana yang belum cair di TikTok Shop?",
+      "ok": true,
+      "intent": "tanya_keuangan",
+      "route": "rag_keuangan",
+      "model": "deepseek-v4-pro",
+      "provider": "primary",
+      "answer": "Per **20 November 2026**, dana yang belum cair (unsettled/onhold) di TikTok Shop Batik Gupala tercatat dari **176 transaksi**, dengan estimasi settlement **Rp20.120.989** dan estimasi biaya **Rp-5.694.737**.",
+      "latencyMs": 2225,
+      "sources": [
+        "bisnis-saldo-penarikan",
+        "bisnis-keuangan-2026-11",
+        "bisnis-keuangan-2026-10",
+        "faq-pembayaran"
+      ]
+    },
+    {
+      "mode": "dattio",
+      "label": "Dattio AI (DeepSeek)",
+      "question": "Berapa laba bersih bulan Oktober 2026?",
+      "ok": true,
+      "intent": "tanya_keuangan",
+      "route": "rag_keuangan",
+      "model": "deepseek-v4-pro",
+      "provider": "primary",
+      "answer": "Laba bersih Oktober 2026 belum dapat dihitung karena data HPP, laba kotor, laba bersih, biaya iklan, dan pengeluaran operasional belum tersedia pada data toko saat ini. Yang tersedia baru ringkasan pendapatan platform, termasuk settlement/pencairan **Rp85.702.323** dari 665 transaksi, bukan laba bersih.",
+      "latencyMs": 2457,
+      "sources": [
+        "bisnis-pesanan-2026-10",
+        "bisnis-pesanan-2026-11",
+        "bisnis-penjualan-2026-10",
+        "bisnis-keuangan-2026-10"
+      ]
+    },
+    {
+      "mode": "gemini",
+      "label": "Gemini",
+      "question": "Berapa penjualan bulan November 2026?",
+      "ok": true,
+      "intent": "tanya_penjualan",
+      "route": "rag_penjualan",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "fallback",
+      "answer": "Penjualan bersih (revenue) November 2026 (periode 1-20 November 2026, data belum lengkap dan baru sampai 20 November 2026) adalah **Rp62.126.603** dari 365 pesanan aktif dan 544 unit terjual. \n\nBerikut adalah ringkasan singkat penjualan November 2026:\n* GMV kotor: **Rp102.700.000**\n* Total diskon: **Rp40.573.397**\n* Rata-rata nilai pesanan (AOV): **Rp170.209,87**\n* Revenue per pcs: **Rp114.203,31**",
+      "latencyMs": 1236,
+      "sources": [
+        "bisnis-penjualan-2026-11",
+        "bisnis-pesanan-2026-11",
+        "bisnis-keuangan-2026-11",
+        "bisnis-penjualan-2026-10"
+      ]
+    },
+    {
+      "mode": "gemini",
+      "label": "Gemini",
+      "question": "Produk apa yang paling laku bulan Oktober 2026?",
+      "ok": true,
+      "intent": "tanya_penjualan",
+      "route": "rag_penjualan",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "fallback",
+      "answer": "Produk dengan penjualan tertinggi pada Oktober 2026 adalah Martanda Rentesan · Kemeja dengan revenue Rp58.364.318 dari 484 unit. \n\nBerikut rincian produk terlaris lainnya pada periode tersebut:\n* Parang Godongan · Kemeja: revenue Rp15.301.138 (132 unit)\n* Martanda Rentesan · Hem: revenue Rp7.468.497 (66 unit)\n* Parang Godongan · Hem: revenue Rp3.672.076 (33 unit)\n* Kusuma Lata · Kemeja: revenue Rp3.536.050 (28 unit)",
+      "latencyMs": 1036,
+      "sources": [
+        "bisnis-penjualan-2026-10",
+        "bisnis-pesanan-2026-10",
+        "bisnis-pesanan-2026-11",
+        "bisnis-keuangan-2026-10"
+      ]
+    },
+    {
+      "mode": "gemini",
+      "label": "Gemini",
+      "question": "Berapa persen pesanan yang dibatalkan bulan November 2026?",
+      "ok": true,
+      "intent": "tanya_pesanan",
+      "route": "rag_pesanan",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "fallback",
+      "answer": "Tingkat pembatalan pesanan untuk bulan November 2026 (periode 1-20 November 2026, data belum lengkap) adalah 15,31%. Dari total 431 pesanan, tercatat 365 pesanan dihitung dan 66 pesanan dibatalkan.",
+      "latencyMs": 652,
+      "sources": [
+        "bisnis-pesanan-2026-11",
+        "bisnis-pesanan-2026-10",
+        "bisnis-keuangan-2026-11",
+        "bisnis-penjualan-2026-11"
+      ]
+    },
+    {
+      "mode": "gemini",
+      "label": "Gemini",
+      "question": "Berapa total biaya platform bulan Oktober 2026?",
+      "ok": true,
+      "intent": "tanya_keuangan",
+      "route": "rag_keuangan",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "fallback",
+      "answer": "Total biaya platform Batik Gupala pada Oktober 2026 (periode 1-31 Oktober 2026, data lengkap) tercatat sebesar Rp-24.846.190.",
+      "latencyMs": 1204,
+      "sources": [
+        "bisnis-keuangan-2026-10",
+        "bisnis-keuangan-2026-11",
+        "bisnis-pesanan-2026-10",
+        "bisnis-pesanan-2026-11"
+      ]
+    },
+    {
+      "mode": "gemini",
+      "label": "Gemini",
+      "question": "Berapa dana yang belum cair di TikTok Shop?",
+      "ok": true,
+      "intent": "tanya_keuangan",
+      "route": "rag_keuangan",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "fallback",
+      "answer": "Dana belum cair (unsettled/onhold) di TikTok Shop per 20 November 2026 berasal dari 176 transaksi dengan estimasi settlement Rp20.120.989 dan estimasi biaya Rp-5.694.737. Sementara itu, total penarikan dana yang sudah berhasil tercatat Rp339.367.130 dari 63 penarikan.",
+      "latencyMs": 714,
+      "sources": [
+        "bisnis-saldo-penarikan",
+        "bisnis-keuangan-2026-11",
+        "bisnis-keuangan-2026-10",
+        "faq-pembayaran"
+      ]
+    },
+    {
+      "mode": "gemini",
+      "label": "Gemini",
+      "question": "Berapa laba bersih bulan Oktober 2026?",
+      "ok": true,
+      "intent": "tanya_keuangan",
+      "route": "rag_keuangan",
+      "model": "gemini-3.5-flash-lite",
+      "provider": "fallback",
+      "answer": "Maaf, data laba bersih belum tersedia pada data/dashboard Batik Gupala. Yang tercatat untuk Oktober 2026 adalah total pendapatan platform sebesar Rp110.510.513 dan dana settlement/pencairan sebesar Rp85.702.323 dari 665 transaksi (data lengkap periode 1-31 Oktober 2026).",
+      "latencyMs": 794,
+      "sources": [
+        "bisnis-pesanan-2026-10",
+        "bisnis-pesanan-2026-11",
+        "bisnis-penjualan-2026-10",
+        "bisnis-keuangan-2026-10"
+      ]
+    }
+  ]
+}
