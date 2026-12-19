@@ -15,6 +15,7 @@ _LOCK = threading.Lock()
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS chat_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id TEXT,
     created_at TEXT NOT NULL,
     question TEXT NOT NULL,
     intent TEXT,
@@ -53,9 +54,22 @@ def _connect() -> sqlite3.Connection:
     return connection
 
 
+def _migrate(connection: sqlite3.Connection) -> None:
+    """Tambahkan kolom session_id pada database lama tanpa menghapus riwayat."""
+    columns = {
+        row[1] for row in connection.execute("PRAGMA table_info(chat_log)").fetchall()
+    }
+    if columns and "session_id" not in columns:
+        connection.execute("ALTER TABLE chat_log ADD COLUMN session_id TEXT")
+    connection.execute(
+        "CREATE INDEX IF NOT EXISTS idx_chat_log_session ON chat_log(session_id)"
+    )
+
+
 def init_db() -> None:
     with _LOCK, _connect() as connection:
         connection.executescript(_SCHEMA)
+        _migrate(connection)
 
 
 def _row_to_dict(row: sqlite3.Row) -> dict[str, Any]:
@@ -87,17 +101,19 @@ def save_chat(
     provider: str,
     degraded: bool,
     latency_ms: int,
+    session_id: str | None = None,
 ) -> int:
     init_db()
     with _LOCK, _connect() as connection:
         cursor = connection.execute(
             """
             INSERT INTO chat_log
-                (created_at, question, intent, confidence, route, answer, sources,
-                 model, provider, degraded, latency_ms)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (session_id, created_at, question, intent, confidence, route, answer,
+                 sources, model, provider, degraded, latency_ms)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
+                session_id,
                 _now(),
                 question,
                 intent,
@@ -156,6 +172,45 @@ def list_chat(limit: int = 20) -> list[dict[str, Any]]:
             "SELECT * FROM chat_log ORDER BY id DESC LIMIT ?", (limit,)
         ).fetchall()
     return [_row_to_dict(row) for row in rows]
+
+
+def list_session(session_id: str, limit: int = 50) -> list[dict[str, Any]]:
+    """Riwayat satu sesi chat, urut kronologis (lama -> baru)."""
+    if not session_id:
+        return []
+    init_db()
+    with _LOCK, _connect() as connection:
+        rows = connection.execute(
+            "SELECT * FROM chat_log WHERE session_id = ? ORDER BY id DESC LIMIT ?",
+            (session_id, limit),
+        ).fetchall()
+    return [_row_to_dict(row) for row in reversed(rows)]
+
+
+def session_turns(session_id: str, limit: int = 3) -> list[dict[str, Any]]:
+    """Pasangan tanya-jawab terakhir pada satu sesi, urut kronologis."""
+    if not session_id:
+        return []
+    init_db()
+    with _LOCK, _connect() as connection:
+        rows = connection.execute(
+            "SELECT question, answer FROM chat_log "
+            "WHERE session_id = ? ORDER BY id DESC LIMIT ?",
+            (session_id, limit),
+        ).fetchall()
+    return [dict(row) for row in reversed(rows)]
+
+
+def delete_session(session_id: str) -> int:
+    """Hapus seluruh riwayat satu sesi chat. Mengembalikan jumlah baris terhapus."""
+    if not session_id:
+        return 0
+    init_db()
+    with _LOCK, _connect() as connection:
+        cursor = connection.execute(
+            "DELETE FROM chat_log WHERE session_id = ?", (session_id,)
+        )
+        return int(cursor.rowcount or 0)
 
 
 def list_insights(limit: int = 20) -> list[dict[str, Any]]:

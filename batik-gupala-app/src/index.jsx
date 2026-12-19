@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import '@fontsource-variable/inter';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import './styles/style.css';
+import './styles/ai-chat.css';
 import App from './App.jsx';
 import { AuthProvider } from './contexts/AuthContext.jsx';
 import { DataProvider } from './contexts/DataContext.jsx';

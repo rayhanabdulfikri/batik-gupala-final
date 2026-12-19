@@ -103,6 +103,17 @@ def test_intent_sales_question():
     assert data["intent"] == "tanya_penjualan"
 
 
+def test_business_keywords_rescue_question_from_oos():
+    from app.chat import _fallback_business_intent
+
+    assert (
+        _fallback_business_intent("tolong berikan revenue tanggal 11 november")
+        == "tanya_penjualan"
+    )
+    assert _fallback_business_intent("berapa biaya admin platform oktober") == "tanya_keuangan"
+    assert _fallback_business_intent("Bagaimana cara membuat kue brownies?") is None
+
+
 def test_sentiment_positive_and_negative():
     positive = client.post(
         "/sentiment",

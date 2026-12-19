@@ -73,17 +73,22 @@ Layanan ini menjawab masalah tersebut dengan model intent + sentimen yang dilati
 │  POST /chat                                                          │
 │    teks ──► Model Intent (TF-IDF char + LinearSVC)                   │
 │              ├─ di_luar_konteks ──► pesan penolakan (tanpa LLM)      │
-│              └─ 4 intent bisnis ──► Retriever RAG                    │
-│                                      │ pgvector + e5-small           │
-│                                      │ (KB bisnis internal)          │
+│              └─ 4 intent bisnis ──► Fakta LIVE PostgreSQL            │
+│                                      │ query read-only saat bertanya  │
+│                                      │ (penjualan harian/bulanan,     │
+│                                      │  produk terlaris, keuangan)    │
+│                                      ├─► Retriever RAG               │
+│                                      │   pgvector + e5-small          │
+│                                      │   (katalog/FAQ statis)         │
 │                                      ▼                               │
 │                              Prompt terstruktur + few-shot           │
+│                              + memori beberapa giliran sesi          │
 │                                      │                               │
 │                                      ▼                               │
 │                    LLM proprietary (Dattio AI, fallback Gemini)      │
 │                                      │                               │
 │                                      ▼                               │
-│                         Jawaban + sumber + log SQLite                │
+│                    Jawaban + sumber + log SQLite (per sesi)          │
 │                                                                      │
 │  POST /insights  ──► prompt analis ──► LLM ──► JSON {title,summary}  │
 │  POST /intent    ──► model intent                                    │
@@ -96,6 +101,7 @@ Prinsip keamanan & isolasi:
 
 - API key LLM dan kunci internal hanya ada di environment server layanan AI/Express.
 - Front-End hanya mengenal API Express `/api/v1/*`; widget chat hanya tampil setelah login.
+- Fakta bisnis diambil langsung dari PostgreSQL toko saat pertanyaan masuk (`app/business_data.py`) sehingga angka selalu mengikuti data terbaru tanpa membangun ulang basis pengetahuan. Query dibatasi `statement_timeout`, transaksi `read-only`, dan kegagalan database otomatis kembali ke RAG statis.
 - Jika `AI_SERVICE_KEY` diisi, semua endpoint model/chat/riwayat wajib header `X-Internal-Key` (kecuali `/health` dan `/docs`).
 - Jika `LLM_API_KEY` kosong dan `ALLOW_EXTRACTIVE_FALLBACK=true`, `/chat` tetap dapat didemokan dengan jawaban ekstraktif dari konteks RAG (ditandai `degraded: true`).
 
@@ -135,31 +141,62 @@ Prinsip keamanan & isolasi:
 
 ## 5. Menjalankan Layanan
 
-Prasyarat: Python 3.11–3.14 (diuji pada Python 3.14.7, Windows PowerShell) dan koneksi internet saat instalasi/unduh model embedding pertama kali.
+Prasyarat: Python 3.11–3.14 (diuji pada Python 3.14.7, Windows PowerShell), koneksi internet saat instalasi/unduh model embedding pertama kali, dan PostgreSQL 16 + pgvector yang sudah termigrasi (lihat bagian **Docker** di bawah untuk database di port `5433`).
+
+### 5.1 Menjalankan di lokal (tanpa Docker untuk layanan AI)
 
 ```powershell
-cd "batik gupala/batik-gupala-dashboard/batik-gupala-ai"
+# 0. Nyalakan database (PostgreSQL 16 + pgvector di port host 5433 + migrasi tabel)
+cd "../batik-gupala-api"
+docker compose up -d
+npm install
+npm run migrate up
 
-# 1. Virtual environment
+# 1. Masuk ke folder layanan AI
+cd "../batik-gupala-ai"
+
+# 2. Virtual environment
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 
-# 2. Salin konfigurasi lalu isi API key
+# 3. Salin konfigurasi lalu isi API key + CORS
 Copy-Item .env.example .env
 notepad .env
+#   - LLM_API_KEY=sk-... (tanpa tanda kutip)
+#   - DATABASE_URL=postgres://postgres:postgres@localhost:5433/batik_gupala
+#   - CORS_ORIGINS=http://localhost:5173,http://localhost:4173 (bila dashboard memanggil langsung)
 
-# 3. Bootstrap sekali jalan (PostgreSQL + pgvector harus sudah aktif & termigrasi):
-#    generate dataset intent -> latih model intent -> latih model sentimen
-#    -> susun ringkasan bisnis -> susun korpus pengetahuan internal
-#    -> ingest pgvector (tabel ai_knowledge_chunk)
+# 4. Bootstrap sekali jalan (dataset intent -> latih model intent & sentimen
+#    -> ringkasan bisnis -> korpus pengetahuan -> ingest pgvector):
 .\.venv\Scripts\python.exe -m scripts.bootstrap
 
-# 4. Jalankan layanan
+# 5. Jalankan layanan (auto-reload saat kode berubah)
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
 ```
 
 Buka **<http://localhost:8000/docs>** untuk mencoba endpoint lewat Swagger UI, atau **<http://localhost:8000/chat-ui>** untuk widget chat pop-up lokal di pojok kanan bawah (memanggil `POST /chat` di origin yang sama; hanya untuk demo/development).
+
+Catatan penting saat menjalankan di lokal:
+
+- **Data live dari database.** `app/business_data.py` queries langsung ke PostgreSQL (tabel `pesanan`, `item_pesanan`, `sku`, `katalog_produk`, `kategori_produk`, `income_detail`, `onhold_unsettled`) pada setiap pertanyaan `/chat`. Tidak perlu menjalankan ulang `app.rag.ingest` atau bootstrap saat data transaksi baru diimpor — angka penjualan, rincian harian, produk terlaris per tanggal, dan keuangan langsung mengikuti isi database. Bootstrap/ingest hanya diperlukan untuk korpus statis (katalog produk, definisi metrik, FAQ) di `ai_knowledge_chunk`.
+- **Definisi metrik sama dengan Laporan Keuangan.** Fakta live memakai rumus `batik-gupala-api/src/lib/reports/financial.js`: **Omzet** = subtotal setelah diskon penjual dikurangi pesanan Dibatalkan dan Return/Refund; **biaya admin platform** = 41 komponen potongan platform per pesanan (snapshot Status Pembayaran terbaru, lalu Detail pesanan `income_detail`, lalu estimasi 18,7%); **Revenue** = Omzet − biaya admin platform. Angka "penjualan bersih" pada ringkasan basis pengetahuan lama setara omzet, bukan revenue. Fakta `income_detail` tetap disajikan sebagai **pencairan dana** (jumlah penyelesaian pembayaran) dan diberi catatan agar tidak tertukar dengan revenue.
+- **Dashboard memanggil lewat proxy Vite.** Di mode development, `batik-gupala-app/vite.config.js` mem-proxy `/ai/*` ke `http://127.0.0.1:8000`, jadi CORS tidak diperlukan. Bila memanggil langsung ke `http://localhost:8000`, isi `CORS_ORIGINS` (dipisah koma) dan restart layanan.
+- **Sesi chat tersimpan.** Widget mengirim `sessionId` (disimpan di `localStorage` browser). Layanan AI mencatat setiap tanya-jawab ke SQLite `data/history/ai_history.db` (tabel `chat_log`, kolom `session_id`), memulihkan riwayat lewat `GET /history/chat/{session_id}`, dan memakai 3 pasangan tanya-jawab terakhir sebagai memori model agar pertanyaan lanjutan seperti "kalau Oktober?" tetap nyambung. Tombol hapus percakapan di widget memanggil `DELETE /history/chat/{session_id}` lalu membuat sesi baru.
+- **Cek cepat:** `curl.exe http://localhost:8000/health` (pastikan `components.rag.engine` = `pgvector`), lalu uji chat:
+  `curl.exe -X POST http://localhost:8000/chat -H "Content-Type: application/json" -d '{\"text\":\"tanggal berapa produk terlaris?\",\"sessionId\":\"demo-1\"}'`.
+
+### 5.2 Backup / dump database
+
+Contoh dump database lokal (PostgreSQL 18 `pg_dump` bisa membaca server 16):
+
+```powershell
+$env:PGPASSWORD = "postgres"
+& "C:\Program Files\PostgreSQL\18\bin\pg_dump.exe" -h localhost -p 5433 -U postgres -d batik_gupala `
+  --no-owner --no-privileges -f "..\batik-gupala-api\backup\batik_gupala_$(Get-Date -Format yyyy-MM-dd).sql"
+```
+
+Restore ke database kosong: `psql -h localhost -p 5433 -U postgres -d batik_gupala -f <file.sql>`. Folder `batik-gupala-api/backup/` berisi data transaksi, jadi jangan di-commit.
 
 Perintah terpisah bila perlu:
 
@@ -175,7 +212,7 @@ Perintah terpisah bila perlu:
 | `python -m scripts.evaluate_oos` | Menguji 15 pertanyaan luar konteks lewat pipeline `/chat`, menulis `reports/oos_test_results.*` |
 | `python -m scripts.compare_models` | Membandingkan jawaban Dattio AI (DeepSeek) vs Gemini pada 6 pertanyaan bisnis yang sama, menulis `reports/model_comparison.*` |
 | `python -m scripts.build_master_products` | Menggabungkan `product_list_cleaned.xlsx` + `Semua_Pesanan_Clean_2026-11-20_v2.xlsx` menjadi master produk/SKU, template isian manual, dan laporan kualitas. Letakkan kedua XLSX di `data/raw/` atau berikan `--products <path>` / `--orders <path>` |
-| `python -m pytest -q` | Menjalankan 29 test API, widget lokal, pilihan model, pipeline, kegagalan LLM, parser/pencocokan master produk, dan retriever pgvector/fallback |
+| `python -m pytest -q` | Menjalankan test API, widget lokal, pilihan model, pipeline, kegagalan LLM, parser/pencocokan master produk, retriever pgvector/fallback, dan fakta database live (`tests/test_business_data.py`: parsing periode + integrasi PostgreSQL yang dilewati otomatis bila DB tidak tersedia) |
 
 > Restart server setelah menjalankan ulang `ingest` atau training agar artefak baru dimuat.
 
@@ -194,8 +231,10 @@ Perintah terpisah bila perlu:
 | `DATABASE_URL` | kosong di `.env.example` (contoh `postgres://postgres:postgres@localhost:5433/batik_gupala`) | Database PostgreSQL + pgvector untuk tabel RAG `ai_knowledge_chunk`; wajib diisi saat ingest/query pgvector (tanpa itu retriever memakai fallback kata kunci lokal) |
 | `EMBEDDING_BACKEND` | `auto` | `auto` = sentence-transformers lalu hashing; bisa `hashing` untuk offline |
 | `EMBEDDING_MODEL` | `intfloat/multilingual-e5-small` | Model embedding lokal |
-| `RAG_TOP_K` | `4` | Jumlah potongan konteks |
+| `RAG_TOP_K` | `4` | Jumlah potongan konteks RAG statis (fakta live dari database selalu ditambahkan di depannya) |
 | `ALLOW_EXTRACTIVE_FALLBACK` | `true` | Jawaban ekstraktif saat API key LLM belum diisi |
+| `CORS_ORIGINS` | kosong | Daftar origin dipisah koma (mis. `http://localhost:5173,http://localhost:4173`) untuk mengizinkan dashboard memanggil layanan AI langsung. Kosongkan bila memakai proxy Vite `/ai` |
+| `HISTORY_DB_PATH` | `data/history/ai_history.db` | Lokasi SQLite riwayat chat/insight (termasuk `session_id`) |
 
 ### Docker
 
@@ -588,12 +627,14 @@ Kontrak lengkap: [`../batik-gupala-app/docs/API_CONTRACT.md`](../batik-gupala-ap
 | Metode | Path | Fungsi |
 |---|---|---|
 | GET | `/health` | Status komponen (model, RAG, LLM) |
-| POST | `/chat` | `{text, top_k?, model?}` → jawaban RAG atas data bisnis + routing + riwayat |
+| POST | `/chat` | `{text, sessionId?, top_k?, model?}` → jawaban dari fakta live PostgreSQL + RAG + memori sesi + routing + riwayat |
 | GET | `/chat-ui` | Widget chat pop-up lokal (demo UI, memanggil `/chat`) |
 | POST | `/intent` | `{text}` → intent bisnis, confidence, skor per kelas |
 | POST | `/sentiment` | `{text}` → label positif/negatif + confidence |
 | POST | `/insights` | `{from,to,focus,metrics}` → `{id,createdAt,focus,title,summary,bullets[]}` |
-| GET | `/history/chat`, `/history/insights` | Riwayat internal percakapan & insight |
+| GET | `/history/chat`, `/history/insights` | Riwayat internal percakapan & insight (global) |
+| GET | `/history/chat/{session_id}` | Riwayat satu sesi chat, urut kronologis (dipakai widget untuk memulihkan percakapan) |
+| DELETE | `/history/chat/{session_id}` | Hapus seluruh riwayat satu sesi chat (tombol mulai percakapan baru di widget) |
 
 Contoh `curl` (PowerShell memakai `curl.exe`):
 

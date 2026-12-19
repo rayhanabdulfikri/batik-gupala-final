@@ -2,6 +2,7 @@ import { Suspense, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import AppSidebar from './AppSidebar.jsx';
 import AppTopbar from './AppTopbar.jsx';
+import GupalaAiChat from './GupalaAiChat.jsx';
 import HelpGuideModal from './HelpGuideModal.jsx';
 import LoadingIndicator from './LoadingIndicator.jsx';
 import SidebarResizer from './SidebarResizer.jsx';
@@ -126,6 +127,7 @@ export default function AppLayout() {
         </footer>
       </div>
       <HelpGuideModal open={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
+      <GupalaAiChat />
     </div>
   );
 }

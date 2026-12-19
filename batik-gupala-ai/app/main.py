@@ -4,7 +4,7 @@ import logging
 import secrets
 from pathlib import Path
 
-from fastapi import Depends, FastAPI, Query, Request
+from fastapi import Depends, FastAPI, Path as PathParam, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
@@ -203,9 +203,14 @@ async def classify_sentiment(payload: SentimentRequest) -> dict:
 
 @app.post("/chat", tags=["Gen AI"], dependencies=[Depends(verify_internal_key)])
 async def chat(payload: ChatRequest) -> dict:
-    """Chatbot asisten bisnis internal: intent -> routing -> RAG pgvector -> LLM -> riwayat."""
+    """Chatbot asisten bisnis internal: intent -> routing -> RAG+data live -> LLM -> riwayat."""
     return _success(
-        await process_chat(payload.text, top_k=payload.top_k, model_mode=payload.model)
+        await process_chat(
+            payload.text,
+            top_k=payload.top_k,
+            model_mode=payload.model,
+            session_id=payload.session_id,
+        )
     )
 
 
@@ -218,6 +223,36 @@ async def insights(payload: InsightRequest) -> dict:
 @app.get("/history/chat", tags=["Riwayat"], dependencies=[Depends(verify_internal_key)])
 async def chat_history(limit: int = Query(default=20, ge=1, le=100)) -> dict:
     return _success(history.list_chat(limit))
+
+
+@app.get(
+    "/history/chat/{session_id}",
+    tags=["Riwayat"],
+    dependencies=[Depends(verify_internal_key)],
+)
+async def chat_session_history(
+    session_id: str = PathParam(
+        min_length=1, max_length=64, pattern="^[A-Za-z0-9._-]+$"
+    ),
+    limit: int = Query(default=50, ge=1, le=200),
+) -> dict:
+    """Riwayat percakapan satu sesi chat (urut kronologis) untuk pemulihan widget."""
+    return _success(history.list_session(session_id, limit))
+
+
+@app.delete(
+    "/history/chat/{session_id}",
+    tags=["Riwayat"],
+    dependencies=[Depends(verify_internal_key)],
+)
+async def chat_session_delete(
+    session_id: str = PathParam(
+        min_length=1, max_length=64, pattern="^[A-Za-z0-9._-]+$"
+    ),
+) -> dict:
+    """Hapus riwayat satu sesi chat (dipakai tombol mulai percakapan baru)."""
+    deleted = history.delete_session(session_id)
+    return _success({"sessionId": session_id, "deleted": deleted})
 
 
 @app.get("/history/insights", tags=["Riwayat"], dependencies=[Depends(verify_internal_key)])

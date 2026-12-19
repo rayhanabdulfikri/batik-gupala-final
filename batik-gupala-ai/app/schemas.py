@@ -47,6 +47,19 @@ class ChatRequest(BaseModel):
         ),
         examples=["auto", "dattio", "gemini"],
     )
+    session_id: str | None = Field(
+        default=None,
+        alias="sessionId",
+        max_length=64,
+        pattern="^[A-Za-z0-9._-]+$",
+        description=(
+            "ID sesi chat dari front-end. Dipakai untuk menyimpan riwayat dan "
+            "mengirim beberapa percakapan terakhir sebagai memori ke model."
+        ),
+        examples=["8f14e45f-ea4f-4c1c-9f1e-2d3c4b5a6d7e"],
+    )
+
+    model_config = ConfigDict(populate_by_name=True)
 
 
 class InsightRequest(BaseModel):

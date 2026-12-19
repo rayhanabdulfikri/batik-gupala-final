@@ -3,10 +3,13 @@
 from __future__ import annotations
 
 import logging
+import re
 import time
+from datetime import date
 from typing import Any
 
 from . import config, history
+from .business_data import build_facts_async
 from .intent.service import intent_service
 from .llm import LLMError, chat_completion
 from .prompts.chat import OWNER_REFUSAL_MESSAGE, build_owner_messages
@@ -45,6 +48,128 @@ def _extractive_answer(sources: list[dict[str, Any]]) -> str:
     )
 
 
+BULAN_HARI_INI = {
+    1: "Januari",
+    2: "Februari",
+    3: "Maret",
+    4: "April",
+    5: "Mei",
+    6: "Juni",
+    7: "Juli",
+    8: "Agustus",
+    9: "September",
+    10: "Oktober",
+    11: "November",
+    12: "Desember",
+}
+
+
+def _today_label() -> str:
+    today = date.today()
+    return f"{today.day} {BULAN_HARI_INI[today.month]} {today.year}"
+
+
+FLASHBACK_EXCHANGES = 3
+FLASHBACK_ANSWER_CHARS = 600
+
+# Awalan pertanyaan lanjutan yang mengandalkan konteks pesan sebelumnya.
+FOLLOW_UP_PREFIXES = (
+    "kalau",
+    "jika",
+    "lalu",
+    "terus",
+    "dan ",
+    "yang",
+    "itu",
+    "begitu",
+    "bagaimana dengan",
+    "maksudnya",
+    "maksud saya",
+    "tahun itu",
+    "bulan itu",
+    "periode itu",
+    "produk itu",
+    "tolong ulangi",
+)
+
+
+def _looks_like_follow_up(question: str) -> bool:
+    """True bila pertanyaan pendek/berawalan lanjutan, mis. \"kalau Oktober?\"."""
+    text = (question or "").strip().lower()
+    if not text:
+        return False
+    if any(text.startswith(prefix) for prefix in FOLLOW_UP_PREFIXES):
+        return True
+    return len(re.findall(r"\w+", text)) <= 4
+
+
+# Kata kunci topik bisnis: dipakai bila classifier intent memilih
+# "di_luar_konteks" tetapi pertanyaan jelas menyangkut bisnis (mis. "tolong
+# berikan revenue tanggal 11 november"), agar tidak langsung ditolak.
+_INTENT_KEYWORDS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "tanya_penjualan",
+        (
+            "penjualan", "omzet", "revenue", "terlaris", "terjual", "unit",
+            "aov", "nilai pesanan", "tren penjualan",
+        ),
+    ),
+    (
+        "tanya_keuangan",
+        (
+            "biaya", "komisi", "potongan", "dana", "cair", "settlement",
+            "pencairan", "pendapatan", "laba", "hpp", "refund", "keuangan",
+            "penarikan",
+        ),
+    ),
+    (
+        "tanya_pesanan",
+        (
+            "pesanan", "order", "pembatalan", "dibatalkan", "retur", "dikirim",
+            "status", "ekspedisi", "pengiriman",
+        ),
+    ),
+    (
+        "tanya_produk",
+        (
+            "produk", "motif", "katalog", "sku", "ukuran", "kemeja", "hem",
+            "kain", "bahan", "stok", "harga",
+        ),
+    ),
+)
+
+
+def _fallback_business_intent(question: str) -> str | None:
+    """Intent bisnis dari kata kunci bila classifier menganggapnya luar konteks."""
+    text = (question or "").lower()
+    for intent, keywords in _INTENT_KEYWORDS:
+        if any(keyword in text for keyword in keywords):
+            return intent
+    return None
+
+
+def _conversation_turns(session_id: str | None) -> list[dict[str, str]]:
+    """Beberapa pasangan tanya-jawab terakhir dalam sesi sebagai memori model."""
+    if not session_id:
+        return []
+    try:
+        rows = history.session_turns(session_id, limit=FLASHBACK_EXCHANGES)
+    except Exception as exc:  # riwayat gagal dibaca tidak boleh menggagalkan chat
+        logger.warning("Gagal membaca riwayat sesi %s: %s", session_id, exc)
+        return []
+    turns: list[dict[str, str]] = []
+    for row in rows:
+        question = str(row.get("question") or "").strip()
+        answer = str(row.get("answer") or "").strip()
+        if not question or not answer:
+            continue
+        if len(answer) > FLASHBACK_ANSWER_CHARS:
+            answer = answer[: FLASHBACK_ANSWER_CHARS - 3].rstrip() + "..."
+        turns.append({"role": "user", "content": question})
+        turns.append({"role": "assistant", "content": answer})
+    return turns
+
+
 def _public_sources(sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [
         {
@@ -61,13 +186,44 @@ async def process_chat(
     text: str,
     top_k: int | None = None,
     model_mode: str | None = None,
+    session_id: str | None = None,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     question = text.strip()
+    session_id = (session_id or "").strip() or None
 
+    conversation = _conversation_turns(session_id)
     intent_result = intent_service.predict(question)
     intent = intent_result["intent"]
     confidence = intent_result["confidence"]
+
+    # Pertanyaan lanjutan ("kalau Oktober?") sering dinilai di luar konteks bila
+    # berdiri sendiri. Gabungkan dengan pertanyaan pengguna sebelumnya khusus untuk
+    # deteksi intent agar konteks sesi tetap terjaga.
+    if intent == "di_luar_konteks" and conversation and _looks_like_follow_up(question):
+        previous_question = next(
+            (
+                turn["content"]
+                for turn in reversed(conversation)
+                if turn.get("role") == "user" and turn.get("content")
+            ),
+            "",
+        )
+        if previous_question:
+            combined = f"{previous_question} {question}"
+            combined_result = intent_service.predict(combined)
+            if combined_result["intent"] != "di_luar_konteks":
+                intent_result = combined_result
+                intent = combined_result["intent"]
+                confidence = combined_result["confidence"]
+
+    # Classifier bisa terlalu ketat untuk kalimat seperti "tolong berikan revenue
+    # tanggal 11 november". Bila kata kuncinya jelas bisnis, jangan tolak.
+    if intent == "di_luar_konteks":
+        fallback_intent = _fallback_business_intent(question)
+        if fallback_intent:
+            intent = fallback_intent
+            confidence = intent_result.get("scores", {}).get(fallback_intent, confidence)
 
     answer: str
     route = ROUTE_BY_INTENT.get(intent, "rag_umum")
@@ -80,8 +236,18 @@ async def process_chat(
     if intent == "di_luar_konteks":
         answer = OWNER_REFUSAL_MESSAGE
     else:
-        sources = await retriever.retrieve(question, top_k=top_k)
-        messages = build_owner_messages(question, intent, sources)
+        # Fakta live dari PostgreSQL (termasuk rincian harian) diutamakan di depan
+        # konteks RAG statis agar jawaban mengikuti data terbaru di database.
+        live_facts = await build_facts_async(question, intent)
+        rag_sources = await retriever.retrieve(question, top_k=top_k)
+        sources = live_facts + rag_sources
+        messages = build_owner_messages(
+            question,
+            intent,
+            sources,
+            today_date=_today_label(),
+            conversation=conversation,
+        )
         try:
             llm_result = await chat_completion(messages, model_mode=model_mode)
             answer = str(llm_result["content"]).strip()
@@ -111,6 +277,7 @@ async def process_chat(
         provider=provider,
         degraded=degraded,
         latency_ms=latency_ms,
+        session_id=session_id,
     )
 
     mode = (model_mode or "auto").strip().lower()
@@ -123,6 +290,7 @@ async def process_chat(
 
     data: dict[str, Any] = {
         "logId": log_id,
+        "sessionId": session_id,
         "intent": intent,
         "confidence": confidence,
         "intentScores": intent_result.get("scores", {}),
