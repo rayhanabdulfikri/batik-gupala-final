@@ -66,6 +66,13 @@ export const lineFee = (l) => Math.abs(Number(l.fee) || 0);
 export const lineRevenue = (l) => lineOmzet(l) - lineFee(l);
 export const lineUnits = (l) => (isValid(l) ? l.qty - l.returnQty : 0);
 
+// Nominal dan qty pesanan berstatus Dibatalkan. Nominal memakai subtotal setelah
+// diskon penjual (sama dengan baris "Dibatalkan" pada Laporan Keuangan).
+export const lineCancelledNominal = (l) =>
+  (Number(l.gross) || 0) - (Number(l.sellerDiscount ?? l.discount ?? 0) || 0);
+export const lineCancelledQty = (l) =>
+  Math.max((Number(l.qty) || 0) - (Number(l.returnQty) || 0), 0);
+
 /*
  * Filter baris berdasarkan rentang tanggal. Parameter `days` (opsional) berisi
  * daftar tanggal terpilih dari kalender; bila ada, hanya tanggal itu yang dihitung.
@@ -204,15 +211,17 @@ export function groupLines(lines, keyFn) {
   return Object.values(map).sort((a, b) => b.omzet - a.omzet);
 }
 
+// Pengelompokan memakai nama produk asli dari Product List lebih dulu, karena
+// satu produk (banyak SKU ID) harus menjadi satu baris ranking. Bila nama belum
+// ada, pakai idProduk, lalu kategori|motif dari SKU Seller.
+const listingKey = (l) =>
+  l.productListingName
+    ? `nama:${String(l.productListingName).replace(/\s+/g, ' ').trim().toLowerCase()}`
+    : '';
+const productGroupKey = (l) => listingKey(l) || l.productId || l.productKey;
+
 export function productRanking(lines, prevLines, productMap) {
-  // Pengelompokan memakai nama produk asli dari Product List lebih dulu, karena
-  // satu produk (banyak SKU ID) harus menjadi satu baris ranking. Bila nama belum
-  // ada, pakai idProduk, lalu kategori|motif dari SKU Seller.
-  const listingKey = (l) =>
-    l.productListingName
-      ? `nama:${String(l.productListingName).replace(/\s+/g, ' ').trim().toLowerCase()}`
-      : '';
-  const groupKey = (l) => listingKey(l) || l.productId || l.productKey;
+  const groupKey = productGroupKey;
   const cur = groupLines(lines, groupKey);
   const prev = Object.fromEntries(
     groupLines(prevLines, groupKey).map((p) => [p.name, p]),
@@ -255,6 +264,53 @@ export function productRanking(lines, prevLines, productMap) {
     })
     .sort((a, b) => b.omzet - a.omzet)
     .map((p, i) => ({ ...p, rank: i + 1 }));
+}
+
+// Ringkasan pesanan Dibatalkan untuk periode terpilih.
+export function cancelledSummary(lines = []) {
+  const orderIds = new Set();
+  let units = 0;
+  let nominal = 0;
+  lines.forEach((l) => {
+    if (!isCancel(l)) {
+      return;
+    }
+    orderIds.add(l.orderId);
+    units += lineCancelledQty(l);
+    nominal += lineCancelledNominal(l);
+  });
+  return { orders: orderIds.size, units, nominal };
+}
+
+// Ranking produk untuk pesanan Dibatalkan (variabel sama: qty, nominal, persentase).
+export function cancelledProductRanking(lines = []) {
+  const map = {};
+  lines.forEach((l) => {
+    if (!isCancel(l)) {
+      return;
+    }
+    const key = productGroupKey(l);
+    map[key] ||= {
+      key,
+      fullName: l.productListingName || l.productName || key,
+      units: 0,
+      nominal: 0,
+      orderIds: new Set(),
+    };
+    map[key].units += lineCancelledQty(l);
+    map[key].nominal += lineCancelledNominal(l);
+    map[key].orderIds.add(l.orderId);
+  });
+  const rows = Object.values(map).map(({ orderIds, ...item }) => ({
+    ...item,
+    name: shortProductName(item.fullName) || item.fullName,
+    orders: orderIds.size,
+  }));
+  const total = rows.reduce((sum, item) => sum + item.nominal, 0);
+  return rows
+    .map((item) => ({ ...item, share: total ? item.nominal / total : 0 }))
+    .sort((a, b) => b.nominal - a.nominal)
+    .map((item, i) => ({ ...item, rank: i + 1 }));
 }
 
 // Total biaya platform per Order ID: komponen biaya onhold/status pembayaran > biaya pendapatan > estimasi.
@@ -376,6 +432,48 @@ export const lineTypeCode = (l) => {
     'KMJ'
   );
 };
+
+// Pesanan Dibatalkan per jenis produk (KMJ/HEM/KAIN + kategori lain).
+export function cancelledTypeTotals(lines = [], categories = null) {
+  const list =
+    Array.isArray(categories) && categories.length
+      ? categories
+      : Object.entries(PRODUCT_TYPES).map(([code, label]) => ({ code, label }));
+  const byType = Object.fromEntries(
+    list.map((item) => [
+      item.code,
+      { code: item.code, label: item.label, units: 0, nominal: 0 },
+    ]),
+  );
+  const ensure = (code) => {
+    if (!byType[code]) {
+      byType[code] = { code, label: code, units: 0, nominal: 0 };
+    }
+    return byType[code];
+  };
+  const orderIds = new Set();
+  let units = 0;
+  let nominal = 0;
+  lines.forEach((l) => {
+    if (!isCancel(l)) {
+      return;
+    }
+    const value = lineCancelledNominal(l);
+    const qty = lineCancelledQty(l);
+    orderIds.add(l.orderId);
+    units += qty;
+    nominal += value;
+    const bucket = ensure(lineTypeCode(l));
+    bucket.units += qty;
+    bucket.nominal += value;
+  });
+  return {
+    orders: orderIds.size,
+    units,
+    nominal,
+    byType: Object.values(byType),
+  };
+}
 
 // HPP diinput manual per produk (per SKU). Untuk laporan, HPP dijumlahkan
 // per kategori (KMJ/HEM/KAIN + kategori tambahan penjual).

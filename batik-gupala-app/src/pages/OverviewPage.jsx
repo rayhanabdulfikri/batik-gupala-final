@@ -62,12 +62,16 @@ function OverviewContent() {
   const period = usePeriodData();
   const {
     cur,
+    prevLabel,
     ranking,
     pnl,
     trend,
     typeTotals,
     marketing,
     range,
+    cancelled,
+    cancelledProducts,
+    cancelledTypes,
   } = period;
   const showMoney = can('finance.view');
   const totalUnits = ranking.reduce((sum, item) => sum + item.units, 0);
@@ -97,6 +101,26 @@ function OverviewContent() {
   typeTotals.forEach((item) => {
     if (!knownCodes.has(item.name)) {
       typeRows.push({ name: item.name, units: item.units, omzet: item.omzet });
+    }
+  });
+  const cancelledTypeMap = Object.fromEntries(
+    cancelledTypes.byType.map((item) => [String(item.code).toUpperCase(), item]),
+  );
+  const cancelledTypeRows = categories.map((category) => {
+    const bucket = cancelledTypeMap[String(category.code).toUpperCase()];
+    return {
+      name: category.label,
+      units: bucket?.units || 0,
+      nominal: bucket?.nominal || 0,
+    };
+  });
+  cancelledTypes.byType.forEach((item) => {
+    if (!knownCodes.has(String(item.code).toUpperCase())) {
+      cancelledTypeRows.push({
+        name: item.label,
+        units: item.units,
+        nominal: item.nominal,
+      });
     }
   });
 
@@ -191,6 +215,39 @@ function OverviewContent() {
     },
   ];
 
+  const cancelledColumns = [
+    {
+      key: 'rank',
+      header: '#',
+      render: (item) => <span className="gh-rank-number">{item.rank}</span>,
+    },
+    {
+      key: 'name',
+      header: t('Produk'),
+      render: (item) => (
+        <strong title={item.fullName || item.name}>{item.name}</strong>
+      ),
+    },
+    {
+      key: 'nominal',
+      header: t('Nominal'),
+      align: 'end',
+      render: (item) => formatRupiah(item.nominal),
+    },
+    {
+      key: 'units',
+      header: t('Qty'),
+      align: 'end',
+      render: (item) => formatNumber(item.units),
+    },
+    {
+      key: 'share',
+      header: t('% Nominal'),
+      align: 'end',
+      render: (item) => formatPercent(item.share),
+    },
+  ];
+
   return (
     <>
       <StatsRow cur={cur} showMoney={showMoney} />
@@ -274,14 +331,16 @@ function OverviewContent() {
           <SectionCard
             id="trend"
             title={t('Tren pendapatan')}
-            subtitle={t('Pendapatan harian · {range}', {
+            subtitle={t('Pendapatan harian · {range} vs {prev}', {
               range: formatDateRange(range.from, range.to),
+              prev: prevLabel || t('periode pembanding'),
             })}
           >
             <TrendChart
               data={trend}
               currentLabel={t('Periode berjalan')}
-              showPrev={false}
+              prevLabel={prevLabel || t('Periode pembanding')}
+              showPrev
             />
           </SectionCard>
         </div>
@@ -348,6 +407,104 @@ function OverviewContent() {
               ))}
             </tbody>
           </table>
+        </div>
+      </SectionCard>
+
+      <SectionCard
+        id="cancelled-orders"
+        className="mb-4"
+        title={t('Pesanan dibatalkan')}
+        subtitle={t(
+          'Nominal, kuantitas, dan persentase dihitung dengan variabel yang sama seperti pesanan berhasil',
+        )}
+      >
+        <div className="row g-3 mb-3">
+          <div className="col-12 col-sm-6 col-xl-3">
+            <StatCard
+              label={t('Nominal dibatalkan')}
+              value={showMoney ? formatRupiah(cancelled.nominal) : t('Terbatas')}
+              hint={t('Subtotal setelah diskon penjual')}
+            />
+          </div>
+          <div className="col-12 col-sm-6 col-xl-3">
+            <StatCard
+              label={t('Jumlah order dibatalkan')}
+              value={formatNumber(cancelled.orders)}
+              hint={t('{rate} dari seluruh pesanan', {
+                rate: formatPercent(cur.cancelRate),
+              })}
+            />
+          </div>
+          <div className="col-12 col-sm-6 col-xl-3">
+            <StatCard
+              label={t('Qty dibatalkan')}
+              value={formatNumber(cancelled.units)}
+              hint={t('Quantity dikurangi quantity retur')}
+            />
+          </div>
+          <div className="col-12 col-sm-6 col-xl-3">
+            <StatCard
+              label={t('% Nominal dari omzet kotor')}
+              value={formatPercent(
+                cur.omzet + cancelled.nominal
+                  ? cancelled.nominal / (cur.omzet + cancelled.nominal)
+                  : null,
+              )}
+              hint={t('Dibanding seluruh omzet sebelum pembatalan')}
+            />
+          </div>
+        </div>
+
+        <div className="row g-3">
+          <div className="col-lg-7">
+            <h3 className="h6 mb-2">{t('Ranking produk dibatalkan')}</h3>
+            <DataTable
+              caption={t('Ranking produk berdasarkan nominal pembatalan')}
+              columns={cancelledColumns}
+              rows={cancelledProducts}
+              rowKey="key"
+              pageSize={6}
+              emptyTitle={t('Tidak ada pesanan dibatalkan')}
+            />
+          </div>
+          <div className="col-lg-5">
+            <h3 className="h6 mb-2">{t('Produk dibatalkan per jenis')}</h3>
+            <div className="table-responsive gh-scroll" tabIndex={0} role="region">
+              <table className="table gh-table mb-0">
+                <caption className="visually-hidden">
+                  {t('Kuantitas dan nominal pembatalan per jenis produk')}
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{t('Jenis produk')}</th>
+                    <th scope="col" className="text-end">
+                      Qty
+                    </th>
+                    <th scope="col" className="text-end">
+                      {t('Nominal')}
+                    </th>
+                    <th scope="col" className="text-end">
+                      %
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cancelledTypeRows.map((row) => (
+                    <tr key={row.name}>
+                      <th scope="row">{row.name}</th>
+                      <td className="text-end">{formatNumber(row.units)}</td>
+                      <td className="text-end">{formatRupiah(row.nominal)}</td>
+                      <td className="text-end">
+                        {formatPercent(
+                          cancelled.nominal ? row.nominal / cancelled.nominal : null,
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       </SectionCard>
 

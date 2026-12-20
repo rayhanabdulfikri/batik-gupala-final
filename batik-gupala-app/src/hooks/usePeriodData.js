@@ -2,6 +2,9 @@ import { useMemo } from 'react';
 import { useData } from '../contexts/DataContext.jsx';
 import {
   buildPnl,
+  cancelledProductRanking,
+  cancelledSummary,
+  cancelledTypeTotals,
   dailySeries,
   filterByRange,
   groupLines,
@@ -79,6 +82,9 @@ export default function usePeriodData(rangeOverride = null) {
       prev: prevSeries[i] ? Math.round(prevSeries[i].revenue) : null,
     }));
     const ranking = productRanking(lines, prevLines, productMap);
+    const cancelled = cancelledSummary(lines);
+    const cancelledProducts = cancelledProductRanking(lines);
+    const cancelledTypes = cancelledTypeTotals(lines, productCategories);
     // Dikelompokkan per kode kategori (awalan SKU Seller), bukan label tampilan,
     // agar kategori tambahan (mis. COBA/coba) tetap cocok dengan daftar kategori.
     const typeTotals = groupLines(lines, lineTypeCode).map((item) => ({
@@ -104,6 +110,9 @@ export default function usePeriodData(rangeOverride = null) {
       trend,
       ranking,
       typeTotals,
+      cancelled,
+      cancelledProducts,
+      cancelledTypes,
       marketing,
     };
   }, [
