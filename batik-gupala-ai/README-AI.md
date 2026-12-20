@@ -1,6 +1,6 @@
 # Batik Gupala AI — Layanan Gen AI
 
-Layanan **Gen AI** untuk UMKM Batik Gupala (tim `a26-cs152`, Asah 2026). Layanan ini adalah **asisten bisnis internal untuk pemilik dan pengguna dashboard yang sudah login**: klasifikasi intent pertanyaan bisnis, chatbot RAG atas data penjualan/pesanan/keuangan/produk, AI Insight generatif, pipeline analisis sentimen (saat ini demo karena tidak ada data ulasan), serta riwayat percakapan. Kanal rilis ini adalah **widget chat pop-up di Front-End** yang hanya tampil untuk pengguna login. Semua fitur diakses lewat REST API (FastAPI) dan dipanggil oleh Back-End Express; **Front-End tidak pernah memanggil layanan ini langsung** dan tidak menyimpan API key.
+Layanan **Gen AI** untuk UMKM Batik Gupala (tim `a26-cs152`, Asah 2026). Layanan ini adalah **asisten bisnis internal untuk pemilik dan pengguna dashboard yang sudah login**: klasifikasi intent pertanyaan bisnis, chatbot yang menjawab dari **data live PostgreSQL** lewat **text-to-SQL read-only** + RAG pgvector, AI Insight generatif, pipeline analisis sentimen (saat ini demo karena tidak ada data ulasan), serta riwayat percakapan per sesi. Kanal rilis ini adalah **widget chat mengambang di Front-End** yang hanya tampil untuk pengguna login. Semua fitur diakses lewat REST API (FastAPI) dan dipanggil oleh Back-End Express atau widget lewat proxy Vite; **Front-End tidak menyimpan API key LLM**.
 
 - **Swagger / coba API:** `http://localhost:8000/docs`
 - **OpenAPI JSON:** `http://localhost:8000/openapi.json`
@@ -18,7 +18,7 @@ Batik Gupala adalah UMKM batik yang menjual Kemeja Batik, Hem Batik, dan Kain Ba
 4. **Ulasan pelanggan belum dianalisis otomatis** untuk memisahkan sentimen positif dan negatif.
 5. **Pemilik membutuhkan asisten yang tahu batas**: hanya menjawab seputar bisnis Batik Gupala, menolak pertanyaan di luar konteks dengan sopan, dan tidak mengarang angka yang tidak ada di data.
 
-Layanan ini menjawab masalah tersebut dengan model intent + sentimen yang dilatih dari data Batik Gupala, RAG berbasis PostgreSQL + pgvector atas **basis pengetahuan bisnis internal**, model generatif lewat API berbayar (Dattio AI/Gemini), prompt terstruktur, serta API yang siap diintegrasikan. Asisten **bukan** untuk menjawab keluhan pelanggan dan tidak diakses pelanggan.
+Layanan ini menjawab masalah tersebut dengan model intent + sentimen yang dilatih dari data Batik Gupala, RAG berbasis PostgreSQL + pgvector atas **basis pengetahuan bisnis internal**, **text-to-SQL read-only** untuk angka live dari database toko, model generatif lewat API berbayar (Gemini utama, Dattio AI cadangan), prompt terstruktur, serta API yang siap diintegrasikan. Asisten **bukan** untuk menjawab keluhan pelanggan dan tidak diakses pelanggan.
 
 ---
 
@@ -30,14 +30,14 @@ Layanan ini menjawab masalah tersebut dengan model intent + sentimen yang dilati
 | Main: model disesuaikan dengan data tim DS | Intent dilatih dari kosakata data TikTok Shop Batik Gupala (motif, produk, ukuran, provinsi, ekspedisi, pembayaran, metrik penjualan/pesanan/keuangan) | `training/generate_intent_dataset.py` |
 | Main: pipeline preprocessing | Normalisasi teks, lowercase, hapus URL/email/simbol, normalisasi slang, TF-IDF | `app/preprocessing.py`, `training/*.py` |
 | Main: sitasi data & library | Bagian 4 dan Referensi | `README-AI.md` |
-| Main: fitur generatif dengan API proprietary | `/chat` (RAG + LLM) dan `/insights` (narasi metrik) memakai API OpenAI-compatible Dattio AI / Gemini | `app/llm.py`, `app/chat.py`, `app/insights.py` |
+| Main: fitur generatif dengan API proprietary | `/chat` (text-to-SQL + RAG + LLM) dan `/insights` (narasi metrik) memakai Google Gemini (utama) dan Dattio AI (cadangan), keduanya lewat protokol OpenAI-compatible | `app/llm.py`, `app/chat.py`, `app/text_to_sql.py`, `app/insights.py` |
 | Main: perbandingan ≥2 model/konfigurasi + alasan | 4 konfigurasi model intent dan 4 konfigurasi sentimen dibandingkan dengan Macro F1 & Weighted F1 | Bagian 8–9, `reports/intent_experiments.md` |
 | Main: REST API (FastAPI) | FastAPI + Swagger `/docs` | `app/main.py` |
 | Side: cek keseimbangan kelas & penanganan | Rasio 1,36x (di bawah ambang 1,5x); `class_weight="balanced"` + augmentasi hanya di train tetap tersedia dan diuji | Bagian 7 |
 | Side: teknik peningkatan performa | Hyperparameter tuning `C`, augmentasi sinonim/typo, perbandingan TF-IDF kata vs karakter | Bagian 8 |
 | Side: uji tersisih dengan metrik tepat | Split stratified 70/15/15; Macro F1, Weighted F1, confusion matrix | Bagian 8–9 |
 | Side: model komplementer ≥2 kelas | Model sentimen `positif`/`negatif` + endpoint `/sentiment` | Bagian 9 |
-| Side: RAG (model generatif, embedding, vector DB) | Dattio AI/Gemini + `intfloat/multilingual-e5-small` + PostgreSQL/pgvector (tabel `ai_knowledge_chunk`) | Bagian 10 |
+| Side: RAG (model generatif, embedding, vector DB) | Gemini (utama) / Dattio AI (cadangan) + `intfloat/multilingual-e5-small` + PostgreSQL/pgvector (tabel `ai_knowledge_chunk`) + text-to-SQL read-only untuk data live | Bagian 10 |
 | Side: intent classifier ≥4 intent + routing | 5 intent (4 bisnis + luar konteks), routing ke RAG per topik/tolak | Bagian 6, 11 |
 | Side: prompt terstruktur + few-shot + gaya bahasa | System prompt bisnis internal, 3 contoh few-shot, aturan anti-halusinasi & penolakan | `app/prompts/chat.py` |
 | Side: menolak pertanyaan luar konteks & uji ≥10 | 15 pertanyaan diuji, 15/15 lulus | Bagian 12, `reports/oos_test_results.md` |
@@ -52,40 +52,42 @@ Layanan ini menjawab masalah tersebut dengan model intent + sentimen yang dilati
 
 ```
 ┌──────────────────────────────┐
-│  Front-End (React)           │  hanya memanggil Express /api/v1/*
+│  Front-End (React)           │  widget chat / proxy Vite /ai/*
 │  Widget chat (login-only)    │
-│  AI Insight Card             │
+│  (AI Insight Card dihapus)   │
 └──────────────┬───────────────┘
                │
 ┌──────────────▼───────────────┐
-│ Back-End Express             │
-│ /api/v1/chat                 │
-│ /api/v1/insights             │
-│ /api/v1/intent               │
-│ /api/v1/sentiment            │
-│ PostgreSQL: chat_log,        │
-│ insights                     │
+│ Back-End Express             │  data toko & laporan keuangan
+│ /api/v1/*                    │  (sumber angka resmi dashboard)
+│ PostgreSQL: pesanan,         │
+│ item_pesanan, income_detail, │
+│ onhold_unsettled, dll.       │
 └──────────────┬───────────────┘
-               │ X-Internal-Key
+               │
 ┌──────────────▼───────────────────────────────────────────────────────┐
 │                    batik-gupala-ai (FastAPI)                         │
 │                                                                      │
 │  POST /chat                                                          │
 │    teks ──► Model Intent (TF-IDF char + LinearSVC)                   │
+│              │  (+ guard kata kunci bisnis bila classifier ragu)     │
 │              ├─ di_luar_konteks ──► pesan penolakan (tanpa LLM)      │
-│              └─ 4 intent bisnis ──► Fakta LIVE PostgreSQL            │
-│                                      │ query read-only saat bertanya  │
-│                                      │ (penjualan harian/bulanan,     │
-│                                      │  produk terlaris, keuangan)    │
+│              └─ 4 intent bisnis ──► Text-to-SQL read-only            │
+│                                      │ LLM menyusun 1 query SELECT    │
+│                                      │ → validasi (allowlist tabel,   │
+│                                      │   tanpa DDL/DML/komentar)      │
+│                                      │ → eksekusi read-only + timeout │
+│                                      │ → gagal: fallback query        │
+│                                      │   deterministik (business_data)│
 │                                      ├─► Retriever RAG               │
 │                                      │   pgvector + e5-small          │
 │                                      │   (katalog/FAQ statis)         │
 │                                      ▼                               │
 │                              Prompt terstruktur + few-shot           │
-│                              + memori beberapa giliran sesi          │
+│                              + memori 3 giliran sesi                 │
 │                                      │                               │
 │                                      ▼                               │
-│                    LLM proprietary (Dattio AI, fallback Gemini)      │
+│              LLM (Gemini utama → fallback Dattio deepseek-v4-pro)    │
 │                                      │                               │
 │                                      ▼                               │
 │                    Jawaban + sumber + log SQLite (per sesi)          │
@@ -100,8 +102,8 @@ Layanan ini menjawab masalah tersebut dengan model intent + sentimen yang dilati
 Prinsip keamanan & isolasi:
 
 - API key LLM dan kunci internal hanya ada di environment server layanan AI/Express.
-- Front-End hanya mengenal API Express `/api/v1/*`; widget chat hanya tampil setelah login.
-- Fakta bisnis diambil langsung dari PostgreSQL toko saat pertanyaan masuk (`app/business_data.py`) sehingga angka selalu mengikuti data terbaru tanpa membangun ulang basis pengetahuan. Query dibatasi `statement_timeout`, transaksi `read-only`, dan kegagalan database otomatis kembali ke RAG statis.
+- Front-End memanggil layanan AI lewat proxy Vite `/ai/*` (development) atau `VITE_AI_API_URL` (produksi); widget chat hanya tampil setelah login.
+- Fakta bisnis diambil langsung dari PostgreSQL toko saat pertanyaan masuk. LLM menulis satu query `SELECT` yang divalidasi ketat (allowlist tabel, hanya `SELECT`/`WITH`, tanpa DDL/DML/komentar, `LIMIT 100`) dan dijalankan di koneksi read-only dengan `statement_timeout` (`app/text_to_sql.py`). Bila gagal, layanan kembali ke query deterministik di `app/business_data.py`. Angka omzet/biaya admin/revenue memakai definisi yang sama dengan Laporan Keuangan (`batik-gupala-api/src/lib/reports/financial.js`).
 - Jika `AI_SERVICE_KEY` diisi, semua endpoint model/chat/riwayat wajib header `X-Internal-Key` (kecuali `/health` dan `/docs`).
 - Jika `LLM_API_KEY` kosong dan `ALLOW_EXTRACTIVE_FALLBACK=true`, `/chat` tetap dapat didemokan dengan jawaban ekstraktif dari konteks RAG (ditandai `degraded: true`).
 
@@ -135,7 +137,7 @@ Prinsip keamanan & isolasi:
 | PostgreSQL + pgvector (vector DB) | PostgreSQL 16 + ekstensi `vector`, <https://github.com/pgvector/pgvector>; driver `psycopg` 3, <https://www.psycopg.org/psycopg3/docs/> |
 | FastAPI + Pydantic + Uvicorn | Dokumentasi resmi FastAPI, <https://fastapi.tiangolo.com> |
 | RAG (Retrieval-Augmented Generation) | Lewis et al. (2020), *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*, NeurIPS 33 |
-| Model generatif proprietary | Dattio AI OpenAI-compatible API (`https://api.dattioai.com/v1`), model `deepseek-v4-pro`; fallback Google Gemini `gemini-3.5-flash-lite` |
+| Model generatif proprietary | Google Gemini OpenAI-compatible API (`https://generativelanguage.googleapis.com/v1beta/openai`), model utama `gemini-3.5-flash`; cadangan Dattio AI (`https://api.dattioai.com/v1`) `deepseek-v4-pro` |
 
 ---
 
@@ -163,7 +165,8 @@ py -m venv .venv
 # 3. Salin konfigurasi lalu isi API key + CORS
 Copy-Item .env.example .env
 notepad .env
-#   - LLM_API_KEY=sk-... (tanpa tanda kutip)
+#   - LLM_API_KEY=<API key Gemini> (tanpa tanda kutip)
+#   - LLM_FALLBACK_API_KEY=<API key Dattio AI> (opsional, cadangan)
 #   - DATABASE_URL=postgres://postgres:postgres@localhost:5433/batik_gupala
 #   - CORS_ORIGINS=http://localhost:5173,http://localhost:4173 (bila dashboard memanggil langsung)
 
@@ -221,13 +224,13 @@ Perintah terpisah bila perlu:
 
 | Variabel | Default | Keterangan |
 |---|---|---|
-| `LLM_BASE_URL` | `https://api.dattioai.com/v1` | Base URL OpenAI-compatible utama |
-| `LLM_API_KEY` | kosong | API key Dattio AI (`sk-...`); jangan commit |
-| `LLM_MODEL` | `deepseek-v4-pro` | Model utama (Teks, multiplier 1.15x) |
-| `LLM_FALLBACK_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai` | Base URL cadangan |
-| `LLM_FALLBACK_API_KEY` | kosong | API key Gemini untuk testing/cadangan |
-| `LLM_FALLBACK_MODEL` | `gemini-3.5-flash-lite` | Model cadangan |
-| `LLM_TEMPERATURE` / `LLM_MAX_TOKENS` / `LLM_TIMEOUT_SECONDS` | `0.2` / `512` / `25` | Kontrol generasi & timeout |
+| `LLM_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai` | Base URL OpenAI-compatible utama (Gemini) |
+| `LLM_API_KEY` | kosong | API key Gemini; jangan commit |
+| `LLM_MODEL` | `gemini-3.5-flash` | Model utama (teks & text-to-SQL) |
+| `LLM_FALLBACK_BASE_URL` | `https://api.dattioai.com/v1` | Base URL cadangan (Dattio AI) |
+| `LLM_FALLBACK_API_KEY` | kosong | API key Dattio AI (`sk-...`) untuk cadangan |
+| `LLM_FALLBACK_MODEL` | `deepseek-v4-pro` | Model cadangan |
+| `LLM_TEMPERATURE` / `LLM_MAX_TOKENS` / `LLM_TIMEOUT_SECONDS` | `0.2` / `512` / `25` | Kontrol generasi & timeout. `/chat` memakai anggaran waktu sendiri: SQL 30 dtk, narasi maksimum 40 dtk (total ±80 dtk) agar jawaban tidak menggantung |
 | `AI_SERVICE_KEY` | kosong | Bila diisi, aktifkan header `X-Internal-Key` |
 | `DATABASE_URL` | kosong di `.env.example` (contoh `postgres://postgres:postgres@localhost:5433/batik_gupala`) | Database PostgreSQL + pgvector untuk tabel RAG `ai_knowledge_chunk`; wajib diisi saat ingest/query pgvector (tanpa itu retriever memakai fallback kata kunci lokal) |
 | `EMBEDDING_BACKEND` | `auto` | `auto` = sentence-transformers lalu hashing; bisa `hashing` untuk offline |
@@ -271,6 +274,8 @@ docker run -d --name batik-gupala-ai --env-file .env \
 ```
 
 Cek: `curl http://localhost:8000/health` (pastikan `components.rag.engine` = `pgvector` bila DB aktif) lalu buka <http://localhost:8000/docs>.
+
+> **Mengganti model/API key.** Environment kontainer dibaca saat `docker create`, jadi perubahan `.env` (mis. menukar model utama/cadangan) memerlukan `docker rm -f batik-gupala-ai` lalu `docker run` ulang dengan perintah di atas. Image yang sudah ada tidak memuat perubahan kode yang hanya di-`docker cp`; setelah membuat ulang kontainer, salin ulang file kode terbaru atau rebuild image (`docker build -t batik-gupala-ai .`).
 Dockerfile memasang PyTorch versi CPU lebih dulu supaya image tidak menarik paket CUDA berukuran GB.
 Data mentah (`data/raw/`, `data/processed/`, `data/models/`, `data/history/`) tidak masuk ke image;
 `data/reference/seed-tiktok.json` ikut agar bootstrap di container tetap punya kosakata demo.
@@ -490,7 +495,8 @@ Preprocessing sama dengan intent (lowercase, hapus noise, normalisasi slang, TF-
 
 | Komponen | Pilihan | Alasan |
 |---|---|---|
-| Model generatif | `deepseek-v4-pro` (Dattio AI, utama) → `gemini-3.5-flash-lite` (fallback/testing) → `glm-5.3` (kandidat Dattio) | OpenAI-compatible, biaya multiplier rendah (1.15x untuk `deepseek-v4-pro`), kualitas Bahasa Indonesia baik. Model vision/kode dihindari. |
+| Model generatif | `gemini-3.5-flash` (Google Gemini, utama) → `deepseek-v4-pro` (Dattio AI, cadangan) | Keduanya OpenAI-compatible; Gemini dipakai sebagai model utama untuk penyusunan SQL maupun narasi jawaban, Dattio AI otomatis mengambil alih bila Gemini gagal/timeout/kena kuota |
+| Text-to-SQL | `app/text_to_sql.py` — LLM menulis 1 query `SELECT` dari skema `information_schema` tabel allowlist, divalidasi lalu dijalankan read-only (`statement_timeout` 8 dtk, `LIMIT 100`) | Angka diambil langsung dari data toko tanpa menunggu korpus statis diperbarui; definisi metrik dipaksakan di prompt |
 | Embedding | `intfloat/multilingual-e5-small` (384 dim, lokal via `sentence-transformers`) | Gratis, tidak memakai kuota API, mendukung Bahasa Indonesia; prefix `query:` / `passage:` dipakai sesuai model card |
 | Vector DB | PostgreSQL + pgvector, tabel `ai_knowledge_chunk` (`embedding vector(384)`, jarak cosine `<=>`) | Satu database dengan Back-End Express; tidak ada vector store terpisah |
 | Chunking | Maksimal ±700 karakter, pemecahan per kalimat | Dokumen katalog/FAQ pendek; konteks cukup untuk 1 jawaban |
@@ -501,11 +507,13 @@ Preprocessing sama dengan intent (lowercase, hapus noise, normalisasi slang, TF-
 
 | Nilai | Perilaku |
 |---|---|
-| `auto` (default) | Coba Dattio AI `deepseek-v4-pro` lebih dahulu; bila gagal/timeout/kuota, lanjut Gemini `gemini-3.5-flash-lite` |
+| `auto` (default) | Coba Gemini `gemini-3.5-flash` lebih dahulu; bila gagal/timeout/kuota, lanjut Dattio AI `deepseek-v4-pro` |
+| `gemini` | Hanya Gemini `gemini-3.5-flash` (tanpa fallback) |
 | `dattio` / `deepseek` | Hanya Dattio AI `deepseek-v4-pro` (tanpa fallback) |
-| `gemini` | Hanya Gemini `gemini-3.5-flash-lite` (tanpa fallback) |
 
 Field ini berguna untuk membandingkan kualitas jawaban dan latensi kedua penyedia pada pertanyaan yang sama. Respons menyertakan `model` (model yang benar-benar menjawab), `provider` (`primary`/`fallback`), dan `modelMode`. Widget lokal `/chat-ui` menyediakan dropdown **Auto / DeepSeek / Gemini**. Untuk uji massal, jalankan `python -m scripts.compare_models`; hasilnya di `reports/model_comparison.md`.
+
+Catatan operasional: pada pengujian ulang dengan text-to-SQL, `gemini-3.5-flash-lite` beberapa kali menulis nama kolom keliru (lalu diperbaiki pada retry) dan sempat memakai angka ringkasan statis lama di narasi. Karena itu model utama dinaikkan ke `gemini-3.5-flash`. Bila kualitas jawaban menurun pada model cadangan, gunakan `model` eksplisit `gemini` atau kembali ke `deepseek-v4-pro` sebagai utama.
 
 Hasil uji (6 pertanyaan bisnis, 12 panggilan): **kedua model 6/6 berhasil** dan mengutip angka yang sama dengan konteks RAG (revenue November Rp62.126.603, produk terlaris Oktober Martanda Rentesan Rp58.364.318, pembatalan November 15,31%, biaya platform Oktober Rp-24.846.190, dana belum cair Rp20.120.989, laba bersih dijawab belum tersedia). Gemini `gemini-3.5-flash-lite` lebih cepat (±0,7–1,2 dtk) dibanding DeepSeek `deepseek-v4-pro` (±2,1–2,5 dtk setelah pemanasan; panggilan pertama ±38 dtk karena cold start).
 
@@ -577,17 +585,38 @@ Hasil pada data DS saat ini:
 
 Prompt AI Insight (`POST /insights`) terpisah: meminta **JSON valid** `{title, summary, bullets[]}`, hanya menarasikan `METRIK` yang dikirim Express, tanpa mengarang angka; disertai 1 contoh few-shot input/output.
 
+### 10.6 Text-to-SQL read-only (fakta live)
+
+Selain korpus statis, setiap pertanyaan bisnis dijawab dari **data toko terbaru**. Alurnya di `app/text_to_sql.py`:
+
+1. **Skema** — kolom + komentar tabel allowlist dibaca dari `information_schema` (`pesanan`, `item_pesanan`, `sku`, `katalog_produk`, `kategori_produk`, `produk`, `income_detail`, `onhold_unsettled`, `snapshot_onhold`, `riwayat_penarikan`, `invoice_iklan`, `kampanye`, `pengaturan_toko`, `ringkasan_pendapatan`) dan di-cache per proses. Cakupan tanggal data pesanan ikut dikirim ke model.
+2. **Prompt** — system prompt memuat aturan output (hanya SQL, satu pernyataan, tanpa markdown), definisi metrik yang sama dengan Laporan Keuangan, serta aturan tanggal (`pesanan.waktu_dibuat` untuk omzet; `income_detail.waktu_pembayaran` dan `onhold_unsettled.waktu_pemesanan` untuk fakta pencairan/biaya).
+3. **Validasi** (`validate_sql`) — hanya `SELECT`/`WITH`; menolak DDL/DML (`INSERT`, `UPDATE`, `DELETE`, `DROP`, …), komentar SQL, multi-pernyataan, `FOR UPDATE/SHARE`, schema/objek sistem (`pg_catalog`, `information_schema`, `pg_*`), serta tabel di luar allowlist (CTE dikenali agar tidak salah tolak).
+4. **Eksekusi** — query dibungkus `SELECT * FROM (...) AS hasil LIMIT 101`, dijalankan pada koneksi `default_transaction_read_only=on` dengan `statement_timeout=8000`. Baris dipotong ke **100** dan isi konteks dibatasi ±7.000 karakter.
+5. **Retry & fallback** — bila SQL gagal validasi/eksekusi, model diminta memperbaiki sekali dengan pesan error. Bila tetap gagal atau LLM error, `app/chat.py` kembali ke query deterministik `app/business_data.py` (omzet, biaya admin platform, revenue, unit, produk terlaris, status pesanan, pencairan dana).
+6. **Konteks jawaban** — hasil SQL menjadi fakta live berperingkat tertinggi (`id: live-sql`, `engine: postgres-text-to-sql`) di depan konteks RAG. Jawaban menyertakan angka persis dari hasil query.
+
+Definisi metrik yang dipaksakan di prompt maupun query fallback:
+
+- **Omzet** = `SUM(subtotal_sebelum_diskon − diskon_penjual)` untuk baris valid (bukan Dibatalkan/Return/Refund).
+- **Biaya admin platform** = 41 komponen potongan platform per pesanan: snapshot `onhold_unsettled` terbaru → `income_detail.total_biaya` (dikunci lewat `id_transaksi`) → estimasi 18,7%.
+- **Revenue** = Omzet − biaya admin platform. Angka `income_detail.jumlah_penyelesaian` adalah **pencairan dana**, bukan revenue.
+
+Konsekuensi yang perlu diketahui: pertanyaan yang bentuknya di luar kebiasaan bisa menghasilkan SQL kurang tepat pada model kecil. Latensi dibatasi dengan anggaran waktu: penyusunan SQL **30 dtk total** (semua provider, sekali percobaan per galat) dan narasi jawaban **sisa dari anggaran 80 dtk** (maksimum 40 dtk). RAG dijalankan paralel dengan penyusunan SQL. Hasil SQL selalu ditampilkan sebagai sumber `live-sql` agar dapat diaudit.
+
 ---
 
 ## 11. Routing Pertanyaan Bisnis
 
 | Intent | Route | Aksi |
 |---|---|---|
-| `tanya_produk` | `rag_produk` | Retrieval RAG → LLM |
-| `tanya_penjualan` | `rag_penjualan` | Retrieval RAG atas ringkasan penjualan/produk → LLM |
-| `tanya_pesanan` | `rag_pesanan` | Retrieval RAG atas ringkasan pesanan/operasional → LLM |
-| `tanya_keuangan` | `rag_keuangan` | Retrieval RAG atas ringkasan keuangan/saldo → LLM |
+| `tanya_produk` | `rag_produk` | Text-to-SQL (data live) + retrieval RAG → LLM |
+| `tanya_penjualan` | `rag_penjualan` | Text-to-SQL omzet/unit/produk + RAG ringkasan penjualan → LLM |
+| `tanya_pesanan` | `rag_pesanan` | Text-to-SQL status/pembatalan/pengiriman + RAG ringkasan pesanan → LLM |
+| `tanya_keuangan` | `rag_keuangan` | Text-to-SQL biaya/pencairan/saldo + RAG ringkasan keuangan → LLM |
 | `di_luar_konteks` | `tolak_di_luar_konteks` | Langsung pesan penolakan; **tidak** memanggil LLM dan tidak mengambil RAG |
+
+Guard tambahan: bila classifier memilih `di_luar_konteks` tetapi pertanyaan memuat kata kunci bisnis (revenue, omzet, penjualan, biaya, komisi, dana, pesanan, produk, …), pertanyaan dipetakan ke intent bisnis yang sesuai (`_fallback_business_intent` di `app/chat.py`) agar kalimat seperti "tolong berikan revenue tanggal 11 november" tidak salah ditolak. Pertanyaan yang benar-benar di luar topik tetap ditolak.
 
 Setiap `/chat` menyimpan log ke SQLite internal (`chat_log`) berisi pertanyaan, intent, confidence, route, jawaban, sumber, model, provider, degraded, latency. Untuk produksi, Express wajib menyalin log ke PostgreSQL `chat_log` (skema di `API_CONTRACT.md`). Tidak ada alur kanal eksternal (Telegram/WhatsApp) maupun eskalasi; asisten hanya diakses lewat widget dashboard login-only.
 
@@ -641,10 +670,10 @@ Contoh `curl` (PowerShell memakai `curl.exe`):
 
 ```powershell
 # Chat asisten bisnis (mode ekstraktif jika LLM_API_KEY belum diisi)
-curl.exe -X POST http://localhost:8000/chat -H "Content-Type: application/json" -d '{\"text\":\"Berapa penjualan bulan November 2026?\"}'
+curl.exe -X POST http://localhost:8000/chat -H "Content-Type: application/json" -d '{\"text\":\"Berapa revenue Oktober 2026?\",\"sessionId\":\"demo-1\"}'
 
 # Uji khusus Gemini (tanpa fallback ke Dattio)
-curl.exe -X POST http://localhost:8000/chat -H "Content-Type: application/json" -d '{\"text\":\"Berapa penjualan bulan November 2026?\",\"model\":\"gemini\"}'
+curl.exe -X POST http://localhost:8000/chat -H "Content-Type: application/json" -d '{\"text\":\"Berapa revenue Oktober 2026?\",\"model\":\"gemini\"}'
 
 # Intent
 curl.exe -X POST http://localhost:8000/intent -H "Content-Type: application/json" -d '{\"text\":\"Berapa total biaya platform bulan Oktober?\"}'
@@ -687,7 +716,7 @@ Kanal rilis ini hanya **widget chat pop-up di Front-End** yang hanya tampil untu
 
 ### 15.1 Hasil pengujian
 
-`.\.venv\Scripts\python.exe -m pytest -q` → **29 passed** (diuji pada Windows, Python 3.14.7):
+`.\.venv\Scripts\python.exe -m pytest -q` → test API, RAG, master produk, text-to-SQL, dan fakta live database (diuji pada Windows/PowerShell dan kontainer Docker):
 
 - `/health`, `/docs`, `/openapi.json` (tanpa endpoint eskalasi).
 - Widget lokal `/chat-ui` tersedia dan `/` mengarah ke `/chat-ui`.
@@ -702,6 +731,8 @@ Kanal rilis ini hanya **widget chat pop-up di Front-End** yang hanya tampil untu
 - Pemetaan error LLM: timeout 504, kuota 503 (prioritas), fallback provider.
 - Master produk: parsing `Seller SKU`, pemisahan judul dengan tanda hubung, pencocokan motif lengkap/alias, dan penolakan pencocokan warna/jenis yang salah (7 test).
 - RAG pgvector: format literal vektor, chunking teks panjang, fallback kata kunci saat `DATABASE_URL` kosong, dan status retriever (4 test di `tests/test_rag_pgvector.py`).
+- Text-to-SQL: ekstraksi SQL dari markdown/titik koma, penerimaan `SELECT`/CTE, penolakan DDL/DML/multi-pernyataan/komentar/`FOR UPDATE`/tabel & schema terlarang, serta format fakta hasil query (5 test di `tests/test_text_to_sql.py`).
+- Fakta live database: parsing periode Indonesia ("11 november", "Oktober 2026") dan kesamaan rumus omzet/biaya admin/revenue dengan Laporan Keuangan (8 test di `tests/test_business_data.py`, dilewati otomatis bila PostgreSQL tidak tersedia).
 
 ### 15.2 Batasan & pekerjaan lanjutan
 
@@ -712,7 +743,7 @@ Kanal rilis ini hanya **widget chat pop-up di Front-End** yang hanya tampil untu
 5. **Riwayat permanen**: layanan AI menyimpan SQLite internal; riwayat yang dilihat pengguna wajib disimpan Express di PostgreSQL.
 6. **Keamanan & privasi**: jangan commit `.env`, data pelanggan, atau database riwayat. Data asli yang dipakai untuk training harus dianonimkan. `data/raw/` sudah di-.gitignore.
 7. **Korpus RAG** memakai ringkasan bisnis + katalog demo dari `seed-tiktok.json`; master produk dari data DS sudah tersedia di `data/processed/master_sku.csv` + `master_produk.csv` (23/132 produk punya harga), tetapi belum dimasukkan ke korpus RAG. Langkah berikutnya: gabungkan master produk + kolom manual yang sudah diisi (termasuk HPP internal bila disetujui) ke `scripts/build_knowledge_base.py` lalu ingest ulang.
-8. **Snapshot bisnis dihitung dari data demo** (`seed-tiktok.json`), belum ditarik langsung dari tabel PostgreSQL dashboard. Saat integrasi penuh, `scripts/build_business_snapshot.py` perlu diarahkan ke data PostgreSQL agar selalu sinkron dengan periode yang dipilih pengguna.
+8. **Snapshot bisnis statis vs data live.** Korpus RAG masih memakai ringkasan dari `seed-tiktok.json`, sedangkan jawaban chatbot kini diambil dari PostgreSQL lewat text-to-SQL. Ringkasan statis bisa tertinggal dari database; prompt memerintahkan angka data live menang, tetapi bila ingin korpus ikut sinkron, jalankan ulang `scripts.build_business_snapshot` → `build_knowledge_base` → `app.rag.ingest` atau arahkan `build_business_snapshot.py` ke PostgreSQL.
 
 ---
 
@@ -748,9 +779,11 @@ batik-gupala-ai/
 │   ├── errors.py                ApiError
 │   ├── preprocessing.py         Cleaning teks + augmentasi (train only)
 │   ├── llm.py                   Adapter OpenAI-compatible + fallback + error mapping
-│   ├── chat.py                  Pipeline asisten bisnis: intent → routing → RAG → LLM → log
+│   ├── chat.py                  Pipeline asisten bisnis: intent → text-to-SQL → RAG → LLM → log
+│   ├── text_to_sql.py           Text-to-SQL read-only: skema, validasi, eksekusi, fakta live
+│   ├── business_data.py         Query deterministik (fallback) & definisi omzet/revenue
 │   ├── insights.py              Generator AI Insight (JSON tervalidasi)
-│   ├── history.py               SQLite log chat/insight
+│   ├── history.py               SQLite log chat/insight per sesi
 │   ├── prompts/chat.py          System prompt bisnis, few-shot, refusal, prompt insight
 │   ├── intent/service.py        Inference intent
 │   ├── sentiment/service.py     Inference sentimen

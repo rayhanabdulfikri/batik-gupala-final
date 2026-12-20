@@ -40,6 +40,9 @@ LIVE_SCORE = 1.0
 MAX_ROWS = 100
 MAX_CONTENT_CHARS = 7000
 SQL_TIMEOUT_MS = 8000
+# Prompt skema SQL besar; model yang memakai token penalaran bisa butuh puluhan detik.
+# Dipakai sebagai anggaran TOTAL (semua provider), bukan per provider.
+SQL_LLM_TIMEOUT_SECONDS = 30.0
 
 ALLOWED_TABLES = (
     "pesanan",
@@ -189,6 +192,8 @@ DEFINISI METRIK (WAJIB sama dengan Laporan Keuangan dashboard):
      WHERE o.id_snapshot = (SELECT max(id) FROM snapshot_onhold)
        AND o.id_pesanan IS NOT NULL
      GROUP BY o.id_pesanan
+     JANGAN menambahkan filter tanggal (waktu_pemesanan dsb.) pada onhold_unsettled;
+     snapshot terbaru sudah mewakili status biaya seluruh pesanan.
   2) Bila tidak ada, pakai Detail pesanan dengan kunci id_transaksi:
      SELECT id_transaksi, SUM(COALESCE(total_biaya,0)) AS fee
      FROM income_detail WHERE id_transaksi IS NOT NULL GROUP BY id_transaksi
@@ -271,6 +276,7 @@ async def _generate_sql(
         temperature=0,
         max_tokens=4096,
         model_mode=model_mode,
+        deadline=SQL_LLM_TIMEOUT_SECONDS,
     )
     return str(result.get("content") or "")
 

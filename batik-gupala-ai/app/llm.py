@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import httpx
+import time
 
 from . import config
 
@@ -44,6 +45,7 @@ async def _call_provider(
     messages: list[dict],
     temperature: float,
     max_tokens: int,
+    timeout: float | None = None,
 ) -> dict:
     url = f"{provider['base_url'].rstrip('/')}/chat/completions"
     headers = {
@@ -56,7 +58,9 @@ async def _call_provider(
         "temperature": temperature,
         "max_tokens": max_tokens,
     }
-    async with httpx.AsyncClient(timeout=config.LLM_TIMEOUT_SECONDS) as client:
+    async with httpx.AsyncClient(
+        timeout=timeout or config.LLM_TIMEOUT_SECONDS
+    ) as client:
         response = await client.post(url, headers=headers, json=payload)
 
     if response.status_code >= 400:
@@ -116,6 +120,8 @@ async def chat_completion(
     temperature: float | None = None,
     max_tokens: int | None = None,
     model_mode: str | None = None,
+    timeout: float | None = None,
+    deadline: float | None = None,
 ) -> dict:
     """Panggil provider sesuai mode (auto/utama/cadangan). Error diterjemahkan ke pesan jelas."""
     normalized_mode = (model_mode or "auto").strip().lower()
@@ -146,9 +152,24 @@ async def chat_completion(
     tokens = config.LLM_MAX_TOKENS if max_tokens is None else max_tokens
 
     failures: list[_ProviderFailure] = []
+    deadline_at = time.monotonic() + deadline if deadline else None
     for provider in providers:
+        call_timeout = timeout
+        if deadline_at is not None:
+            remaining = deadline_at - time.monotonic()
+            if remaining <= 1:
+                failures.append(
+                    _ProviderFailure(
+                        code="ai_timeout",
+                        message="Layanan AI terlalu lama merespons. Silakan coba lagi.",
+                        status_code=504,
+                        provider=provider["model"],
+                    )
+                )
+                break
+            call_timeout = min(remaining, timeout or remaining)
         try:
-            return await _call_provider(provider, messages, temp, tokens)
+            return await _call_provider(provider, messages, temp, tokens, call_timeout)
         except httpx.TimeoutException:
             failures.append(
                 _ProviderFailure(

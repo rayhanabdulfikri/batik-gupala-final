@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import time
@@ -240,20 +241,25 @@ async def process_chat(
         # Fakta live dari PostgreSQL: LLM menyusun satu query SELECT read-only
         # (divalidasi & dijalankan di app/text_to_sql.py). Bila penyusunan query
         # gagal, kembali ke template deterministik agar jawaban tetap dapat disusun.
-        try:
-            live_facts = await build_sql_facts_async(
+        # RAG dijalankan paralel agar tidak menambah latensi.
+        sql_task = asyncio.create_task(
+            build_sql_facts_async(
                 question,
                 intent,
                 previous_question=(
                     previous_question if _looks_like_follow_up(question) else None
                 ),
             )
+        )
+        rag_task = asyncio.create_task(retriever.retrieve(question, top_k=top_k))
+        try:
+            live_facts = await sql_task
         except LLMError as exc:
             logger.warning(
                 "Text-to-SQL gagal (%s); memakai fakta deterministik.", exc.code
             )
             live_facts = await build_facts_async(question, intent)
-        rag_sources = await retriever.retrieve(question, top_k=top_k)
+        rag_sources = await rag_task
         sources = live_facts + rag_sources
         messages = build_owner_messages(
             question,
@@ -262,8 +268,16 @@ async def process_chat(
             today_date=_today_label(),
             conversation=conversation,
         )
+        # Anggaran total jawaban ±80 dtk: sisa waktu dipakai untuk narasi LLM.
+        elapsed = time.perf_counter() - started
+        narration_timeout = max(20.0, min(40.0, 80.0 - elapsed))
         try:
-            llm_result = await chat_completion(messages, model_mode=model_mode)
+            llm_result = await chat_completion(
+                messages,
+                max_tokens=1200,
+                model_mode=model_mode,
+                deadline=narration_timeout,
+            )
             answer = str(llm_result["content"]).strip()
             model = str(llm_result["model"])
             provider = str(llm_result["provider"])
