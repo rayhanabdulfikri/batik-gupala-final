@@ -14,6 +14,7 @@ from .intent.service import intent_service
 from .llm import LLMError, chat_completion
 from .prompts.chat import OWNER_REFUSAL_MESSAGE, build_owner_messages
 from .rag.retriever import retriever
+from .text_to_sql import build_sql_facts_async
 
 logger = logging.getLogger(__name__)
 
@@ -200,15 +201,15 @@ async def process_chat(
     # Pertanyaan lanjutan ("kalau Oktober?") sering dinilai di luar konteks bila
     # berdiri sendiri. Gabungkan dengan pertanyaan pengguna sebelumnya khusus untuk
     # deteksi intent agar konteks sesi tetap terjaga.
+    previous_question = next(
+        (
+            turn["content"]
+            for turn in reversed(conversation)
+            if turn.get("role") == "user" and turn.get("content")
+        ),
+        "",
+    )
     if intent == "di_luar_konteks" and conversation and _looks_like_follow_up(question):
-        previous_question = next(
-            (
-                turn["content"]
-                for turn in reversed(conversation)
-                if turn.get("role") == "user" and turn.get("content")
-            ),
-            "",
-        )
         if previous_question:
             combined = f"{previous_question} {question}"
             combined_result = intent_service.predict(combined)
@@ -236,9 +237,22 @@ async def process_chat(
     if intent == "di_luar_konteks":
         answer = OWNER_REFUSAL_MESSAGE
     else:
-        # Fakta live dari PostgreSQL (termasuk rincian harian) diutamakan di depan
-        # konteks RAG statis agar jawaban mengikuti data terbaru di database.
-        live_facts = await build_facts_async(question, intent)
+        # Fakta live dari PostgreSQL: LLM menyusun satu query SELECT read-only
+        # (divalidasi & dijalankan di app/text_to_sql.py). Bila penyusunan query
+        # gagal, kembali ke template deterministik agar jawaban tetap dapat disusun.
+        try:
+            live_facts = await build_sql_facts_async(
+                question,
+                intent,
+                previous_question=(
+                    previous_question if _looks_like_follow_up(question) else None
+                ),
+            )
+        except LLMError as exc:
+            logger.warning(
+                "Text-to-SQL gagal (%s); memakai fakta deterministik.", exc.code
+            )
+            live_facts = await build_facts_async(question, intent)
         rag_sources = await retriever.retrieve(question, top_k=top_k)
         sources = live_facts + rag_sources
         messages = build_owner_messages(
