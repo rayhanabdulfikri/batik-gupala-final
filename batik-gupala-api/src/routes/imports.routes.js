@@ -25,9 +25,9 @@ import {
 
 const router = createRouter();
 
-// Melihat riwayat dan ringkasan boleh untuk semua peran; unggah dan hapus hanya superadmin.
+// Melihat riwayat dan ringkasan boleh untuk semua peran; unggah dan hapus untuk superadmin & executive.
 router.use(requireAuth);
-const hanyaSuperadmin = requireRole(ROLES.SUPERADMIN);
+const bolehKelolaImpor = requireRole(ROLES.SUPERADMIN, ROLES.EXECUTIVE);
 
 router.post(
   "/",
@@ -42,7 +42,7 @@ router.post(
     requestBody: uploadRequestBody,
     responses: { 201: { description: "Hasil impor per file", schema: uploadResponse } },
   }),
-  hanyaSuperadmin,
+  bolehKelolaImpor,
   uploadImportFiles,
   uploadImports,
 );
@@ -96,7 +96,7 @@ router.delete(
       404: { description: "Riwayat impor tidak ditemukan" },
     },
   }),
-  hanyaSuperadmin,
+  bolehKelolaImpor,
   validate({ params: importIdParams }),
   deleteImport,
 );

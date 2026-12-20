@@ -381,9 +381,14 @@ export function DataProvider({ children }) {
     );
     // Superadmin selalu memegang semua izin; peran lain mengikuti matriks tersimpan.
     const storedPermissions = merged.rolePermissions || {};
-    const executivePermissions = Array.isArray(storedPermissions.Executive)
+    let executivePermissions = Array.isArray(storedPermissions.Executive)
       ? storedPermissions.Executive.filter((key) => ALL_PERMISSIONS.includes(key))
       : [...DEFAULT_ROLE_PERMISSIONS.Executive];
+    // Migrasi v2: impor data kini boleh untuk Executive. Setelah migrasi, sakelar di
+    // Manajemen Pengguna kembali menentukan (bisa dimatikan lagi oleh Superadmin).
+    if ((merged.permissionsVersion ?? 1) < 2 && !executivePermissions.includes('data.import')) {
+      executivePermissions = [...executivePermissions, 'data.import'];
+    }
     const rolePermissions = {
       Superadmin: [...ALL_PERMISSIONS],
       Executive: executivePermissions,
@@ -401,6 +406,7 @@ export function DataProvider({ children }) {
     });
     return {
       ...merged,
+      permissionsVersion: 2,
       users: promotedUsers.length > 0 ? promotedUsers : initialUsers,
       rolePermissions,
       // Data lama belum punya kategori/SKU ID: lengkapi dari SKU Seller & pesanan.
