@@ -190,6 +190,11 @@ export const reportsApi = {
     }),
 };
 
+// Snapshot data bisnis dashboard dari PostgreSQL (dipakai DataContext saat halaman dimuat).
+export const storeApi = {
+  getStore: () => request('/api/store'),
+};
+
 // Simulasi latensi jaringan agar indikator "sedang diproses" terlihat
 export const simulateLatency = (ms = 600) =>
   new Promise((resolve) => {

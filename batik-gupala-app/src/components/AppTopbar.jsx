@@ -16,20 +16,11 @@ export default function AppTopbar({ isRail, onOpenMenu, onToggleRail }) {
   const { t } = useLanguage();
   const { notify } = useUI();
   const navigate = useNavigate();
-  const [searchText, setSearchText] = useState('');
   const [openPanel, setOpenPanel] = useState(null);
   const panelsRef = useRef(null);
   useClickOutside(panelsRef, () => setOpenPanel(null), openPanel !== null);
 
   const unreadCount = notifications.filter((item) => !item.read).length;
-
-  const submitSearch = (event) => {
-    event.preventDefault();
-    const keyword = searchText.trim();
-    navigate(
-      keyword ? `/transactions?q=${encodeURIComponent(keyword)}` : '/transactions',
-    );
-  };
 
   const togglePanel = (name) => {
     setOpenPanel(openPanel === name ? null : name);
@@ -64,22 +55,6 @@ export default function AppTopbar({ isRail, onOpenMenu, onToggleRail }) {
           <Icon name="sidebarOpen" />
         </button>
       )}
-
-      <form className="gh-search" role="search" onSubmit={submitSearch}>
-        <input
-          id="global-search"
-          name="q"
-          type="search"
-          autoComplete="off"
-          value={searchText}
-          onChange={(event) => setSearchText(event.target.value)}
-          placeholder={t('Cari pesanan, produk, atau SKU')}
-          aria-label={t('Cari pesanan, produk, atau SKU')}
-        />
-        <button type="submit" className="gh-search-submit" aria-label={t('Cari')}>
-          <Icon name="search" size={18} />
-        </button>
-      </form>
 
       <div className="gh-topbar-actions" ref={panelsRef}>
         <DateRangePicker />

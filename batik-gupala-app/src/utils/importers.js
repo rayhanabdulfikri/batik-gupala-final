@@ -247,16 +247,24 @@ export function parseOrders(workbook) {
     const sellerSku = normalizeSellerSku(o['Seller SKU']);
     const sku = parseSellerSku(sellerSku);
     const skuId = String(o['SKU ID'] ?? '').trim();
-    // Produk Product List dari database (bila peta SKU tersedia), dipakai ranking.
+    // Product Name di file Semua pesanan adalah sumber utama nama produk (validasi ke
+    // master produk). Peta SKU -> produk hanya pelengkap bila kolom itu kosong.
+    const namaProdukFile = String(o['Product Name'] ?? '').trim();
     const listing = resolveProduct({ skuId, sellerSku });
+    const listingName = listing?.productName || '';
+    const sameListing =
+      !namaProdukFile ||
+      !listingName ||
+      listingName.replace(/\s+/g, ' ').trim().toLowerCase() ===
+        namaProdukFile.replace(/\s+/g, ' ').trim().toLowerCase();
     lines.push({
       key: `${id}|${o['SKU ID'] ?? o['Seller SKU']}`,
       orderId: id,
       // SKU ID berasal dari platform (read-only); SKU Seller ditentukan penjual.
       skuId,
-      productId: listing?.productId || null,
-      productListingName: listing?.productName || null,
-      skuVariation: listing?.variasi || null,
+      productId: sameListing ? listing?.productId || null : null,
+      productListingName: namaProdukFile || listingName || null,
+      skuVariation: sameListing ? listing?.variasi || null : null,
       date,
       status: String(o['Order Status'] ?? 'Selesai').trim() || 'Selesai',
       substatus: o['Order Substatus'] ? String(o['Order Substatus']).trim() : null,

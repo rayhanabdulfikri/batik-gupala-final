@@ -295,7 +295,7 @@ function BusinessSection() {
 function DataMaintenanceSection() {
   const { t } = useLanguage();
   const { notify, confirm } = useUI();
-  const { clearAllData } = useData();
+  const { clearAllData, hydrateStore } = useData();
   const [isClearing, setIsClearing] = useState(false);
 
   const handleClear = async () => {
@@ -315,6 +315,7 @@ function DataMaintenanceSection() {
       // Kosongkan data di server (DELETE /api/data), lalu salinan di browser.
       await dataManagementApi.clearData('KOSONGKAN DATA');
       clearAllData();
+      await hydrateStore();
       notify(
         'success',
         t('Data dikosongkan'),

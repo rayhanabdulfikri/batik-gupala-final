@@ -10,6 +10,7 @@ import ordersRoutes from "./orders.routes.js";
 import productCategoriesRoutes from "./product-categories.routes.js";
 import productsRoutes from "./products.routes.js";
 import reportsRoutes from "./reports.routes.js";
+import storeRoutes from "./store.routes.js";
 
 const router = createRouter();
 
@@ -20,6 +21,7 @@ router.use("/products", productsRoutes);
 router.use("/product-categories", productCategoriesRoutes);
 router.use("/funds", fundsRoutes);
 router.use("/reports", reportsRoutes);
+router.use("/store", storeRoutes);
 
 // Data Management (lihat: semua peran, ubah: superadmin)
 router.use("/imports", importsRoutes);

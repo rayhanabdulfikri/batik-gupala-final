@@ -206,8 +206,11 @@ DEFINISI METRIK (WAJIB sama dengan Laporan Keuangan dashboard):
 - PENTING: fee dijumlahkan untuk SEMUA pesanan pada periode (termasuk pesanan Dibatalkan
   atau Return yang punya data biaya aktual dari snapshot/income_detail), sedangkan omzet
   hanya dari baris valid. Jangan memfilter daftar fee hanya ke pesanan valid.
-- Omzet per produk = SUM ({_OMZET_LINE_SQL}) untuk baris valid, dikelompokkan lewat
-  sku.seller_sku -> katalog_produk -> kategori_produk.
+- Omzet per produk = SUM ({_OMZET_LINE_SQL}) untuk baris valid, dikelompokkan menurut
+  nama produk asli dari Product List: sku.id_produk -> produk.nama (bila kosong,
+  sku.nama_produk). Jangan mengelompokkan hanya lewat katalog_produk.motif atau
+  kategori_produk, karena dua produk berbeda dapat berbagi motif/kategori. SKU ID
+  berbeda dengan produk asli yang sama tetap digabung.
 - "Pencairan dana"/"jumlah penyelesaian pembayaran" (income_detail.jumlah_penyelesaian)
   BUKAN revenue; jangan dipakai untuk revenue.
 

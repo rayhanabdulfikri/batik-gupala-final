@@ -138,14 +138,13 @@ _ORDER_FEE_CTES_SQL = f"""
 """
 
 _PRODUCT_LABEL_SQL = (
-    "COALESCE(NULLIF(k.motif, ''), NULLIF(s.nama_produk, ''), 'Produk') "
-    "|| ' · ' || COALESCE(kp.label, 'Lainnya')"
+    "regexp_replace(btrim(COALESCE(NULLIF(pr.nama, ''), NULLIF(s.nama_produk, ''), 'Produk')), "
+    "'\\s+', ' ', 'g')"
 )
 
 _JOIN_DIMENSI_SQL = """
     LEFT JOIN sku s ON s.id_sku = i.id_sku
-    LEFT JOIN katalog_produk k ON k.seller_sku = s.seller_sku
-    LEFT JOIN kategori_produk kp ON kp.kode = k.kode_kategori
+    LEFT JOIN produk pr ON pr.id_produk = s.id_produk
 """
 
 BULAN_NAMA = {
@@ -243,6 +242,32 @@ def _tanggal_lengkap(value: date) -> str:
 
 def _bulan_label(value: date) -> str:
     return f"{BULAN_NAMA[value.month]} {value.year}"
+
+
+def _short_product_name(name: Any) -> str:
+    """Nama produk ringkas seperti tabel Ranking produk dashboard.
+
+    Nama lengkap tetap dipakai untuk pengelompokan; bagian deskripsi umum dipotong
+    hanya untuk tampilan.
+    """
+    clean = " ".join(str(name or "").split())
+    if not clean:
+        return clean
+    match = re.search(
+        r"\s+(baju|kemeja|blouse|atasan|dress|celana|pakaian)\b",
+        clean,
+        flags=re.IGNORECASE,
+    )
+    if match and match.start() > 0:
+        return clean[: match.start()].rstrip(" -").strip()
+    return clean
+
+
+def _order_mix_text(pesanan: int, valid: int, batal: int, retur: int) -> str:
+    return (
+        f"{_angka(pesanan)} pesanan total ({_angka(valid)} valid, "
+        f"{_angka(batal)} dibatalkan, {_angka(retur)} return/refund)"
+    )
 
 
 # ---------------------------------------------------------------- parsing periode
@@ -448,7 +473,7 @@ def _sales_daily_rows(
     conn,
     start: date | None = None,
     end: date | None = None,
-) -> list[tuple[date, int, float, float, float]]:
+) -> list[tuple[date, int, int, int, int, float, float, float]]:
     """Omzet, biaya admin platform, dan revenue per tanggal (definisi Laporan Keuangan)."""
     date_clause = ""
     params: tuple[Any, ...] = ()
@@ -460,6 +485,7 @@ def _sales_daily_rows(
         f"""
         WITH lines AS (
             SELECT p.id_pesanan,
+                   p.status AS status,
                    p.waktu_dibuat::date AS tanggal,
                    COALESCE(p.nilai_pesanan, 0) AS order_amount,
                    COALESCE(i.subtotal_setelah_diskon, 0) AS net,
@@ -471,12 +497,25 @@ def _sales_daily_rows(
             {date_clause}
         ),
         {_ORDER_FEE_CTES_SQL},
+        sales_order AS (
+            SELECT tanggal,
+                   id_pesanan,
+                   COALESCE(sum(omzet), 0) AS omzet,
+                   COALESCE(sum(unit), 0) AS unit,
+                   bool_or(status = 'Dibatalkan') AS batal,
+                   bool_or(NOT valid AND status <> 'Dibatalkan') AS retur
+            FROM lines
+            GROUP BY 1, 2
+        ),
         sales AS (
             SELECT tanggal,
-                   count(DISTINCT id_pesanan) AS pesanan,
+                   count(*) AS pesanan,
+                   count(*) FILTER (WHERE NOT batal AND NOT retur) AS pesanan_valid,
+                   count(*) FILTER (WHERE batal) AS pesanan_batal,
+                   count(*) FILTER (WHERE NOT batal AND retur) AS pesanan_retur,
                    COALESCE(sum(omzet), 0) AS omzet,
                    COALESCE(sum(unit), 0) AS unit
-            FROM lines
+            FROM sales_order
             GROUP BY 1
         ),
         fees AS (
@@ -484,8 +523,9 @@ def _sales_daily_rows(
             FROM order_fee
             GROUP BY 1
         )
-        SELECT s.tanggal, s.pesanan::int, s.omzet, s.unit,
-               -COALESCE(f.fee, 0) AS biaya_platform
+        SELECT s.tanggal, s.pesanan::int, s.pesanan_valid::int,
+               s.pesanan_batal::int, s.pesanan_retur::int,
+               s.omzet, s.unit, -COALESCE(f.fee, 0) AS biaya_platform
         FROM sales s
         LEFT JOIN fees f ON f.tanggal = s.tanggal
         ORDER BY 1
@@ -497,12 +537,33 @@ def _sales_daily_rows(
 def _monthly_sales_fact(conn) -> dict[str, Any]:
     rows = _sales_daily_rows(conn)
     per_bulan: dict[date, dict[str, float]] = {}
-    for tanggal, pesanan, omzet, unit, biaya in rows:
+    for (
+        tanggal,
+        pesanan,
+        pesanan_valid,
+        pesanan_batal,
+        pesanan_retur,
+        omzet,
+        unit,
+        biaya,
+    ) in rows:
         awal_bulan = tanggal.replace(day=1)
         bucket = per_bulan.setdefault(
-            awal_bulan, {"pesanan": 0, "omzet": 0.0, "unit": 0.0, "biaya": 0.0}
+            awal_bulan,
+            {
+                "pesanan": 0,
+                "pesanan_valid": 0,
+                "pesanan_batal": 0,
+                "pesanan_retur": 0,
+                "omzet": 0.0,
+                "unit": 0.0,
+                "biaya": 0.0,
+            },
         )
         bucket["pesanan"] += int(pesanan)
+        bucket["pesanan_valid"] += int(pesanan_valid)
+        bucket["pesanan_batal"] += int(pesanan_batal)
+        bucket["pesanan_retur"] += int(pesanan_retur)
         bucket["omzet"] += float(omzet)
         bucket["unit"] += float(unit)
         bucket["biaya"] += float(biaya)
@@ -510,13 +571,15 @@ def _monthly_sales_fact(conn) -> dict[str, Any]:
         f"{_bulan_label(bulan)}: omzet {_rupiah(nilai['omzet'])}, "
         f"biaya admin platform {_rupiah(nilai['biaya'])}, "
         f"revenue {_rupiah(nilai['omzet'] - nilai['biaya'])} dari "
-        f"{_angka(nilai['pesanan'])} pesanan dan {_angka(nilai['unit'])} unit terjual"
+        f"{_order_mix_text(int(nilai['pesanan']), int(nilai['pesanan_valid']), int(nilai['pesanan_batal']), int(nilai['pesanan_retur']))} "
+        f"dan {_angka(nilai['unit'])} unit terjual"
         for bulan, nilai in sorted(per_bulan.items())
     ]
     content = (
         "Penjualan per bulan dari database dengan definisi Laporan Keuangan "
-        "(omzet = subtotal setelah diskon penjual dikurangi pesanan Dibatalkan dan "
-        "Return/Refund; revenue = omzet dikurangi biaya admin platform 41 komponen): "
+        "(omzet = subtotal setelah diskon penjual untuk baris valid, tanpa pesanan "
+        "Dibatalkan dan Return/Refund; revenue = omzet dikurangi biaya admin platform "
+        "41 komponen): "
         + "; ".join(parts)
         + "."
     )
@@ -532,27 +595,43 @@ def _daily_sales_fact(conn, period: Period) -> dict[str, Any]:
             f"Tidak ada transaksi penjualan pada {period.label} di database.",
         )
 
-    total_omzet = sum(float(row[2]) for row in rows)
-    total_biaya = sum(float(row[4]) for row in rows)
-    total_unit = sum(float(row[3]) for row in rows)
+    total_omzet = sum(float(row[5]) for row in rows)
+    total_biaya = sum(float(row[7]) for row in rows)
+    total_unit = sum(float(row[6]) for row in rows)
+    total_pesanan = sum(int(row[1]) for row in rows)
+    total_valid = sum(int(row[2]) for row in rows)
+    total_batal = sum(int(row[3]) for row in rows)
+    total_retur = sum(int(row[4]) for row in rows)
     lines = [
         f"{tanggal.day} {BULAN_SINGKAT[tanggal.month]}: omzet {_rupiah(omzet)}, "
         f"biaya admin platform {_rupiah(biaya)}, revenue {_rupiah(float(omzet) - float(biaya))}, "
-        f"{_angka(pesanan)} pesanan, {_angka(unit)} unit"
-        for tanggal, pesanan, omzet, unit, biaya in rows
+        f"{_order_mix_text(int(pesanan), int(pesanan_valid), int(pesanan_batal), int(pesanan_retur))}, "
+        f"{_angka(unit)} unit"
+        for (
+            tanggal,
+            pesanan,
+            pesanan_valid,
+            pesanan_batal,
+            pesanan_retur,
+            omzet,
+            unit,
+            biaya,
+        ) in rows
     ]
-    terbaik = max(rows, key=lambda row: float(row[2]) - float(row[4]))
+    terbaik = max(rows, key=lambda row: float(row[5]) - float(row[7]))
     hari_total: dict[int, float] = {}
-    for tanggal, _, omzet, _, biaya in rows:
+    for tanggal, _, _, _, _, omzet, _, biaya in rows:
         hari_total[tanggal.weekday()] = hari_total.get(tanggal.weekday(), 0) + float(omzet) - float(biaya)
     hari_tersibuk = max(hari_total.items(), key=lambda item: item[1])
     content = (
         f"Total {period.label}: omzet {_rupiah(total_omzet)}, "
         f"biaya admin platform {_rupiah(total_biaya)}, "
-        f"revenue {_rupiah(total_omzet - total_biaya)}, {_angka(total_unit)} unit terjual. "
+        f"revenue {_rupiah(total_omzet - total_biaya)}, "
+        f"{_order_mix_text(total_pesanan, total_valid, total_batal, total_retur)}, "
+        f"{_angka(total_unit)} unit terjual. "
         f"Rincian penjualan harian: {'; '.join(lines)}. "
         f"Revenue harian tertinggi pada {_tanggal_lengkap(terbaik[0])} "
-        f"dengan revenue {_rupiah(float(terbaik[2]) - float(terbaik[4]))}. "
+        f"dengan revenue {_rupiah(float(terbaik[5]) - float(terbaik[7]))}. "
         f"Hari paling ramai secara akumulasi: {HARI_NAMA[hari_tersibuk[0]]} "
         f"(total revenue {_rupiah(hari_tersibuk[1])})."
     )
@@ -566,15 +645,25 @@ def _daily_sales_fact(conn, period: Period) -> dict[str, Any]:
 def _top_days_fact(conn) -> dict[str, Any]:
     rows = sorted(
         _sales_daily_rows(conn),
-        key=lambda row: float(row[2]) - float(row[4]),
+        key=lambda row: float(row[5]) - float(row[7]),
         reverse=True,
     )[:10]
     lines = [
         f"{_tanggal_lengkap(tanggal)}: omzet {_rupiah(omzet)}, "
         f"biaya admin platform {_rupiah(biaya)}, "
         f"revenue {_rupiah(float(omzet) - float(biaya))} "
-        f"({_angka(pesanan)} pesanan, {_angka(unit)} unit)"
-        for tanggal, pesanan, omzet, unit, biaya in rows
+        f"({_order_mix_text(int(pesanan), int(pesanan_valid), int(pesanan_batal), int(pesanan_retur))}, "
+        f"{_angka(unit)} unit)"
+        for (
+            tanggal,
+            pesanan,
+            pesanan_valid,
+            pesanan_batal,
+            pesanan_retur,
+            omzet,
+            unit,
+            biaya,
+        ) in rows
     ]
     content = (
         "Sepuluh tanggal dengan revenue tertinggi sepanjang data: "
@@ -621,12 +710,12 @@ def _top_products_fact(
             [],
         )
     lines = [
-        f"{index}. {produk}: omzet {_rupiah(omzet)}, {_angka(unit)} unit"
+        f"{index}. {_short_product_name(produk)}: omzet {_rupiah(omzet)}, {_angka(unit)} unit"
         for index, (produk, omzet, unit) in enumerate(rows, start=1)
     ]
     content = (
         f"Produk terlaris pada {label} (urut omzet = subtotal setelah diskon penjual, "
-        f"sebelum potongan platform): {'; '.join(lines)}."
+        f"sebelum potongan platform; nama produk asli Product List): {'; '.join(lines)}."
     )
     ranking = [(row[0], float(row[1])) for row in rows[:5]]
     return (
@@ -636,7 +725,7 @@ def _top_products_fact(
 
 
 def _mentioned_product_labels(conn, question: str) -> list[str]:
-    """Label produk (mis. "Martanda Rentesan · Kemeja") bila pertanyaan menyebut motifnya."""
+    """Nama produk asli (Product List) bila pertanyaan menyebut motifnya."""
     rows = _fetch(
         conn,
         """
@@ -653,14 +742,18 @@ def _mentioned_product_labels(conn, question: str) -> list[str]:
     label_rows = _fetch(
         conn,
         """
-        SELECT DISTINCT COALESCE(k.motif, 'Produk') || ' · ' || COALESCE(kp.label, 'Lainnya')
+        SELECT DISTINCT regexp_replace(
+                   btrim(COALESCE(NULLIF(pr.nama, ''), NULLIF(s.nama_produk, ''), 'Produk')),
+                   '\\s+', ' ', 'g'
+               )
         FROM katalog_produk k
-        LEFT JOIN kategori_produk kp ON kp.kode = k.kode_kategori
+        JOIN sku s ON s.seller_sku = k.seller_sku
+        LEFT JOIN produk pr ON pr.id_produk = s.id_produk
         WHERE k.motif = %s
         """,
         (motif,),
     )
-    return [row[0] for row in label_rows]
+    return [row[0] for row in label_rows if row[0]]
 
 
 def _product_best_days_fact(
@@ -706,7 +799,7 @@ def _product_best_days_fact(
     ordered = [produk for produk, _ in ranking if produk in best]
     ordered.extend(produk for produk in best if produk not in ordered)
     lines = [
-        f"{produk}: puncak pada {_tanggal_lengkap(best[produk][0])} "
+        f"{_short_product_name(produk)}: puncak pada {_tanggal_lengkap(best[produk][0])} "
         f"(omzet {_rupiah(best[produk][1])}, {_angka(best[produk][2])} unit)"
         for produk in ordered
     ]

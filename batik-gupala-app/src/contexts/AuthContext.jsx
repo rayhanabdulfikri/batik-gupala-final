@@ -25,7 +25,7 @@ export const useAuth = () => useContext(AuthContext);
  * tetap dipakai selama Manajemen Pengguna belum tersambung ke API.
  */
 export function AuthProvider({ children }) {
-  const { users, touchLogin, rolePermissions } = useData();
+  const { users, touchLogin, rolePermissions, hydrateStore } = useData();
   const [account, setAccount] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -33,7 +33,20 @@ export function AuthProvider({ children }) {
     let active = true;
     authApi
       .getSession()
-      .then((session) => active && setAccount(session?.user ?? null))
+      .then(async (session) => {
+        if (!active) {
+          return;
+        }
+        if (!session?.user) {
+          setAccount(null);
+          return;
+        }
+        // Muat data bisnis dari PostgreSQL sebelum dashboard ditampilkan.
+        await hydrateStore();
+        if (active) {
+          setAccount(session.user);
+        }
+      })
       .catch(() => active && setAccount(null))
       .finally(() => active && setIsLoading(false));
     // Sesi lama versi localStorage tidak dipakai lagi.
@@ -41,7 +54,7 @@ export function AuthProvider({ children }) {
     return () => {
       active = false;
     };
-  }, []);
+  }, [hydrateStore]);
 
   const findLocalProfile = useCallback(
     (email) =>
@@ -83,9 +96,11 @@ export function AuthProvider({ children }) {
       if (local) {
         touchLogin(local.id);
       }
+      // Ambil data bisnis dari PostgreSQL sebelum dashboard ditampilkan.
+      await hydrateStore();
       return session.user;
     },
-    [findLocalProfile, touchLogin],
+    [findLocalProfile, touchLogin, hydrateStore],
   );
 
   const logout = useCallback(async () => {

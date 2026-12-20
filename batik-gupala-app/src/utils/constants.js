@@ -19,11 +19,7 @@ export const ROLE_BY_API = {
 
 // Aksi yang di Back-End hanya boleh dilakukan superadmin. Izin ini tidak dapat diberikan
 // ke peran atau anggota lain karena server tetap akan menolaknya (403).
-export const SERVER_SUPERADMIN_PERMISSIONS = [
-  'data.clear',
-  'product.edit',
-  'product.hpp',
-];
+export const SERVER_SUPERADMIN_PERMISSIONS = ['data.clear'];
 
 export const ROLE_DESCRIPTIONS = {
   Superadmin: 'Akses penuh: seluruh menu, pengaturan hak akses, dan manajemen pengguna.',
@@ -61,7 +57,8 @@ export const PERMISSION_CATALOG = [
 export const ALL_PERMISSIONS = PERMISSION_CATALOG.map((item) => item.key);
 
 // Superadmin selalu memegang semua izin (tidak dapat dikurangi dari UI).
-// Executive default: operasional harian termasuk impor data; aksi administrasi diberikan oleh Superadmin.
+// Executive default: operasional harian termasuk impor data, ubah produk, dan HPP;
+// aksi administrasi diberikan oleh Superadmin.
 export const DEFAULT_ROLE_PERMISSIONS = {
   Superadmin: [...ALL_PERMISSIONS],
   Executive: [
@@ -71,10 +68,13 @@ export const DEFAULT_ROLE_PERMISSIONS = {
     'page.products',
     'page.reports',
     'page.funds',
+    'page.import',
     'page.history',
     'page.quality',
     'page.settings',
     'data.import',
+    'product.edit',
+    'product.hpp',
     'finance.view',
   ],
 };

@@ -469,14 +469,16 @@ function ProductsContent() {
             >
               <Icon name="edit" size={16} />
             </button>
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-danger"
-              onClick={() => handleDelete(product)}
-              aria-label={t('Hapus {name}', { name: product.sellerSku })}
-            >
-              <Icon name="delete" size={16} />
-            </button>
+            {isSuperadmin && (
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-danger"
+                onClick={() => handleDelete(product)}
+                aria-label={t('Hapus {name}', { name: product.sellerSku })}
+              >
+                <Icon name="delete" size={16} />
+              </button>
+            )}
           </div>
         ) : (
           <span className="text-muted-gh">–</span>
@@ -525,7 +527,7 @@ function ProductsContent() {
         title={t('Katalog produk')}
         subtitle={t('{count} data ditampilkan', { count: formatNumber(total) })}
         action={
-          canEditProduct ? (
+          isSuperadmin ? (
             <div className="d-flex gap-2">
               <button
                 type="button"

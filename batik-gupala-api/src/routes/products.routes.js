@@ -24,8 +24,9 @@ import {
 
 const router = createRouter();
 
-// Melihat katalog boleh untuk semua peran; mengubah dan menghapus hanya superadmin.
+// Melihat katalog boleh untuk semua peran; mengubah untuk superadmin & executive; menghapus hanya superadmin.
 router.use(requireAuth);
+const bolehUbahProduk = requireRole(ROLES.SUPERADMIN, ROLES.EXECUTIVE);
 const hanyaSuperadmin = requireRole(ROLES.SUPERADMIN);
 
 router.get(
@@ -98,7 +99,7 @@ router.patch(
       409: { description: "SKU Seller baru sudah dipakai produk lain" },
     },
   }),
-  hanyaSuperadmin,
+  bolehUbahProduk,
   validate({ params: sellerSkuParams, body: updateProductBody }),
   updateProduct,
 );

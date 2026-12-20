@@ -1,7 +1,7 @@
 // Perhitungan metrik dashboard. Murni (pure function) agar mudah diuji dan dipindah ke Back-End.
 // Definisi PIC:
-// - Omzet = semua (SKU Subtotal Before Discount - SKU Seller Discount)
-//   dikurangi (SKU Subtotal Before Discount - SKU Platform Discount) untuk Dibatalkan & Return/Refund.
+// - Omzet = semua (SKU Subtotal Before Discount - SKU Seller Discount) untuk baris valid.
+//   Baris Dibatalkan dan Return/Refund tidak dihitung (sama dengan Laporan Keuangan).
 // - Revenue = Omzet - Total Fee (biaya platform).
 // - Laba kotor = Revenue - HPP. Laba bersih = Laba kotor - biaya iklan - pengeluaran lain.
 // buildFinancialReport dan fungsi pendukungnya disalin ke API: batik-gupala-api/src/lib/reports/financial.js.
@@ -45,21 +45,18 @@ export const isValid = (l) => !isCancel(l) && !isReturn(l);
 
 const lineGross = (l) => Number(l.gross) || 0;
 const lineSellerDiscount = (l) => Number(l.sellerDiscount ?? l.discount ?? 0) || 0;
-const linePlatformDiscount = (l) => Number(l.platformDiscount) || 0;
 
-// Omzet per baris. Untuk baris batal/retur, selisih before discount dan platform discount
-// dikurangkan sesuai aturan PIC. Data lama yang belum memisahkan diskon penjual/platform
+// Omzet per baris. Baris Dibatalkan dan Return/Refund bernilai 0, sama dengan
+// salesBreakdown/Laporan Keuangan. Data lama yang belum memisahkan diskon penjual/platform
 // memakai nilai bersih (net) apa adanya.
 export const lineOmzet = (l) => {
+  if (!isValid(l)) {
+    return 0;
+  }
   if (l.sellerDiscount == null && l.platformDiscount == null) {
     return Number(l.net) || 0;
   }
-  const gross = lineGross(l);
-  const seller = lineSellerDiscount(l);
-  if (!isValid(l) || isReturn(l)) {
-    return gross - seller - (gross - linePlatformDiscount(l));
-  }
-  return gross - seller;
+  return lineGross(l) - lineSellerDiscount(l);
 };
 
 export const lineFee = (l) => Math.abs(Number(l.fee) || 0);

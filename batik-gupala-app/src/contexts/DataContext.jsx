@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { loadStored, saveStored, clearStored } from '../utils/local-data.js';
 import { resolveProduct, setSkuProductMap } from '../utils/skuProductMap.js';
-import { productsApi } from '../services/api.js';
+import { productsApi, storeApi } from '../services/api.js';
 import {
   attachFees,
   buildOrderFees,
@@ -109,6 +109,27 @@ const initialState = {
   budget: 15000000,
   dataSource: 'empty',
 };
+
+// Data bisnis disimpan di PostgreSQL (GET /api/store). localStorage hanya untuk
+// pengaturan akun/UI agar kuota browser tidak pernah menahan data transaksi.
+const PERSISTED_KEYS = [
+  'users',
+  'rolePermissions',
+  'profile',
+  'prefs',
+  'budget',
+  'permissionsVersion',
+];
+
+function pickPersisted(state) {
+  const result = {};
+  PERSISTED_KEYS.forEach((key) => {
+    if (state && Object.prototype.hasOwnProperty.call(state, key)) {
+      result[key] = state[key];
+    }
+  });
+  return result;
+}
 
 function addLog(state, title, detail) {
   const entry = { id: uid('log'), title, detail, time: new Date().toISOString() };
@@ -346,7 +367,7 @@ export function DataProvider({ children }) {
   const [state, setState] = useState(() => {
     const merged = {
       ...initialState,
-      ...(loadStored() || {}),
+      ...pickPersisted(loadStored()),
     };
     const storedUsers = merged.users || initialUsers;
     const roleNames = new Set(Object.values(ROLES));
@@ -374,21 +395,51 @@ export function DataProvider({ children }) {
         : user,
     );
     // Jaring pengaman: bila Superadmin bawaan dinonaktifkan, aktifkan kembali.
-    const promotedUsers = normalizedUsers.map((user) =>
-      user.id === superadminAccount.id
-        ? { ...user, role: ROLES.SUPERADMIN, status: 'Aktif', isProtected: true }
-        : user,
-    );
+    const storedVersion = merged.permissionsVersion ?? 1;
+    const promotedUsers = normalizedUsers.map((user) => {
+      if (user.id === superadminAccount.id) {
+        return { ...user, role: ROLES.SUPERADMIN, status: 'Aktif', isProtected: true };
+      }
+      // Migrasi v3: Executive yang punya izin khusus per anggota juga mendapat
+      // izin ubah produk & HPP. Migrasi v4: menu Impor Data ditampilkan.
+      if (user.role === ROLES.EXECUTIVE && Array.isArray(user.permissions)) {
+        const extra = [];
+        if (storedVersion < 3) {
+          extra.push('product.edit', 'product.hpp');
+        }
+        if (storedVersion < 4) {
+          extra.push('page.import');
+        }
+        if (extra.length > 0) {
+          return {
+            ...user,
+            permissions: [...new Set([...user.permissions, ...extra])],
+          };
+        }
+      }
+      return user;
+    });
     // Superadmin selalu memegang semua izin; peran lain mengikuti matriks tersimpan.
     const storedPermissions = merged.rolePermissions || {};
     let executivePermissions = Array.isArray(storedPermissions.Executive)
       ? storedPermissions.Executive.filter((key) => ALL_PERMISSIONS.includes(key))
       : [...DEFAULT_ROLE_PERMISSIONS.Executive];
-    // Migrasi v2: impor data kini boleh untuk Executive. Setelah migrasi, sakelar di
-    // Manajemen Pengguna kembali menentukan (bisa dimatikan lagi oleh Superadmin).
-    if ((merged.permissionsVersion ?? 1) < 2 && !executivePermissions.includes('data.import')) {
-      executivePermissions = [...executivePermissions, 'data.import'];
+    // Migrasi v2: impor data kini boleh untuk Executive. Migrasi v3: Executive boleh
+    // mengubah produk (termasuk SKU Seller) dan HPP. Migrasi v4: menu Impor Data tampil.
+    // Setelah migrasi, sakelar di Manajemen Pengguna kembali menentukan.
+    const executiveGrants = [];
+    if (storedVersion < 2) {
+      executiveGrants.push('data.import');
     }
+    if (storedVersion < 3) {
+      executiveGrants.push('product.edit', 'product.hpp');
+    }
+    if (storedVersion < 4) {
+      executiveGrants.push('page.import');
+    }
+    executivePermissions = [
+      ...new Set([...executivePermissions, ...executiveGrants]),
+    ];
     const rolePermissions = {
       Superadmin: [...ALL_PERMISSIONS],
       Executive: executivePermissions,
@@ -406,7 +457,7 @@ export function DataProvider({ children }) {
     });
     return {
       ...merged,
-      permissionsVersion: 2,
+      permissionsVersion: 4,
       users: promotedUsers.length > 0 ? promotedUsers : initialUsers,
       rolePermissions,
       // Data lama belum punya kategori/SKU ID: lengkapi dari SKU Seller & pesanan.
@@ -421,13 +472,13 @@ export function DataProvider({ children }) {
     };
   });
   const [busy, setBusy] = useState(false);
-  const [preset, setPreset] = useState('latestMonth');
+  const [preset, setPreset] = useState('all');
   const [custom, setCustom] = useState({ from: '', to: '' });
   const saveTimer = useRef(null);
 
   useEffect(() => {
     clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => saveStored(state), 400);
+    saveTimer.current = setTimeout(() => saveStored(pickPersisted(state)), 400);
     return () => clearTimeout(saveTimer.current);
   }, [state]);
 
@@ -512,7 +563,8 @@ export function DataProvider({ children }) {
       dataSource: source,
       ...addLog(current, logTitle, logDetail),
     }));
-    setPreset('latestMonth');
+    // Setelah impor, tampilkan seluruh data yang tersimpan (bukan hanya bulan terbaru).
+    setPreset('all');
   }, []);
 
   const clearAllData = useCallback(() => {
@@ -540,6 +592,60 @@ export function DataProvider({ children }) {
     });
     return report;
   }, []);
+
+  // Ambil ulang seluruh data bisnis dari PostgreSQL. Dipanggil saat halaman dimuat,
+  // setelah login, setelah impor, dan setelah data dikosongkan.
+  const hydrateRef = useRef(null);
+  const hydrateStore = useCallback(() => {
+    if (hydrateRef.current) {
+      return hydrateRef.current;
+    }
+    const promise = storeApi
+      .getStore()
+      .then((response) => {
+        const data = response?.data;
+        if (!data) {
+          return null;
+        }
+        setState((current) => ({
+          ...current,
+          orders: data.orders || [],
+          earnings: data.earnings || [],
+          feeSummary: data.feeSummary || [],
+          withdrawals: data.withdrawals || [],
+          unsettled: data.unsettled || [],
+          unsettledAt: data.unsettledAt ?? null,
+          unsettledSnapshots: data.unsettledSnapshots || [],
+          products: (data.products || []).map(withProductCategory),
+          productListReports: data.productListReports || [],
+          productList: data.productList || null,
+          productCategories:
+            Array.isArray(data.productCategories) && data.productCategories.length
+              ? data.productCategories
+              : DEFAULT_CATEGORIES.map((item) => ({ ...item })),
+          marketingInvoices: data.marketingInvoices || [],
+          expenses: data.expenses || [],
+          campaigns: data.campaigns || [],
+          importHistory: data.importHistory || [],
+          activity: data.activity || [],
+          dataSource: data.dataSource || 'empty',
+        }));
+        // Overview menampilkan seluruh data yang diimpor dari database setelah muat ulang.
+        setPreset('all');
+        return data;
+      })
+      .catch(() => null)
+      .finally(() => {
+        hydrateRef.current = null;
+      });
+    hydrateRef.current = promise;
+    return promise;
+  }, []);
+
+  useEffect(() => {
+    // Sesi cookie mungkin sudah ada saat halaman dimuat; bila belum login, 401 diabaikan.
+    hydrateStore();
+  }, [hydrateStore]);
 
   const actions = useMemo(
     () => ({
@@ -786,6 +892,7 @@ export function DataProvider({ children }) {
       setPreset,
       custom,
       setCustom,
+      hydrateStore,
       hasData:
         state.orders.length > 0 ||
         state.unsettled.length > 0 ||
@@ -794,7 +901,7 @@ export function DataProvider({ children }) {
         Boolean(state.productList?.products?.length),
       ...actions,
     }),
-    [state, orders, feesByOrder, bounds, range, productMap, busy, preset, custom, actions],
+    [state, orders, feesByOrder, bounds, range, productMap, busy, preset, custom, actions, hydrateStore],
   );
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;

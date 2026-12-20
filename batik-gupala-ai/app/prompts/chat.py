@@ -72,7 +72,7 @@ OWNER_FEW_SHOT_EXAMPLES: list[dict[str, str]] = [
         "content": (
             "KONTEKS:\n[1] Penjualan per bulan dari database: Oktober 2026: omzet Rp111.061.713, "
             "biaya admin platform Rp25.129.958, revenue Rp85.931.755. "
-            "Produk terlaris (urut omzet): Martanda Rentesan · Kemeja omzet Rp64.758.604.\n\n"
+            "Produk terlaris (urut omzet): MARTANDA KEMBANG RENTESAN - BATIK BUTTER YELLOW omzet Rp67.141.592.\n\n"
             "INTENT TERDETEKSI: tanya_penjualan\n"
             "PERTANYAAN: Produk apa yang paling laku bulan Oktober 2026?"
         ),
@@ -80,8 +80,8 @@ OWNER_FEW_SHOT_EXAMPLES: list[dict[str, str]] = [
     {
         "role": "assistant",
         "content": (
-            "Produk dengan penjualan tertinggi pada Oktober 2026 adalah Martanda Rentesan · Kemeja "
-            "dengan omzet Rp64.758.604. Total omzet Oktober 2026 Rp111.061.713 dan "
+            "Produk dengan penjualan tertinggi pada Oktober 2026 adalah MARTANDA KEMBANG RENTESAN - "
+            "BATIK BUTTER YELLOW dengan omzet Rp67.141.592. Total omzet Oktober 2026 Rp111.061.713 dan "
             "revenue Rp85.931.755."
         ),
     },

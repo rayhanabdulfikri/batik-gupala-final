@@ -13,7 +13,7 @@ import { useLanguage } from '../contexts/LanguageContext.jsx';
 import useApiQuery from '../hooks/useApiQuery.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import usePeriodData from '../hooks/usePeriodData.js';
-import { fundsApi } from '../services/api.js';
+import { activityApi, fundsApi } from '../services/api.js';
 import { getActivityTone } from '../utils/activity.js';
 import { DEFAULT_CATEGORIES } from '../utils/constants.js';
 import { getFeatureHelp } from '../utils/featureHelp.js';
@@ -62,7 +62,6 @@ function OverviewContent() {
   const period = usePeriodData();
   const {
     cur,
-    prevLabel,
     ranking,
     pnl,
     trend,
@@ -158,6 +157,31 @@ function OverviewContent() {
   };
   const recLoading = receivablesQuery.isLoading;
   const wdLoading = withdrawalsQuery.isLoading;
+  // Aktivitas terbaru: Superadmin membaca log server (semua pengguna, termasuk Executive),
+  // peran lain memakai log lokal browser masing-masing.
+  const canViewActivity = can('page.activity');
+  const activityQuery = useApiQuery(
+    () =>
+      canViewActivity
+        ? activityApi.list({ limit: 5 })
+        : Promise.resolve({ data: [] }),
+    [canViewActivity],
+  );
+  const serverActivity = Array.isArray(activityQuery.data)
+    ? activityQuery.data
+    : [];
+  const recentActivity = (
+    serverActivity.length > 0
+      ? serverActivity.map((item) => ({
+          id: `api-${item.id}`,
+          title: item.judul,
+          detail: item.detail,
+          time: item.waktu,
+          level: { sukses: 'success', peringatan: 'warning', galat: 'danger' }[item.level] || item.level,
+          actor: item.pengguna?.nama || item.pengguna?.email || null,
+        }))
+      : activity
+  ).slice(0, 5);
   const rankingColumns = [
     {
       key: 'rank',
@@ -331,16 +355,14 @@ function OverviewContent() {
           <SectionCard
             id="trend"
             title={t('Tren pendapatan')}
-            subtitle={t('Pendapatan harian · {range} vs {prev}', {
+            subtitle={t('Pendapatan harian · {range}', {
               range: formatDateRange(range.from, range.to),
-              prev: prevLabel || t('periode pembanding'),
             })}
           >
             <TrendChart
               data={trend}
               currentLabel={t('Periode berjalan')}
-              prevLabel={prevLabel || t('Periode pembanding')}
-              showPrev
+              showPrev={false}
             />
           </SectionCard>
         </div>
@@ -661,7 +683,7 @@ function OverviewContent() {
         <div className="col-lg-5">
           <SectionCard id="activity" className="h-100" title={t('Aktivitas terbaru')}>
             <ul className="list-unstyled d-grid gap-3 mb-0">
-              {activity.slice(0, 5).map((item) => (
+              {recentActivity.map((item) => (
                 <li key={item.id} className="d-flex align-items-start gap-2">
                   <span
                     className={`gh-dot gh-dot-${getActivityTone(item)}`}
@@ -670,12 +692,13 @@ function OverviewContent() {
                   <div>
                     <strong className="d-block">{t(item.title)}</strong>
                     <span className="gh-text-secondary text-muted-gh">
+                      {item.actor ? `${item.actor} · ` : ''}
                       {formatDateTime(item.time)}
                     </span>
                   </div>
                 </li>
               ))}
-              {activity.length === 0 && (
+              {recentActivity.length === 0 && (
                 <li className="text-muted-gh">{t('Belum ada aktivitas.')}</li>
               )}
             </ul>

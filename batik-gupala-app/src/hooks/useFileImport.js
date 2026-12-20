@@ -2,41 +2,19 @@ import { useState } from 'react';
 import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
-import { dataManagementApi, productsApi } from '../services/api.js';
-import { setSkuProductMap } from '../utils/skuProductMap.js';
+import { dataManagementApi } from '../services/api.js';
 
 /*
  * Alur impor file untuk halaman Data Management.
  * File dikirim ke Back-End (POST /api/imports): server yang membaca, membersihkan, dan menyimpan.
- * Sementara halaman dashboard lain belum membaca API, file yang diterima server juga dibaca di
- * browser agar Ringkasan, Transaksi, dan halaman lain tetap terisi.
+ * Setelah selesai, dashboard memuat ulang data bisnis langsung dari PostgreSQL (GET /api/store).
  */
 export default function useFileImport() {
   const { t } = useLanguage();
   const { notify, dismiss } = useUI();
-  const { applyImport } = useData();
+  const { hydrateStore } = useData();
   const [results, setResults] = useState([]);
   const [isProcessing, setIsProcessing] = useState(false);
-
-  // Salinan lokal untuk halaman yang masih memakai DataContext. Galat di sini tidak
-  // memengaruhi hasil impor di server, jadi cukup diabaikan.
-  const mirrorToBrowser = async (files, outcomes) => {
-    const accepted = new Set(outcomes.filter((item) => item.ok).map((item) => item.name));
-    const { importFile } = await import('../utils/importers.js');
-    for (const file of files) {
-      if (!accepted.has(file.name)) {
-        continue;
-      }
-      try {
-        const result = await importFile(file);
-        if (!result.fatal) {
-          applyImport(result);
-        }
-      } catch {
-        // abaikan
-      }
-    }
-  };
 
   const importFiles = async (files) => {
     const list = Array.from(files);
@@ -82,16 +60,8 @@ export default function useFileImport() {
         t('{count} file tersimpan di server.', { count: outcomes.length }),
       );
     }
-    // Segarkan peta SKU -> produk dari database sebelum impor dibaca di browser.
-    try {
-      const mapResponse = await productsApi.skuProductMap();
-      if (Array.isArray(mapResponse?.data)) {
-        setSkuProductMap(mapResponse.data);
-      }
-    } catch {
-      // API peta gagal: impor lokal tetap jalan dengan peta tersimpan.
-    }
-    await mirrorToBrowser(list, outcomes);
+    // Muat ulang data bisnis dari PostgreSQL agar dashboard sama dengan isi database.
+    await hydrateStore();
     return outcomes;
   };
 

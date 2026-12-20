@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import DataTable from '../components/DataTable.jsx';
 import MultiFilter from '../components/MultiFilter.jsx';
@@ -122,7 +122,8 @@ function TransactionsContent() {
   const { earnings, unsettled, deleteOrder } = useData();
   const { lines, cur, prev, prevLabel } = usePeriodData();
   const [params, setParams] = useSearchParams();
-  const [query, setQuery] = useState(params.get('q') || '');
+  const queryParam = params.get('q') || '';
+  const [query, setQuery] = useState(queryParam);
   const [filters, setFilters] = useState({
     statuses: [],
     cancelBy: [],
@@ -135,6 +136,15 @@ function TransactionsContent() {
   const [selectedOrder, setSelectedOrder] = useState(null);
   const debouncedQuery = useDebounce(query).toLowerCase();
   const showMoney = can('finance.view');
+
+  // Pencarian global di topbar hanya mengubah ?q= pada URL. Komponen tidak
+  // dipasang ulang saat path tetap, jadi kata kunci perlu disinkronkan agar
+  // hasil langsung tampil tanpa refresh.
+  useEffect(() => {
+    if (queryParam) {
+      setQuery(queryParam);
+    }
+  }, [queryParam]);
 
   // Kolom Produk memakai Variation dari master SKU (tabel sku) bila tersedia;
   // kalau SKU belum ada di master, tetap pakai nama dari Seller SKU.
