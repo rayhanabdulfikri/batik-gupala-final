@@ -132,18 +132,6 @@ function ChatMessage({ message, onFeedback }) {
           {message.isStreaming && <span className="gai-caret" />}
         </div>
 
-        {!isUser && !message.isStreaming && message.sources?.length > 0 && (
-          <div className="gai-sources">
-            {message.sources.slice(0, 4).map((item, index) => (
-              <div key={`${item.id || index}`} className="gai-source">
-                <b>[{index + 1}]</b>{' '}
-                {item.title || item.id || t('Sumber')}
-                {item.source ? ` — ${item.source}` : ''}
-              </div>
-            ))}
-          </div>
-        )}
-
         {!isUser && !message.isStreaming && message.notice && (
           <div className="gai-notice">{message.notice}</div>
         )}

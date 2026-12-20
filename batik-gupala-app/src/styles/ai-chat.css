@@ -691,24 +691,6 @@
   color: var(--gai-danger);
 }
 
-.gai-sources {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  width: 100%;
-  margin-top: 6px;
-}
-
-.gai-source {
-  padding: 4px 8px;
-  border: 1px solid #efe2c8;
-  border-radius: 7px;
-  background: #faf3e4;
-  font-size: 10.5px;
-  line-height: 1.45;
-  color: var(--gai-brown-700);
-}
-
 .gai-notice {
   margin-top: 6px;
   font-size: 10.5px;
