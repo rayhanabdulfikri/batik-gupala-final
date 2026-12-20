@@ -192,19 +192,42 @@ function ChatMessage({ message, onFeedback }) {
   );
 }
 
+const COMPOSER_MAX_HEIGHT = 108;
+
 function ChatComposer({ onSend, disabled }) {
   const { t } = useLanguage();
   const [text, setText] = useState('');
+  const [isMultiline, setIsMultiline] = useState(false);
   const textareaRef = useRef(null);
+
+  const adjustHeight = (reset = false) => {
+    const el = textareaRef.current;
+    if (!el) {
+      return;
+    }
+    if (reset) {
+      el.style.height = '';
+      setIsMultiline(false);
+      return;
+    }
+    el.style.height = 'auto';
+    const next = Math.min(el.scrollHeight, COMPOSER_MAX_HEIGHT);
+    el.style.height = `${next}px`;
+    setIsMultiline(next > 32);
+  };
+
+  useEffect(() => {
+    adjustHeight(text.length === 0);
+  }, [text]);
 
   const handleSubmit = () => {
     const trimmed = text.trim();
-    if (!trimmed || disabled) {return;}
+    if (!trimmed || disabled) {
+      return;
+    }
     onSend(trimmed);
     setText('');
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-    }
+    setIsMultiline(false);
   };
 
   const handleKeyDown = (event) => {
@@ -216,18 +239,13 @@ function ChatComposer({ onSend, disabled }) {
 
   const handleInput = (event) => {
     setText(event.target.value);
-    const el = textareaRef.current;
-    if (el) {
-      el.style.height = 'auto';
-      el.style.height = `${Math.min(el.scrollHeight, 108)}px`;
-    }
   };
 
   const canSend = text.trim().length > 0 && !disabled;
 
   return (
     <div className="gai-composer">
-      <div className="gai-input-wrap">
+      <div className={`gai-input-wrap ${isMultiline ? 'is-multiline' : ''}`}>
         <textarea
           ref={textareaRef}
           rows={1}
