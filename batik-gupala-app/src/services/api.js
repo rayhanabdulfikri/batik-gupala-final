@@ -3,6 +3,8 @@
 // memanggil Back-End Express. Halaman lain masih membaca data di browser (DataContext + localStorage)
 // sampai endpoint-nya tersedia. Kontrak respons: lihat docs/API_CONTRACT.md.
 
+import { beginLoading, endLoading } from '../utils/loadingBus.js';
+
 export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 export const ENDPOINTS = {
@@ -68,8 +70,23 @@ const AUTH_MESSAGES = {
  * Pemanggil fetch bersama. Cookie sesi Better Auth ikut dikirim (credentials: 'include').
  * Respons sukses: { status: 'success', data, meta? }. Galat: { status: 'fail', code, message, errors? }.
  * Endpoint /api/auth/* memakai format bawaan Better Auth ({ code, message }).
+ * Permintaan GET dilaporkan ke loadingBus agar overlay "Memuat..." ikut tampil.
  */
-async function request(path, { method = 'GET', body, formData, query } = {}) {
+async function request(path, options = {}) {
+  const track = (options?.method ?? 'GET') === 'GET';
+  if (track) {
+    beginLoading();
+  }
+  try {
+    return await requestInner(path, options);
+  } finally {
+    if (track) {
+      endLoading();
+    }
+  }
+}
+
+async function requestInner(path, { method = 'GET', body, formData, query } = {}) {
   const search = query
     ? new URLSearchParams(
         Object.entries(query).filter(([, value]) => value !== undefined && value !== ''),

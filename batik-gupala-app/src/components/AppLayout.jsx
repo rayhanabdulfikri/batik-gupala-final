@@ -5,6 +5,7 @@ import AppTopbar from './AppTopbar.jsx';
 import GupalaAiChat from './GupalaAiChat.jsx';
 import HelpGuideModal from './HelpGuideModal.jsx';
 import LoadingIndicator from './LoadingIndicator.jsx';
+import RouteLoadingOverlay from './RouteLoadingOverlay.jsx';
 import SidebarResizer from './SidebarResizer.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
@@ -128,6 +129,7 @@ export default function AppLayout() {
       </div>
       <HelpGuideModal open={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
       <GupalaAiChat />
+      <RouteLoadingOverlay />
     </div>
   );
 }
