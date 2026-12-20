@@ -1,0 +1,10 @@
+node_modules
+.env
+backup
+postman
+docs
+*.csv
+*.xlsx
+*.log
+Dockerfile
+.dockerignore

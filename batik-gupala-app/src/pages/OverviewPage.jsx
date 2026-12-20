@@ -10,15 +10,13 @@ import { TrendChart } from '../components/Charts.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
+import useApiQuery from '../hooks/useApiQuery.js';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import usePeriodData from '../hooks/usePeriodData.js';
-import AiInsightCard from '../ai/AiInsightCard.jsx';
+import { fundsApi } from '../services/api.js';
 import { getActivityTone } from '../utils/activity.js';
 import { DEFAULT_CATEGORIES } from '../utils/constants.js';
 import { getFeatureHelp } from '../utils/featureHelp.js';
-import { buildInsights } from '../utils/metrics.js';
-import { calculateReceivables } from '../utils/receivablesCalculator.js';
-import { calculateWithdrawals } from '../utils/withdrawalCalculator.js';
 import {
   formatCompactRupiah,
   formatDate,
@@ -60,18 +58,7 @@ function StatsRow({ cur, showMoney }) {
 function OverviewContent() {
   const { t } = useLanguage();
   const { can } = useAuth();
-  const {
-    activity,
-    orders,
-    earnings,
-    unsettled,
-    unsettledAt,
-    unsettledSnapshots,
-    withdrawals,
-    feeSummary,
-    products,
-    productCategories,
-  } = useData();
+  const { activity, productCategories } = useData();
   const period = usePeriodData();
   const {
     cur,
@@ -100,30 +87,53 @@ function OverviewContent() {
       : DEFAULT_CATEGORIES;
   const typeRows = categories.map((category) => ({
     name: category.label,
-    units: typeMap[category.label]?.units || 0,
-    omzet: typeMap[category.label]?.omzet || 0,
+    units: typeMap[String(category.code).toUpperCase()]?.units || 0,
+    omzet: typeMap[String(category.code).toUpperCase()]?.omzet || 0,
   }));
-
-  const receivablesCalc = calculateReceivables({
-    orders,
-    unsettled,
-    earnings,
-    unsettledAt,
-    unsettledSnapshots,
-    from: range.from || null,
-    to: range.to || null,
-    days: range.days || null,
+  // Kode kategori dari pesanan yang belum terdaftar tetap ditampilkan agar total omzet lengkap.
+  const knownCodes = new Set(
+    categories.map((category) => String(category.code).toUpperCase()),
+  );
+  typeTotals.forEach((item) => {
+    if (!knownCodes.has(item.name)) {
+      typeRows.push({ name: item.name, units: item.units, omzet: item.omzet });
+    }
   });
-  const withdrawalsCalc = calculateWithdrawals({
-    withdrawals,
-    feeSummary,
-    from: range.from || null,
-    to: range.to || null,
-    days: range.days || null,
-  });
-  const missingHpp = products.filter((product) => !product.hpp).length;
-  const insights = buildInsights({ cur, ranking, pnl, hppMissing: missingHpp });
 
+  // Ringkasan piutang & penarikan dihitung server dari database (sama dengan halaman Dana TikTok),
+  // bukan dari salinan browser yang bisa tidak lengkap.
+  const daysKey = (range.days || []).join(',');
+  const receivablesQuery = useApiQuery(
+    () => fundsApi.getReceivables({ from: range.from, to: range.to, days: range.days }),
+    [range.from, range.to, daysKey],
+  );
+  const withdrawalsQuery = useApiQuery(
+    () => fundsApi.getWithdrawals({ from: range.from, to: range.to, days: range.days }),
+    [range.from, range.to, daysKey],
+  );
+  const recData = receivablesQuery.data;
+  const receivablesKpi = {
+    totalReceivables: recData?.ringkasan?.totalPiutang ?? 0,
+    receivablesOrderCount: recData?.ringkasan?.jumlahPesanan ?? 0,
+    dominantStatusName: recData?.ringkasan?.statusDominan ?? '-',
+    snapshotAt: recData?.snapshot?.waktuPengunduhan ?? null,
+  };
+  const wdData = withdrawalsQuery.data;
+  const latestTransaction = (jenis) => {
+    const list = (wdData?.transaksi || []).filter((item) => item.jenis === jenis);
+    const latest = list.find((item) => item.berhasil) || list[0];
+    return latest
+      ? { absAmount: Math.abs(latest.nominal), effectiveDate: latest.tanggalEfektif }
+      : null;
+  };
+  const withdrawalsKpi = {
+    totalEarnings: wdData?.ringkasan?.totalEarnings ?? 0,
+    totalWithdrawal: wdData?.ringkasan?.totalWithdrawal ?? 0,
+    latestEarnings: latestTransaction('Earnings'),
+    latestWithdrawal: latestTransaction('Withdrawal'),
+  };
+  const recLoading = receivablesQuery.isLoading;
+  const wdLoading = withdrawalsQuery.isLoading;
   const rankingColumns = [
     {
       key: 'rank',
@@ -133,7 +143,9 @@ function OverviewContent() {
     {
       key: 'name',
       header: t('Produk'),
-      render: (item) => <strong>{item.name}</strong>,
+      render: (item) => (
+        <strong title={item.fullName || item.name}>{item.name}</strong>
+      ),
     },
     {
       key: 'omzet',
@@ -347,8 +359,8 @@ function OverviewContent() {
             className="h-100"
             title={t('Ringkasan Piutang TikTok')}
             subtitle={
-              receivablesCalc.kpis.snapshotAt
-                ? `Snapshot: ${receivablesCalc.kpis.snapshotAt}`
+              receivablesKpi.snapshotAt
+                ? `Snapshot: ${receivablesKpi.snapshotAt}`
                 : 'Posisi saldo piutang saat ini'
             }
             action={
@@ -364,27 +376,29 @@ function OverviewContent() {
               <div className="col-6">
                 <dt className="fw-normal text-muted-gh">Total Piutang</dt>
                 <dd className="mb-0 fw-semibold">
-                  {showMoney
-                    ? formatRupiah(receivablesCalc.kpis.totalReceivables)
-                    : t('Terbatas')}
+                  {recLoading
+                    ? '…'
+                    : showMoney
+                      ? formatRupiah(receivablesKpi.totalReceivables)
+                      : t('Terbatas')}
                 </dd>
               </div>
               <div className="col-6">
                 <dt className="fw-normal text-muted-gh">Jumlah Order ID</dt>
                 <dd className="mb-0 fw-semibold">
-                  {formatNumber(receivablesCalc.kpis.receivablesOrderCount)}
+                  {recLoading ? '…' : formatNumber(receivablesKpi.receivablesOrderCount)}
                 </dd>
               </div>
               <div className="col-6">
                 <dt className="fw-normal text-muted-gh">Status Dominan</dt>
                 <dd className="mb-0 fw-semibold">
-                  {receivablesCalc.kpis.dominantStatusName}
+                  {recLoading ? '…' : receivablesKpi.dominantStatusName}
                 </dd>
               </div>
               <div className="col-6">
                 <dt className="fw-normal text-muted-gh">Tanggal Snapshot</dt>
                 <dd className="mb-0 fw-semibold">
-                  {receivablesCalc.kpis.snapshotAt || '-'}
+                  {recLoading ? '…' : receivablesKpi.snapshotAt || '-'}
                 </dd>
               </div>
             </dl>
@@ -409,33 +423,41 @@ function OverviewContent() {
               <div className="col-6">
                 <dt className="fw-normal text-muted-gh">Dana Masuk Saldo (Earnings)</dt>
                 <dd className="mb-0 fw-semibold">
-                  {showMoney
-                    ? formatRupiah(withdrawalsCalc.kpis.totalEarnings)
-                    : t('Terbatas')}
+                  {wdLoading
+                    ? '…'
+                    : showMoney
+                      ? formatRupiah(withdrawalsKpi.totalEarnings)
+                      : t('Terbatas')}
                 </dd>
               </div>
               <div className="col-6">
                 <dt className="fw-normal text-muted-gh">Dana Ditarik ke Rekening</dt>
                 <dd className="mb-0 fw-semibold">
-                  {showMoney
-                    ? formatRupiah(withdrawalsCalc.kpis.totalWithdrawal)
-                    : t('Terbatas')}
+                  {wdLoading
+                    ? '…'
+                    : showMoney
+                      ? formatRupiah(withdrawalsKpi.totalWithdrawal)
+                      : t('Terbatas')}
                 </dd>
               </div>
               <div className="col-6">
                 <dt className="fw-normal text-muted-gh">Earnings Terakhir</dt>
                 <dd className="mb-0 fw-semibold">
-                  {withdrawalsCalc.kpis.latestEarnings
-                    ? `${formatRupiah(withdrawalsCalc.kpis.latestEarnings.absAmount)} (${formatDate(withdrawalsCalc.kpis.latestEarnings.effectiveDate)})`
-                    : '-'}
+                  {wdLoading
+                    ? '…'
+                    : withdrawalsKpi.latestEarnings
+                      ? `${formatRupiah(withdrawalsKpi.latestEarnings.absAmount)} (${formatDate(withdrawalsKpi.latestEarnings.effectiveDate)})`
+                      : '-'}
                 </dd>
               </div>
               <div className="col-6">
                 <dt className="fw-normal text-muted-gh">Withdrawal Terakhir</dt>
                 <dd className="mb-0 fw-semibold">
-                  {withdrawalsCalc.kpis.latestWithdrawal
-                    ? `${formatRupiah(withdrawalsCalc.kpis.latestWithdrawal.absAmount)} (${formatDate(withdrawalsCalc.kpis.latestWithdrawal.effectiveDate)})`
-                    : '-'}
+                  {wdLoading
+                    ? '…'
+                    : withdrawalsKpi.latestWithdrawal
+                      ? `${formatRupiah(withdrawalsKpi.latestWithdrawal.absAmount)} (${formatDate(withdrawalsKpi.latestWithdrawal.effectiveDate)})`
+                      : '-'}
                 </dd>
               </div>
             </dl>
@@ -444,7 +466,7 @@ function OverviewContent() {
       </div>
 
       <div className="row g-3">
-        <div className="col-lg-5">
+        <div className="col-lg-7">
           <SectionCard
             id="top-products"
             className="h-100"
@@ -462,7 +484,9 @@ function OverviewContent() {
                 <li key={item.key} className="d-flex align-items-center gap-3">
                   <span className="gh-rank-number">{item.rank}</span>
                   <div className="flex-grow-1">
-                    <strong className="d-block">{item.name}</strong>
+                    <strong className="d-block" title={item.fullName || item.name}>
+                      {item.name}
+                    </strong>
                     <span className="gh-text-secondary text-muted-gh">
                       {t('{units} pcs · {share} kontribusi', {
                         units: formatNumber(item.units),
@@ -477,11 +501,7 @@ function OverviewContent() {
           </SectionCard>
         </div>
 
-        <div className="col-lg-4">
-          <AiInsightCard insights={insights} />
-        </div>
-
-        <div className="col-lg-3">
+        <div className="col-lg-5">
           <SectionCard id="activity" className="h-100" title={t('Aktivitas terbaru')}>
             <ul className="list-unstyled d-grid gap-3 mb-0">
               {activity.slice(0, 5).map((item) => (

@@ -9,20 +9,32 @@ import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
 import useDocumentTitle from '../hooks/useDocumentTitle.js';
-import { dataManagementApi, simulateLatency } from '../services/api.js';
+import { authApi, dataManagementApi, simulateLatency } from '../services/api.js';
 import { resizeAvatar } from '../utils/avatar.js';
 
 function AccountSection() {
   const { t } = useLanguage();
   const { notify } = useUI();
-  const { user } = useAuth();
-  const { users, saveUser } = useData();
+  const { user, refresh } = useAuth();
+  const { saveUser } = useData();
   const fileInputRef = useRef(null);
   const [name, setName] = useState(user.name);
   const [email, setEmail] = useState(user.email);
-  const canEditEmail = user.role === 'Superadmin';
   const [nameError, setNameError] = useState('');
   const [passwords, setPasswords] = useState({ current: '', next: '' });
+  const [isSavingName, setIsSavingName] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  // Foto profil disimpan di profil browser yang cocok dengan email akun.
+  const saveAvatar = (avatar) =>
+    saveUser({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      status: 'Aktif',
+      avatar,
+    });
 
   const handlePhotoChange = async (event) => {
     const file = event.target.files[0];
@@ -32,7 +44,7 @@ function AccountSection() {
     }
     try {
       const avatar = await resizeAvatar(file);
-      saveUser({ id: user.id, avatar });
+      saveAvatar(avatar);
       notify('success', t('Foto profil diperbarui'));
     } catch (error) {
       notify('danger', t('Foto belum dapat dipakai'), t(error.message));
@@ -40,47 +52,52 @@ function AccountSection() {
   };
 
   const handleRemovePhoto = () => {
-    saveUser({ id: user.id, avatar: null });
+    saveAvatar(null);
     notify('success', t('Foto profil dihapus'));
   };
 
-  const handleSaveName = (event) => {
+  const handleSaveName = async (event) => {
     event.preventDefault();
     if (name.trim().length < 3) {
       setNameError(t('Nama minimal 3 karakter.'));
       return;
     }
     setNameError('');
-    if (canEditEmail && !/^\S{3,}$/.test(email)) {
-      setNameError(t('Masukkan email atau nama pengguna yang valid.'));
-      return;
+    setIsSavingName(true);
+    try {
+      await authApi.updateUser({ name: name.trim() });
+      await refresh();
+      notify(
+        'success',
+        t('Perubahan tersimpan'),
+        t('Nama dan foto tersinkron di seluruh aplikasi.'),
+      );
+    } catch (error) {
+      notify('danger', t('Perubahan gagal disimpan'), t(error.message));
+    } finally {
+      setIsSavingName(false);
     }
-    saveUser({
-      id: user.id,
-      name: name.trim(),
-      ...(canEditEmail ? { email: email.trim() } : {}),
-    });
-    notify(
-      'success',
-      t('Perubahan tersimpan'),
-      t('Nama dan foto tersinkron di seluruh aplikasi.'),
-    );
   };
 
-  const handleChangePassword = (event) => {
+  const handleChangePassword = async (event) => {
     event.preventDefault();
-    const account = users.find((item) => item.id === user.id);
-    if (account.password !== passwords.current) {
-      notify('danger', t('Kata sandi lama salah'));
-      return;
-    }
     if (passwords.next.length < 8) {
       notify('danger', t('Kata sandi baru terlalu pendek'), t('Minimal 8 karakter.'));
       return;
     }
-    saveUser({ id: user.id, password: passwords.next });
-    setPasswords({ current: '', next: '' });
-    notify('success', t('Kata sandi diperbarui'));
+    setIsChangingPassword(true);
+    try {
+      await authApi.changePassword({
+        currentPassword: passwords.current,
+        newPassword: passwords.next,
+      });
+      setPasswords({ current: '', next: '' });
+      notify('success', t('Kata sandi diperbarui'));
+    } catch (error) {
+      notify('danger', t('Kata sandi gagal diperbarui'), t(error.message));
+    } finally {
+      setIsChangingPassword(false);
+    }
   };
 
   return (
@@ -141,12 +158,12 @@ function AccountSection() {
           type="text"
           autoComplete="username"
           value={email}
-          readOnly={!canEditEmail}
-          hint={canEditEmail ? undefined : t('Email diatur oleh Superadmin.')}
+          readOnly
+          hint={t('Email diatur oleh Superadmin.')}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <button type="submit" className="btn btn-gold">
-          {t('Simpan perubahan')}
+        <button type="submit" className="btn btn-gold" disabled={isSavingName}>
+          {isSavingName ? t('Menyimpan...') : t('Simpan perubahan')}
         </button>
       </form>
 
@@ -175,9 +192,9 @@ function AccountSection() {
         <button
           type="submit"
           className="btn btn-outline-secondary"
-          disabled={!passwords.current || !passwords.next}
+          disabled={!passwords.current || !passwords.next || isChangingPassword}
         >
-          {t('Perbarui kata sandi')}
+          {isChangingPassword ? t('Menyimpan...') : t('Perbarui kata sandi')}
         </button>
       </form>
     </SectionCard>

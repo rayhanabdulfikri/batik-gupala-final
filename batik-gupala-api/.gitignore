@@ -5,3 +5,6 @@ node_modules
 *.xlsx
 # kecuali sampel palsu untuk koleksi Postman
 !postman/sampel/*
+
+# dump database lokal (berisi data transaksi)
+backup/

@@ -44,7 +44,14 @@ export function AuthProvider({ children }) {
   }, []);
 
   const findLocalProfile = useCallback(
-    (email) => users.find((item) => item.email.toLowerCase() === email.toLowerCase()),
+    (email) =>
+      email
+        ? users.find(
+            (item) =>
+              typeof item.email === 'string' &&
+              item.email.toLowerCase() === email.toLowerCase(),
+          )
+        : undefined,
     [users],
   );
 
@@ -90,6 +97,13 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
+  // Ambil ulang sesi dari server setelah profil diubah (mis. nama di Akun saya).
+  const refresh = useCallback(async () => {
+    const session = await authApi.getSession();
+    setAccount(session?.user ?? null);
+    return session?.user ?? null;
+  }, []);
+
   const can = useCallback(
     (permission) => {
       if (!user) {
@@ -130,13 +144,14 @@ export function AuthProvider({ children }) {
       isLoading,
       login,
       logout,
+      refresh,
       can,
       canAccess,
       menu,
       rolePermissions,
       isSuperadmin: user?.role === ROLES.SUPERADMIN,
     }),
-    [user, isLoading, login, logout, can, canAccess, menu, rolePermissions],
+    [user, isLoading, login, logout, refresh, can, canAccess, menu, rolePermissions],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

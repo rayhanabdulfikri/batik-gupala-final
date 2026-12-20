@@ -3,7 +3,6 @@ import DataManagementHeading from '../components/DataManagementHeading.jsx';
 import FileDropzone from '../components/FileDropzone.jsx';
 import Icon from '../components/Icons.jsx';
 import SectionCard from '../components/SectionCard.jsx';
-import DummyDataButton from '../dummy/DummyDataButton.jsx';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import useApiQuery from '../hooks/useApiQuery.js';
@@ -78,12 +77,6 @@ export default function ImportDataPage() {
         description={t(
           'Pilih file XLSX atau CSV hasil ekspor Seller Center, lalu lihat hasilnya.',
         )}
-        actions={
-          <>
-            {/* DUMMY-DATA: hapus tombol ini sebelum deployment */}
-            <DummyDataButton />
-          </>
-        }
       />
 
       {summary.error && (

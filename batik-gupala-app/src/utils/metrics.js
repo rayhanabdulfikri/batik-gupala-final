@@ -7,6 +7,7 @@
 // buildFinancialReport dan fungsi pendukungnya disalin ke API: batik-gupala-api/src/lib/reports/financial.js.
 // Ubah keduanya sekaligus.
 import { addDays, diffDays, eachDay } from './format.js';
+import { shortProductName } from './normalizers.js';
 import {
   DEFAULT_FEE_RATE,
   FEE_COMPONENT_ALIASES,
@@ -204,28 +205,41 @@ export function groupLines(lines, keyFn) {
 }
 
 export function productRanking(lines, prevLines, productMap) {
-  const cur = groupLines(lines, (l) => l.productKey);
+  // Pengelompokan memakai nama produk asli dari Product List lebih dulu, karena
+  // satu produk (banyak SKU ID) harus menjadi satu baris ranking. Bila nama belum
+  // ada, pakai idProduk, lalu kategori|motif dari SKU Seller.
+  const listingKey = (l) =>
+    l.productListingName
+      ? `nama:${String(l.productListingName).replace(/\s+/g, ' ').trim().toLowerCase()}`
+      : '';
+  const groupKey = (l) => listingKey(l) || l.productId || l.productKey;
+  const cur = groupLines(lines, groupKey);
   const prev = Object.fromEntries(
-    groupLines(prevLines, (l) => l.productKey).map((p) => [p.name, p]),
+    groupLines(prevLines, groupKey).map((p) => [p.name, p]),
   );
   const names = {};
+  const types = {};
   const costs = {};
   lines.forEach((l) => {
-    names[l.productKey] ||= l.productName;
+    const key = groupKey(l);
+    names[key] ||= l.productListingName || l.productName;
+    types[key] ||= l.type;
     if (!isValid(l)) {
       return;
     }
     const categoryHpp = Number(productMap[l.sellerSku]?.hpp) || 0;
-    costs[l.productKey] = (costs[l.productKey] || 0) + categoryHpp * lineUnits(l);
+    costs[key] = (costs[key] || 0) + categoryHpp * lineUnits(l);
   });
   const total = cur.reduce((s, p) => s + p.omzet, 0);
   return cur
     .map((p) => {
       const cost = costs[p.name] || 0;
+      const label = names[p.name] || p.name;
       return {
         key: p.name,
-        name: names[p.name] || p.name,
-        type: String(p.name).split('|')[0],
+        name: shortProductName(label) || label,
+        fullName: label,
+        type: types[p.name] || String(p.name).split('|')[0],
         omzet: p.omzet,
         revenue: p.revenue,
         fees: p.fees,
@@ -356,7 +370,11 @@ export const lineTypeCode = (l) => {
   if (fromKey) {
     return fromKey;
   }
-  return PRODUCT_TYPE_BY_LABEL[l.type] || 'KMJ';
+  return (
+    PRODUCT_TYPE_BY_LABEL[l.type] ||
+    String(l.type || '').trim().toUpperCase() ||
+    'KMJ'
+  );
 };
 
 // HPP diinput manual per produk (per SKU). Untuk laporan, HPP dijumlahkan
@@ -494,56 +512,6 @@ export function dailyProfit(state, from, to, days = null) {
       d.revenue - (hpp[d.date] || 0) - (ads[d.date] || 0) - (exp[d.date] || 0),
     ),
   }));
-}
-
-/*
- * Insight berbasis aturan (angka dihitung dari data dashboard, bukan dari model AI).
- * Mengembalikan daftar { key, params } agar teks dapat diterjemahkan di halaman.
- */
-export function buildInsights({ cur, prev, ranking, pnl, hppMissing }) {
-  const insights = [];
-  const toPercent = (value) => `${(value * 100).toFixed(1).replace('.', ',')}%`;
-  const revenueGrowth = prev ? growth(cur.revenue, prev.revenue) : null;
-
-  if (revenueGrowth !== null && revenueGrowth >= 0) {
-    insights.push({
-      key: 'Revenue naik {percent} dibanding periode pembanding.',
-      params: { percent: toPercent(revenueGrowth) },
-    });
-  }
-  if (revenueGrowth !== null && revenueGrowth < 0) {
-    insights.push({
-      key: 'Revenue turun {percent} dibanding periode pembanding; cek kampanye dan motif terlaris.',
-      params: { percent: toPercent(Math.abs(revenueGrowth)) },
-    });
-  }
-  if (ranking[0]) {
-    insights.push({
-      key: '{name} menyumbang {percent} revenue periode ini.',
-      params: { name: ranking[0].name, percent: toPercent(ranking[0].share) },
-    });
-  }
-  if (cur.cancelRate > 0.1) {
-    insights.push({
-      key: 'Tingkat pembatalan {percent} cukup tinggi; tinjau alasan pembatalan.',
-      params: { percent: toPercent(cur.cancelRate) },
-    });
-  }
-  if (pnl?.ads.roas) {
-    const roasValue = pnl.ads.roas.toFixed(2).replace('.', ',');
-    const roasKey =
-      pnl.ads.roas < 2
-        ? 'ROAS iklan {value}× di bawah target 2×.'
-        : 'ROAS iklan {value}× sehat.';
-    insights.push({ key: roasKey, params: { value: roasValue } });
-  }
-  if (hppMissing > 0) {
-    insights.push({
-      key: '{count} produk belum memiliki HPP sehingga margin belum akurat.',
-      params: { count: hppMissing },
-    });
-  }
-  return insights;
 }
 
 const normalizeFeeLabel = (label) =>

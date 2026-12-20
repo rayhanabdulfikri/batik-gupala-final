@@ -34,7 +34,7 @@ export async function findAll({ status, dateFrom, dateTo, q, limit, offset }) {
               p.nilai_pesanan, p.ongkir_setelah_diskon, p.waktu_dibuat, p.waktu_dibayar,
               p.waktu_dibatalkan, p.jasa_kirim, p.provinsi, p.kota,
               i.jumlah_sku, i.jumlah_barang, i.jumlah_retur, i.subtotal_setelah_diskon,
-              i.kanal_pesanan, i.kelompok_status
+              i.kanal_pesanan, i.creator_handle, i.kelompok_status
          FROM pesanan p
          LEFT JOIN LATERAL (
            SELECT count(*)::int AS jumlah_sku,
@@ -42,6 +42,7 @@ export async function findAll({ status, dateFrom, dateTo, q, limit, offset }) {
                   sum(jumlah_retur)::int AS jumlah_retur,
                   sum(subtotal_setelah_diskon) AS subtotal_setelah_diskon,
                   min(kanal_pesanan) AS kanal_pesanan,
+                  max(creator_handle) AS creator_handle,
                   array_agg(DISTINCT kelompok_status) FILTER (WHERE kelompok_status IS NOT NULL)
                     AS kelompok_status
              FROM item_pesanan

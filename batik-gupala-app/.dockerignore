@@ -1,0 +1,8 @@
+node_modules
+dist
+.git
+.cursor
+archives
+armor
+*.log
+vite-dev.log

@@ -2,7 +2,6 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext.jsx';
 import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
-import DummyDataButton from '../dummy/DummyDataButton.jsx';
 import EmptyState from './EmptyState.jsx';
 
 // Menampilkan ajakan impor data bila belum ada transaksi.
@@ -32,8 +31,6 @@ export default function NoDataGuard({ children, hasData: hasServerData }) {
                 {t('Impor file TikTok Shop')}
               </Link>
             )}
-            {/* DUMMY-DATA: hapus tombol ini sebelum deployment */}
-            <DummyDataButton />
           </div>
         }
       />

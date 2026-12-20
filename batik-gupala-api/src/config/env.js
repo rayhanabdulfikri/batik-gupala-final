@@ -7,6 +7,9 @@ const schema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET minimal 32 karakter"),
   BETTER_AUTH_URL: z.url(),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
+  // Layanan AI internal (hanya dipanggil dari Back-End, bukan dari browser).
+  AI_SERVICE_URL: z.url().default("http://localhost:8000"),
+  AI_SERVICE_KEY: z.string().default(""),
 });
 
 const parsed = schema.safeParse(process.env);

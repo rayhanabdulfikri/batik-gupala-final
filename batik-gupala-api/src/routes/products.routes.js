@@ -3,6 +3,7 @@ import {
   deleteProduct,
   getProduct,
   getProductSummary,
+  getSkuProductMap,
   listProducts,
   updateProduct,
 } from "../controller/products.controller.js";
@@ -51,6 +52,20 @@ router.get(
     responses: { 200: { description: "Ringkasan katalog", schema: productSummaryResponse } },
   }),
   getProductSummary,
+);
+
+router.get(
+  "/sku-map",
+  docs({
+    summary: "Peta SKU ID ke produk Product List",
+    description:
+      "Seluruh SKU ID beserta Seller SKU dan produk Product List (idProduk, namaProduk) hasil impor. " +
+      "Dipakai dashboard untuk mengelompokkan ranking produk per nama produk asli; " +
+      "idProduk null berarti SKU ID belum terhubung ke produk.",
+    tags: ["Products"],
+    responses: { 200: { description: "Daftar peta SKU ID -> produk" } },
+  }),
+  getSkuProductMap,
 );
 
 router.get(

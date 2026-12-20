@@ -45,6 +45,7 @@ export const PERMISSION_CATALOG = [
   { key: 'page.quality', label: 'Menu Kualitas Data', group: 'Menu' },
   { key: 'page.settings', label: 'Menu Pengaturan', group: 'Menu' },
   { key: 'page.users', label: 'Menu Manajemen Pengguna', group: 'Menu' },
+  { key: 'page.activity', label: 'Menu Log Aktivitas', group: 'Menu' },
   { key: 'data.import', label: 'Impor data', group: 'Data' },
   { key: 'data.clear', label: 'Kosongkan data', group: 'Data' },
   { key: 'order.delete', label: 'Hapus pesanan', group: 'Data' },
@@ -156,6 +157,13 @@ export const NAV_ITEMS = [
     icon: 'users',
     group: 'SISTEM',
     permission: 'page.users',
+  },
+  {
+    path: '/activity',
+    label: 'Log Aktivitas',
+    icon: 'history',
+    group: 'SISTEM',
+    permission: 'page.activity',
   },
 ];
 

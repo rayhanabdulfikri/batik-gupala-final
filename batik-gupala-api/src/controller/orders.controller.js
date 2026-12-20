@@ -8,6 +8,7 @@ const toPesanan = (r) => ({
   kelompokStatus: r.kelompok_status ?? [],
   jenisPesanan: r.jenis_pesanan,
   kanalPesanan: r.kanal_pesanan,
+  creatorHandle: r.creator_handle,
   metodePembayaran: r.metode_pembayaran,
   nilaiPesanan: r.nilai_pesanan,
   subtotalSetelahDiskon: r.subtotal_setelah_diskon ?? 0,

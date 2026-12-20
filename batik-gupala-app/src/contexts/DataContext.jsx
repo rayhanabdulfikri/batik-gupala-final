@@ -1,4 +1,3 @@
-import { applySimulatedImport } from '../dummy/simulatedImport.js';
 import {
   createContext,
   useCallback,
@@ -9,6 +8,8 @@ import {
   useState,
 } from 'react';
 import { loadStored, saveStored, clearStored } from '../utils/local-data.js';
+import { resolveProduct, setSkuProductMap } from '../utils/skuProductMap.js';
+import { productsApi } from '../services/api.js';
 import {
   attachFees,
   buildOrderFees,
@@ -104,7 +105,7 @@ const initialState = {
     phone: '0812-0000-0000',
     shopHandle: '@batikgupala',
   },
-  prefs: { dailySummary: true, importAlert: true, lowHppAlert: true, twoFactor: true },
+  prefs: { dailySummary: true, importAlert: true, lowHppAlert: true },
   budget: 15000000,
   dataSource: 'empty',
 };
@@ -300,10 +301,6 @@ function mergeProductList(state, result) {
 }
 
 function applyImportResult(state, result) {
-  if (result.kind === 'simulated') {
-    return applySimulatedImport(state, result, { addLog, uid, maxItems: MAX_LOG_ITEMS });
-  }
-
   let merged = { changes: {}, report: { accepted: 0, duplicates: 0 } };
   if (result.kind === 'orders') {
     merged = mergeOrders(state, result);
@@ -337,7 +334,7 @@ function applyImportResult(state, result) {
     next: {
       ...state,
       ...merged.changes,
-      dataSource: state.dataSource === 'dummy' ? 'dummy' : 'import',
+      dataSource: 'import',
       importHistory: [historyItem, ...state.importHistory].slice(0, MAX_LOG_ITEMS),
       ...addLog(state, 'Impor data selesai', detail),
     },
@@ -427,6 +424,49 @@ export function DataProvider({ children }) {
     saveTimer.current = setTimeout(() => saveStored(state), 400);
     return () => clearTimeout(saveTimer.current);
   }, [state]);
+
+  // Peta SKU ID -> produk Product List dari database, agar impor pesanan membawa
+  // idProduk + nama produk asli untuk ranking produk.
+  useEffect(() => {
+    let cancelled = false;
+    productsApi
+      .skuProductMap()
+      .then((response) => {
+        if (cancelled || !Array.isArray(response?.data)) {
+          return;
+        }
+        setSkuProductMap(response.data);
+        // Data yang diimpor sebelum peta SKU tersedia: lengkapi idProduk + nama
+        // produk asli dari Product List agar ranking memakai nama asli tanpa impor ulang.
+        setState((current) => {
+          let changed = false;
+          const orders = (current.orders || []).map((line) => {
+            if (line.productListingName) {
+              return line;
+            }
+            const skuId = line.skuId || String(line.key || '').split('|')[1] || '';
+            const listing = resolveProduct({ skuId, sellerSku: line.sellerSku });
+            if (!listing?.productName) {
+              return line;
+            }
+            changed = true;
+            return {
+              ...line,
+              productId: line.productId || listing.productId || null,
+              productListingName: listing.productName,
+              skuVariation: line.skuVariation || listing.variasi || null,
+            };
+          });
+          return changed ? { ...current, orders } : current;
+        });
+      })
+      .catch(() => {
+        // Belum login / API tidak tersedia: ranking memakai nama dari SKU Seller.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const bounds = useMemo(() => dataBounds(state.orders), [state.orders]);
   const range = useMemo(
@@ -578,6 +618,24 @@ export function DataProvider({ children }) {
               'Kategori produk ditambahkan',
               `${cleanCode} · ${cleanLabel}`,
             ),
+          };
+        }),
+      deleteCategory: (code) =>
+        patch((s) => {
+          const cleanCode = String(code || '').trim().toUpperCase();
+          if (!cleanCode) {
+            return {};
+          }
+          const existing = Array.isArray(s.productCategories)
+            ? s.productCategories
+            : DEFAULT_CATEGORIES;
+          const target = existing.find((item) => item.code === cleanCode);
+          if (!target) {
+            return {};
+          }
+          return {
+            productCategories: existing.filter((item) => item.code !== cleanCode),
+            ...addLog(s, 'Kategori produk dihapus', `${cleanCode} · ${target.label}`),
           };
         }),
       // HPP diinput manual per produk pada menu Produk.

@@ -39,7 +39,7 @@ export default function UsersPage() {
   const canManageUsers = can('users.manage');
   const canEditRoles = can('roles.edit');
   const { notify, confirm } = useUI();
-  const { users, prefs, saveUser, deleteUser, rolePermissions, toggleRolePermission } =
+  const { users, saveUser, deleteUser, rolePermissions, toggleRolePermission } =
     useData();
   const [query, setQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('all');
@@ -311,20 +311,6 @@ export default function UsersPage() {
                   </li>
                 ))}
               </ul>
-            </div>
-          </article>
-        </div>
-        <div className="col-12 col-sm-6 col-lg-4">
-          <article className="gh-card gh-info-card h-100">
-            <span className="gh-brand-chip">
-              <Icon name="shield" size={24} />
-            </span>
-            <div>
-              <h2 className="gh-section-title mb-1">{t('Akses aman')}</h2>
-              <p className="gh-text-secondary mb-1">{t('Akun pemilik terlindungi')}</p>
-              <StatusBadge tone={prefs.twoFactor ? 'success' : 'neutral'}>
-                {prefs.twoFactor ? t('2FA aktif') : t('2FA nonaktif')}
-              </StatusBadge>
             </div>
           </article>
         </div>

@@ -34,6 +34,23 @@ export function parseSellerSku(sellerSku = '') {
 export const productKey = (typeCode, motif) => `${typeCode}|${motif}`;
 export const productName = (type, motif) => `${motif} · ${type}`;
 
+// Nama produk Product List panjang ("MARTANDA KEMBANG RENTESAN - BATIK BUTTER
+// YELLOW - baju kemeja & hem ..."). Untuk tabel, tampilkan bagian identitasnya
+// saja; nama lengkap tetap dipakai sebagai tooltip dan kunci pengelompokan.
+const DESKRIPSI_UMUM = /\s+(baju|kemeja|blouse|atasan|dress|celana|pakaian)\b/i;
+
+export function shortProductName(name) {
+  const clean = String(name ?? '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  // Nama ringkas "Motif · Kategori" dari SKU Seller sudah pendek: biarkan apa adanya.
+  if (!clean || clean.includes(' · ')) {
+    return clean;
+  }
+  const cut = clean.search(DESKRIPSI_UMUM);
+  return cut > 0 ? clean.slice(0, cut).replace(/[\s-]+$/, '').trim() : clean;
+}
+
 export function normalizeSize(variation = '') {
   const last = String(variation).split(',').pop().trim().toUpperCase();
   const match = last.match(/^(S|M|L|XL|XXL|XXXL|XXXXL|XXXXXL)\b/);

@@ -85,6 +85,10 @@ export const createCategoryBody = z
   })
   .strict();
 
+export const categoryParams = z.object({
+  kode: kodeKategori.describe("Kode kategori (2–8 huruf/angka), mis. TAS"),
+});
+
 // ---------- response (dokumentasi) ----------
 const produk = z.object({
   sellerSku: z.string(),
@@ -137,3 +141,4 @@ const kategori = z.object({
 
 export const categoryListResponse = successResponse({ data: z.array(kategori) });
 export const categoryResponse = successResponse({ data: kategori });
+export const deleteCategoryResponse = successResponse({ data: z.object({ kode: z.string() }) });

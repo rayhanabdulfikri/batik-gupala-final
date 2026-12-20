@@ -30,7 +30,7 @@ const PESANAN_COLUMNS = [
 
 const ITEM_COLUMNS = [
   ["id_pesanan", "text"], ["id_sku", "text"], ["jumlah", "integer"], ["jumlah_retur", "integer"],
-  ["jenis_batal_retur", "text"], ["kanal_pesanan", "text"], ["harga_satuan", "numeric"],
+  ["jenis_batal_retur", "text"], ["kanal_pesanan", "text"], ["creator_handle", "text"], ["harga_satuan", "numeric"],
   ["subtotal_sebelum_diskon", "numeric"], ["diskon_penjual", "numeric"],
   ["diskon_platform", "numeric"], ["subtotal_setelah_diskon", "numeric"],
   ["kelompok_status", "text"], ["fase_alur", "text"],
@@ -48,6 +48,21 @@ export async function writeOrders(db, { lines }) {
   );
   const sellerById = new Map(existing.map((r) => [r.id_sku, r.seller_sku]));
   const sellerSkuOf = (l) => sellerById.get(l.idSku) ?? l.sellerSku;
+
+  // Product Name di Semua pesanan adalah sumber utama nama produk per SKU. Ekspor TikTok
+  // kadang menulis nama berbeda untuk SKU ID yang sama (mis. "YELLOW BUTTER" vs
+  // "BATIK BUTTER YELLOW"), jadi simpan varian yang cocok dengan nama produk di Product List.
+  const { rows: daftarProduk } = await db.query("SELECT nama FROM produk");
+  const namaBaku = (teks) => String(teks ?? "").trim().replace(/\s+/g, " ").toLowerCase();
+  const produkBaku = new Set(daftarProduk.map((r) => namaBaku(r.nama)));
+  const namaProdukPerSku = new Map();
+  for (const l of items) {
+    if (!l.namaProduk) continue;
+    const sekarang = namaProdukPerSku.get(l.idSku);
+    if (!sekarang || (!produkBaku.has(namaBaku(sekarang)) && produkBaku.has(namaBaku(l.namaProduk)))) {
+      namaProdukPerSku.set(l.idSku, l.namaProduk);
+    }
+  }
   const katalogBaru = dedupe(
     items.filter((l) => !sellerById.get(l.idSku)),
     (l) => l.sellerSku,
@@ -78,18 +93,22 @@ export async function writeOrders(db, { lines }) {
   );
 
   await db.query(
-    `INSERT INTO sku (id_sku, seller_sku, variasi)
-     SELECT id_sku, seller_sku, variasi
-       FROM jsonb_to_recordset($1::jsonb) AS x(id_sku text, seller_sku text, variasi text)
+    `INSERT INTO sku (id_sku, seller_sku, variasi, nama_produk)
+     SELECT id_sku, seller_sku, variasi, nama_produk
+       FROM jsonb_to_recordset($1::jsonb) AS x(id_sku text, seller_sku text, variasi text, nama_produk text)
      ON CONFLICT (id_sku) DO UPDATE
        SET variasi = EXCLUDED.variasi,
-           seller_sku = COALESCE(sku.seller_sku, EXCLUDED.seller_sku)`,
+           seller_sku = COALESCE(sku.seller_sku, EXCLUDED.seller_sku),
+           nama_produk = COALESCE(sku.nama_produk, EXCLUDED.nama_produk)`,
     [json(dedupe(items, (l) => l.idSku).map((l) => ({
       id_sku: l.idSku,
       seller_sku: sellerSkuOf(l),
       variasi: l.variasi,
+      nama_produk: namaProdukPerSku.get(l.idSku) ?? null,
     })))],
   );
+  // Cocokkan nama produk dulu (Product Name → produk.nama), baru SKU ID.
+  await linkSkuToProdukDariNama(db);
 
   const pesanan = dedupe(items, (l) => l.idPesanan).map((l) => ({
     id_pesanan: l.idPesanan,
@@ -131,6 +150,7 @@ export async function writeOrders(db, { lines }) {
       jumlah_retur: l.jumlahRetur,
       jenis_batal_retur: l.jenisBatalRetur,
       kanal_pesanan: l.kanalPesanan,
+      creator_handle: l.creatorHandle,
       harga_satuan: l.hargaSatuan,
       subtotal_sebelum_diskon: l.subtotalSebelumDiskon,
       diskon_penjual: l.diskonPenjual,
@@ -228,12 +248,27 @@ export async function writeEarnings(db, { records, withdrawals, summary, periode
   };
 }
 
-// ---------------------------------------------------------------- Status pembayaran
-// Isi sku.id_produk dari Nama produk di Status pembayaran, satu-satunya file yang memuat ID SKU
-// dan nama produk sekaligus (lihat komentar kolom sku.id_produk). Dipanggil setelah impor Semua
-// pesanan, Status pembayaran, dan Product List, jadi urutan unggah tidak berpengaruh. Nama dicocokkan tanpa
-// membedakan huruf besar-kecil dan jumlah spasi, karena ekspor TikTok tidak konsisten.
+// ---------------------------------------------------------------- Pemetaan SKU ke produk
+// Nama produk dicocokkan tanpa membedakan huruf besar-kecil dan jumlah spasi, karena ekspor
+// TikTok tidak konsisten.
 const NAMA_BAKU = (kolom) => `lower(regexp_replace(btrim(${kolom}), '\\s+', ' ', 'g'))`;
+
+// Sumber utama: Product Name di Semua pesanan (disimpan di sku.nama_produk). Dipanggil setelah
+// impor Semua pesanan dan Product List, jadi urutan unggah tidak berpengaruh. Hanya mengisi SKU
+// yang belum punya produk, dan SKU ID yang sudah ada tidak dibuat ulang.
+async function linkSkuToProdukDariNama(db) {
+  await db.query(
+    `UPDATE sku s SET id_produk = p.id_produk
+       FROM produk p
+      WHERE s.id_produk IS NULL
+        AND s.nama_produk IS NOT NULL
+        AND ${NAMA_BAKU("p.nama")} = ${NAMA_BAKU("s.nama_produk")}`,
+  );
+}
+
+// Pelengkap: Status pembayaran (Onhold Unsettle Order) memuat ID SKU + nama produk sekaligus.
+// Dipanggil setelah impor Semua pesanan, Status pembayaran, dan Product List. Hanya mengisi SKU
+// yang masih kosong, jadi hasil pencocokan nama dari Semua pesanan tetap diutamakan.
 async function linkSkuToProduk(db) {
   await db.query(
     `UPDATE sku s SET id_produk = p.id_produk
@@ -275,6 +310,7 @@ export async function writeUnsettled(db, { records, waktuPengunduhan }, { namaFi
        SELECT $2, ${names(ONHOLD_COLUMNS)} FROM jsonb_to_recordset($1::jsonb) AS x(${defs(ONHOLD_COLUMNS)})`,
       [json(records), snapshot.id],
     );
+    await linkSkuToProdukDariNama(db);
     await linkSkuToProduk(db);
   }
 
@@ -349,6 +385,7 @@ export async function writeProductList(db, { laporan, produk, performa }, { nama
        SELECT $2, ${names(PERFORMA_COLUMNS)} FROM jsonb_to_recordset($1::jsonb) AS x(${defs(PERFORMA_COLUMNS)})`,
       [json(performa), baru.id],
     );
+    await linkSkuToProdukDariNama(db);
     await linkSkuToProduk(db);
   }
 

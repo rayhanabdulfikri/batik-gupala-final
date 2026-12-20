@@ -178,6 +178,19 @@ export async function remove(db, sellerSku) {
 }
 
 // ---------- kategori ----------
+// Peta SKU ID -> produk Product List. Dipakai dashboard agar ranking produk bisa
+// memakai nama produk asli, bukan gabungan kode kategori + motif.
+export async function findSkuProductMap() {
+  const { rows } = await pool.query(
+    `SELECT s.id_sku, s.seller_sku, s.id_produk, s.variasi, p.nama AS nama_produk
+       FROM sku s
+       LEFT JOIN produk p ON p.id_produk = s.id_produk
+      WHERE s.id_sku IS NOT NULL
+      ORDER BY s.seller_sku, s.id_sku`,
+  );
+  return rows;
+}
+
 export async function findCategories() {
   const { rows } = await pool.query(
     `SELECT kp.kode, kp.label, count(k.seller_sku)::int AS jumlah_produk
@@ -202,4 +215,17 @@ export async function createCategory(db, { kode, label }) {
     [kode, label],
   );
   return rows[0] ?? null;
+}
+
+export async function countCategoryProducts(db, kode) {
+  const { rows } = await db.query(
+    "SELECT count(*)::int AS jumlah FROM katalog_produk WHERE kode_kategori = $1",
+    [kode],
+  );
+  return rows[0].jumlah;
+}
+
+export async function removeCategory(db, kode) {
+  const { rowCount } = await db.query("DELETE FROM kategori_produk WHERE kode = $1", [kode]);
+  return rowCount > 0;
 }

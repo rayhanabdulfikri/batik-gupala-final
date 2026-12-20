@@ -26,7 +26,6 @@ export const englishText = {
   'Penjaga Warisan Budaya Nusantara': 'Guardian of Nusantara Cultural Heritage',
   'Sumber data: TikTok Shop': 'Data source: TikTok Shop',
   'Belum ada data': 'No data yet',
-  'Mode data dummy': 'Dummy data mode',
   'Dari file ekspor': 'From export files',
   'Impor terakhir': 'Last import',
 
@@ -202,10 +201,6 @@ export const englishText = {
   'Impor file ekspor TikTok Shop (.xlsx / .csv) untuk mulai melihat ringkasan, analitik, dan laporan.':
     'Import TikTok Shop export files (.xlsx / .csv) to start seeing the overview, analytics, and reports.',
   'Impor file TikTok Shop': 'Import TikTok Shop files',
-  'Muat Data Dummy': 'Load Dummy Data',
-  'Data dummy dimuat': 'Dummy data loaded',
-  'Data asli TikTok Shop dilengkapi HPP, iklan, dan pengeluaran simulasi.':
-    'Real TikTok Shop data completed with simulated COGS, ads, and expenses.',
   'Tarik file ke sini atau pilih dari komputer':
     'Drag files here or choose from your computer',
   'Ekspor TikTok Shop: Semua pesanan, Pendapatan, atau Status pembayaran · .xlsx / .csv · maks. 25 MB':
@@ -393,7 +388,7 @@ export const englishText = {
   'Seluruh data transaksi, produk, dan impor dihapus. Akun anggota dan hak akses tetap tersimpan.':
     'All transaction, product, and import data is deleted. Member accounts and access rights are kept.',
   'Muat data atau impor ulang untuk mulai lagi.':
-    'Load dummy data or import again to restart.',
+    'Import data again to restart.',
   'Data dikosongkan': 'Data cleared',
   Izin: 'Permission',
   'Ubah langsung izin peran Executive lewat sakelar di bawah.':
@@ -733,10 +728,6 @@ export const englishText = {
   '{active} aktif · {invited} undangan menunggu':
     '{active} active · {invited} pending invitations',
   'Peran akses': 'Access roles',
-  'Akses aman': 'Secure access',
-  'Akun pemilik terlindungi': 'Owner account is protected',
-  '2FA aktif': '2FA enabled',
-  '2FA nonaktif': '2FA disabled',
   'Daftar anggota': 'Member list',
   '{count} anggota ditampilkan': '{count} members shown',
   'Cari anggota': 'Search members',
@@ -782,9 +773,6 @@ export const englishText = {
   'Ada data yang perlu ditinjau': 'Some data needs review',
   Aktifkan: 'Enable',
   'Atur ulang': 'Reset',
-  'Autentikasi dua faktor': 'Two-factor authentication',
-  'Autentikasi dua faktor aktif': 'Two-factor authentication is on',
-  'Autentikasi dua faktor nonaktif': 'Two-factor authentication is off',
   'Baris diperbarui, tidak digandakan': 'Rows updated, not duplicated',
   'Baris diproses': 'Rows processed',
   'Baris diterima dari total baris': 'Rows accepted out of all rows',
@@ -826,8 +814,6 @@ export const englishText = {
   'Filter lanjutan': 'Advanced filter',
   'Filter status impor': 'Filter by import status',
   'Filter sumber data': 'Filter by data source',
-  'Gunakan Google Authenticator atau aplikasi autentikator lain.':
-    'Use Google Authenticator or another authenticator app.',
   HPP: 'COGS',
   'Hapus pilihan': 'Clear selection',
   'Hapus riwayat': 'Delete history',

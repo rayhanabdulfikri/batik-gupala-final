@@ -20,6 +20,7 @@ import useDocumentTitle from '../hooks/useDocumentTitle.js';
 import usePeriodData from '../hooks/usePeriodData.js';
 import { getFeatureHelp } from '../utils/featureHelp.js';
 import { buildFeeMaps, feeComponentsForOrder, growth, isReturn, isValid, lineRevenue, ORDER_STATUS_CATEGORIES } from '../utils/metrics.js';
+import { resolveVariation } from '../utils/skuProductMap.js';
 import {
   formatDate,
   formatNumber,
@@ -135,6 +136,15 @@ function TransactionsContent() {
   const debouncedQuery = useDebounce(query).toLowerCase();
   const showMoney = can('finance.view');
 
+  // Kolom Produk memakai Variation dari master SKU (tabel sku) bila tersedia;
+  // kalau SKU belum ada di master, tetap pakai nama dari Seller SKU.
+  const lineLabel = (line) => line.skuVariation || resolveVariation(line) || line.productName;
+  const orderLabel = (order) => {
+    const extra = order.lines.length - 1;
+    const first = lineLabel(order.lines[0]);
+    return extra > 0 ? `${first} +${extra}` : first;
+  };
+
   const feeMaps = useMemo(() => buildFeeMaps(earnings, unsettled), [earnings, unsettled]);
   const allOrders = useMemo(() => groupLinesIntoOrders(lines, feeMaps), [lines, feeMaps]);
   const selectedFees = useMemo(
@@ -168,7 +178,9 @@ function TransactionsContent() {
         order.orderId.includes(debouncedQuery) ||
         (order.tracking || '').toLowerCase().includes(debouncedQuery) ||
         order.lines.some((line) =>
-          `${line.productName} ${line.sellerSku}`.toLowerCase().includes(debouncedQuery),
+          `${lineLabel(line)} ${line.productName} ${line.sellerSku}`
+            .toLowerCase()
+            .includes(debouncedQuery),
         );
       return (
         matchesStatus &&
@@ -274,7 +286,7 @@ function TransactionsContent() {
         'Dibatalkan oleh': order.cancelBy || '',
         'Alasan pembatalan': order.cancelReason || '',
         'No. Resi': order.tracking || '',
-        Produk: order.summary,
+        Produk: orderLabel(order),
         Unit: order.qty,
         Revenue: Math.round(order.revenue),
         'Biaya platform': order.fee ?? '',
@@ -339,7 +351,11 @@ function TransactionsContent() {
       key: 'summary',
       header: t('Produk'),
       hideOnMobile: true,
-      render: (order) => <span className="gh-clamp">{order.summary}</span>,
+      render: (order) => (
+        <span className="gh-clamp" title={orderLabel(order)}>
+          {orderLabel(order)}
+        </span>
+      ),
     },
     { key: 'qty', header: t('Unit'), align: 'end', hideOnMobile: true },
     {
@@ -596,7 +612,7 @@ function TransactionsContent() {
                   {selectedOrder.lines.map((line) => (
                     <tr key={line.key}>
                       <td>
-                        {line.productName}
+                        {lineLabel(line)}
                         <span className="d-block gh-text-secondary text-muted-gh">
                           {line.sellerSku}
                         </span>

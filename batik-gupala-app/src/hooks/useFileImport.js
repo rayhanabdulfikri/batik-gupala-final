@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { useData } from '../contexts/DataContext.jsx';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 import { useUI } from '../contexts/UIContext.jsx';
-import { dataManagementApi } from '../services/api.js';
+import { dataManagementApi, productsApi } from '../services/api.js';
+import { setSkuProductMap } from '../utils/skuProductMap.js';
 
 /*
  * Alur impor file untuk halaman Data Management.
@@ -80,6 +81,15 @@ export default function useFileImport() {
         t('Impor data selesai'),
         t('{count} file tersimpan di server.', { count: outcomes.length }),
       );
+    }
+    // Segarkan peta SKU -> produk dari database sebelum impor dibaca di browser.
+    try {
+      const mapResponse = await productsApi.skuProductMap();
+      if (Array.isArray(mapResponse?.data)) {
+        setSkuProductMap(mapResponse.data);
+      }
+    } catch {
+      // API peta gagal: impor lokal tetap jalan dengan peta tersimpan.
     }
     await mirrorToBrowser(list, outcomes);
     return outcomes;

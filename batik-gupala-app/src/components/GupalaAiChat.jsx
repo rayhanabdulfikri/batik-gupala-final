@@ -1,7 +1,8 @@
 /*
  * Widget chat mengambang Gupala AI Assistant.
  * Desain mengikuti gupala_ai_floating_chatbot.tsx dengan palet warna tema Gupala (gold/cokelat).
- * Memanggil layanan AI langsung: POST {VITE_AI_API_URL}/chat (default http://localhost:8000).
+ * Memanggil Back-End: POST {VITE_AI_API_URL}/chat (default /api/ai, diteruskan ke layanan AI).
+ * Cookie sesi ikut dikirim; kunci internal layanan AI tidak pernah ada di browser.
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -22,12 +23,11 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext.jsx';
 
-// Development memakai proxy Vite /ai (lihat vite.config.js) agar bebas CORS.
-// Untuk build produksi, set VITE_AI_API_URL ke URL layanan AI (mis. https://ai.gupala.id).
-const AI_BASE_URL = (import.meta.env.VITE_AI_API_URL || '/ai')
+// Semua permintaan AI lewat Back-End (/api/ai/*) agar wajib login dan kunci internal
+// layanan AI tetap di server. Development memakai proxy Vite /api (lihat vite.config.js).
+const AI_BASE_URL = (import.meta.env.VITE_AI_API_URL || '/api/ai')
   .trim()
   .replace(/\/$/, '');
-const AI_INTERNAL_KEY = (import.meta.env.VITE_AI_INTERNAL_KEY || '').trim();
 
 // ID sesi disimpan di browser agar riwayat chat bisa dipulihkan saat widget dibuka lagi.
 const SESSION_STORAGE_KEY = 'gupala.ai.sessionId';
@@ -284,11 +284,9 @@ export default function GupalaAiChat() {
 
     const restore = async () => {
       try {
-        const headers = {};
-        if (AI_INTERNAL_KEY) {headers['X-Internal-Key'] = AI_INTERNAL_KEY;}
         const response = await fetch(
           `${AI_BASE_URL}/history/chat/${encodeURIComponent(sessionId)}`,
-          { headers },
+          { credentials: 'include' },
         );
         if (!response.ok) {return;}
         const payload = await response.json().catch(() => null);
@@ -427,12 +425,10 @@ export default function GupalaAiChat() {
     setIsThinking(true);
 
     try {
-      const headers = { 'Content-Type': 'application/json' };
-      if (AI_INTERNAL_KEY) {headers['X-Internal-Key'] = AI_INTERNAL_KEY;}
-
       const response = await fetch(`${AI_BASE_URL}/chat`, {
         method: 'POST',
-        headers,
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           text: content,
           model: 'auto',
@@ -496,11 +492,9 @@ export default function GupalaAiChat() {
     historyLoadedRef.current = true;
 
     try {
-      const headers = {};
-      if (AI_INTERNAL_KEY) {headers['X-Internal-Key'] = AI_INTERNAL_KEY;}
       fetch(`${AI_BASE_URL}/history/chat/${encodeURIComponent(previousSession)}`, {
         method: 'DELETE',
-        headers,
+        credentials: 'include',
       }).catch(() => {});
     } catch {
       // Abaikan kegagalan cleanup di server.

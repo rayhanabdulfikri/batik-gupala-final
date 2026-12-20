@@ -1,0 +1,7 @@
+# Jangan commit file rahasia, sertifikat, backup, dan konfigurasi aktif.
+.env
+.env.production
+*.dump
+backups/
+certbot/
+nginx/active.conf

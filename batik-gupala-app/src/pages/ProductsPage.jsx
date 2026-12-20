@@ -49,6 +49,9 @@ const buildProductFilterFields = (categories) => [
   { key: 'hpp', label: 'HPP', type: 'range', unit: 'Rp' },
 ];
 
+// Kategori bawaan dipakai laporan keuangan, tidak dapat dihapus.
+const BUILTIN_CATEGORY_CODES = ['KMJ', 'HEM', 'KAIN'];
+
 const HPP_STATUS_QUERY = { filled: 'terisi', missing: 'kosong' };
 
 // Field API -> field formulir, untuk menampilkan galat validasi server di tempatnya.
@@ -83,7 +86,7 @@ const toRow = (item) => ({
 
 function ProductsContent() {
   const { t } = useLanguage();
-  const { can } = useAuth();
+  const { can, isSuperadmin } = useAuth();
   const { notify, confirm } = useUI();
   // Katalog lokal tetap diperbarui agar laporan yang masih menghitung di browser memakai HPP terbaru.
   const {
@@ -91,6 +94,7 @@ function ProductsContent() {
     saveProduct: saveLocalProduct,
     deleteProduct: deleteLocalProduct,
     saveCategory: saveLocalCategory,
+    deleteCategory: deleteLocalCategory,
   } = useData();
   const [query, setQuery] = useState('');
   const keyword = useDebounce(query, 300).trim();
@@ -98,9 +102,12 @@ function ProductsContent() {
   const [errors, setErrors] = useState({});
   const [catForm, setCatForm] = useState(null);
   const [catErrors, setCatErrors] = useState({});
+  const [catManager, setCatManager] = useState(false);
+  const [deletingCode, setDeletingCode] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const canEditHpp = can('product.hpp');
   const canEditProduct = can('product.edit');
+  const canDeleteCategory = isSuperadmin;
 
   // GET /api/product-categories
   const categoryQuery = useApiQuery(() => productsApi.listCategories(), []);
@@ -307,6 +314,35 @@ function ProductsContent() {
     }
   };
 
+  const handleDeleteCategory = async (category) => {
+    const isConfirmed = await confirm({
+      title: t('Hapus kategori?'),
+      message: t(
+        'Kategori "{name}" ({code}) dihapus dari daftar. Produk dan riwayat transaksi tidak berubah.',
+        { name: category.label, code: category.code },
+      ),
+      confirmLabel: t('Hapus'),
+      danger: true,
+    });
+    if (!isConfirmed) {
+      return;
+    }
+    setDeletingCode(category.code);
+    try {
+      await productsApi.deleteCategory(category.code);
+      deleteLocalCategory(category.code);
+      notify('success', t('Kategori dihapus'));
+      categoryQuery.reload();
+    } catch (error) {
+      notify('danger', t('Kategori gagal dihapus'), t(error.message));
+      if (error.status === 404) {
+        categoryQuery.reload();
+      }
+    } finally {
+      setDeletingCode('');
+    }
+  };
+
   const handleDelete = async (product) => {
     const isConfirmed = await confirm({
       title: t('Hapus produk?'),
@@ -490,13 +526,22 @@ function ProductsContent() {
         subtitle={t('{count} data ditampilkan', { count: formatNumber(total) })}
         action={
           canEditProduct ? (
-            <button
-              type="button"
-              className="btn btn-sm btn-outline-secondary"
-              onClick={openCategoryForm}
-            >
-              <Icon name="plus" size={16} /> {t('Tambah kategori')}
-            </button>
+            <div className="d-flex gap-2">
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary"
+                onClick={() => setCatManager(true)}
+              >
+                <Icon name="edit" size={16} /> {t('Kelola kategori')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-outline-secondary"
+                onClick={openCategoryForm}
+              >
+                <Icon name="plus" size={16} /> {t('Tambah kategori')}
+              </button>
+            </div>
           ) : undefined
         }
       >
@@ -708,6 +753,71 @@ function ProductsContent() {
               {categories.map((item) => `${item.code} · ${item.label}`).join(', ')}
             </p>
           </>
+        )}
+      </ModalDialog>
+
+      <ModalDialog
+        open={catManager}
+        onClose={() => setCatManager(false)}
+        title={t('Kelola kategori produk')}
+        subtitle={t(
+          'Kategori bawaan KMJ/HEM/KAIN dan kategori yang masih dipakai produk tidak dapat dihapus.',
+        )}
+        footer={
+          <button
+            type="button"
+            className="btn btn-outline-secondary"
+            onClick={() => setCatManager(false)}
+          >
+            {t('Tutup')}
+          </button>
+        }
+      >
+        {categoryQuery.isLoading && !categories.length ? (
+          <LoadingIndicator />
+        ) : (
+          <ul className="list-unstyled d-grid gap-2 mb-0">
+            {categories.map((category) => {
+              const builtin = BUILTIN_CATEGORY_CODES.includes(category.code);
+              const used = Number(category.count) > 0;
+              const alasan = builtin
+                ? t('Kategori bawaan')
+                : used
+                  ? t('{count} produk masih memakai', { count: category.count })
+                  : '';
+              return (
+                <li
+                  key={category.code}
+                  className="d-flex align-items-center justify-content-between gap-3 border rounded-3 px-3 py-2"
+                >
+                  <div>
+                    <strong>{category.code}</strong> · {category.label}
+                    {alasan && (
+                      <span className="d-block small gh-text-secondary text-muted-gh">
+                        {alasan}
+                      </span>
+                    )}
+                  </div>
+                  {canDeleteCategory && (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-outline-danger"
+                      disabled={builtin || used || deletingCode === category.code}
+                      title={
+                        builtin || used
+                          ? alasan
+                          : t('Hapus {name}', { name: category.code })
+                      }
+                      aria-label={t('Hapus {name}', { name: category.code })}
+                      onClick={() => handleDeleteCategory(category)}
+                    >
+                      <Icon name="delete" size={16} />
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </ModalDialog>
     </>

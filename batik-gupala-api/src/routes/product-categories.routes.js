@@ -1,13 +1,19 @@
 import { ROLES } from "../constants.js";
-import { createCategory, listCategories } from "../controller/products.controller.js";
+import {
+  createCategory,
+  deleteCategory,
+  listCategories,
+} from "../controller/products.controller.js";
 import { docs } from "../lib/docs/meta.js";
 import { createRouter } from "../lib/docs/tracker.js";
 import { requireAuth, requireRole } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import {
   categoryListResponse,
+  categoryParams,
   categoryResponse,
   createCategoryBody,
+  deleteCategoryResponse,
 } from "../validations/product.validation.js";
 
 const router = createRouter();
@@ -39,6 +45,24 @@ router.post(
   requireRole(ROLES.SUPERADMIN),
   validate({ body: createCategoryBody }),
   createCategory,
+);
+
+router.delete(
+  "/:kode",
+  docs({
+    summary: "Hapus kategori produk",
+    description:
+      "Menghapus kategori tambahan. Kategori bawaan (KMJ/HEM/KAIN) dan kategori yang masih dipakai produk tidak dapat dihapus.",
+    tags: ["Products"],
+    responses: {
+      200: { description: "Kategori dihapus", schema: deleteCategoryResponse },
+      404: { description: "Kategori tidak ditemukan" },
+      409: { description: "Kategori bawaan atau masih dipakai produk" },
+    },
+  }),
+  requireRole(ROLES.SUPERADMIN),
+  validate({ params: categoryParams }),
+  deleteCategory,
 );
 
 export default router;

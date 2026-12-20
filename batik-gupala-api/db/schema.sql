@@ -206,15 +206,18 @@ COMMENT ON COLUMN performa_produk.metrik_lain IS
   'Metrik yang hanya ada di sebagian sumber (jumlah LIVE, jumlah video, kreator harian, metrik tab toko, '
   'GMV langsung/tidak langsung). Kuncinya nama field parser Product List, misalnya liveCount.';
 
--- Sumber: Semua_Pesanan (SKU ID, Seller SKU, Variation)
+-- Sumber: Semua_Pesanan (SKU ID, Seller SKU, Variation, Product Name)
 CREATE TABLE sku (
   id_sku      text PRIMARY KEY,
   id_produk   text REFERENCES produk ON DELETE SET NULL,
   seller_sku  text REFERENCES katalog_produk ON UPDATE CASCADE ON DELETE SET NULL,
-  variasi     text
+  variasi     text,
+  nama_produk text
 );
 COMMENT ON COLUMN sku.id_produk IS
-  'Boleh kosong. Diisi lewat Nama produk di file Onhold, jadi belum semua SKU punya produk.';
+  'Boleh kosong. Diisi dari Product Name di Semua pesanan yang cocok dengan produk.nama, lalu dilengkapi Nama produk di file Onhold.';
+COMMENT ON COLUMN sku.nama_produk IS
+  'Nama produk TikTok dari kolom Product Name di Semua pesanan; sumber pencocokan SKU ke produk.';
 COMMENT ON COLUMN sku.seller_sku IS
   'Mengganti Seller SKU di katalog_produk ikut mengubah kolom ini, jadi pesanan tetap tersambung ke HPP.';
 
@@ -255,6 +258,7 @@ CREATE TABLE item_pesanan (
   jumlah_retur             integer NOT NULL DEFAULT 0 CHECK (jumlah_retur BETWEEN 0 AND jumlah),
   jenis_batal_retur        text,
   kanal_pesanan            text,
+  creator_handle           text,
   harga_satuan             numeric(14,2),
   subtotal_sebelum_diskon  numeric(14,2),
   diskon_penjual           numeric(14,2),

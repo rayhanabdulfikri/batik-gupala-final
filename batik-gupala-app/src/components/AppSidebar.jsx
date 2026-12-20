@@ -41,7 +41,6 @@ export default function AppSidebar({
 
   const sourceStatus = {
     empty: 'Belum ada data',
-    dummy: 'Mode data dummy',
     import: 'Dari file ekspor',
   };
 

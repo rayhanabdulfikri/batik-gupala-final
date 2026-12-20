@@ -9,6 +9,7 @@ import {
   productName,
 } from './normalizers.js';
 import { isProductListMatrix, parseProductListRows } from './productListParser.js';
+import { resolveProduct } from './skuProductMap.js';
 import { FEE_COMPONENT_ALIASES, PLATFORM_FEE_COMPONENTS } from './constants.js';
 
 const toNum = (v) => {
@@ -245,11 +246,17 @@ export function parseOrders(workbook) {
     }
     const sellerSku = normalizeSellerSku(o['Seller SKU']);
     const sku = parseSellerSku(sellerSku);
+    const skuId = String(o['SKU ID'] ?? '').trim();
+    // Produk Product List dari database (bila peta SKU tersedia), dipakai ranking.
+    const listing = resolveProduct({ skuId, sellerSku });
     lines.push({
       key: `${id}|${o['SKU ID'] ?? o['Seller SKU']}`,
       orderId: id,
       // SKU ID berasal dari platform (read-only); SKU Seller ditentukan penjual.
-      skuId: String(o['SKU ID'] ?? '').trim(),
+      skuId,
+      productId: listing?.productId || null,
+      productListingName: listing?.productName || null,
+      skuVariation: listing?.variasi || null,
       date,
       status: String(o['Order Status'] ?? 'Selesai').trim() || 'Selesai',
       substatus: o['Order Substatus'] ? String(o['Order Substatus']).trim() : null,
@@ -288,6 +295,7 @@ export function parseOrders(workbook) {
       cancelReason: o['Cancel Reason'] ? String(o['Cancel Reason']).trim() : null,
       province: o.Province || 'Tidak diketahui',
       channel: o['Order Channel'] || 'Lainnya',
+      creatorHandle: o['Creator Handle'] ? String(o['Creator Handle']).trim() || null : null,
       courier: o['Shipping Provider Name'] || null,
       payment: o['Payment Method'] || null,
     });

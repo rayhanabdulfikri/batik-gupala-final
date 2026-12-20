@@ -15,6 +15,7 @@ const ImportHistoryPage = lazy(() => import('./pages/ImportHistoryPage.jsx'));
 const DataQualityPage = lazy(() => import('./pages/DataQualityPage.jsx'));
 const SettingsPage = lazy(() => import('./pages/SettingsPage.jsx'));
 const UsersPage = lazy(() => import('./pages/UsersPage.jsx'));
+const ActivityPage = lazy(() => import('./pages/ActivityPage.jsx'));
 const PageNotFound = lazy(() => import('./pages/PageNotFound.jsx'));
 
 export default function App() {
@@ -43,6 +44,7 @@ export default function App() {
           <Route path="data/quality" element={<DataQualityPage />} />
           <Route path="settings" element={<SettingsPage />} />
           <Route path="users" element={<UsersPage />} />
+          <Route path="activity" element={<ActivityPage />} />
           <Route path="*" element={<PageNotFound />} />
         </Route>
         <Route path="/masuk" element={<Navigate to="/login" replace />} />

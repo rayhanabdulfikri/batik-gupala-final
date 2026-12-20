@@ -202,7 +202,6 @@ const HELP = {
   peran: 'Peran pengguna yang menentukan hak akses menu.',
   'hak akses per peran': 'Menu yang dapat dibuka tiap peran; validasi akhir di back-end.',
   'akun saya': 'Data akun pengguna yang sedang masuk.',
-  'autentikasi dua faktor': 'Pengaturan keamanan akun dengan aplikasi autentikator.',
 };
 
 const normalize = (value) =>

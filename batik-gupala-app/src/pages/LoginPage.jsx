@@ -16,15 +16,6 @@ const featureList = [
   { text: 'Siapkan laporan finansial untuk evaluasi usaha.', color: 'text-danger' },
 ];
 
-/*
- * DUMMY-DATA: akun uji di database pengembangan (dibuat lewat koleksi Postman, folder "0. Auth").
- * Hapus daftar ini sebelum deployment.
- */
-const demoAccounts = [
-  { role: 'Superadmin', email: 'admin@uji.local', password: 'rahasia-uji-123' },
-  { role: 'Executive', email: 'exec@uji.local', password: 'rahasia-uji-123' },
-];
-
 export default function LoginPage() {
   const { user, isLoading: isCheckingSession, login } = useAuth();
   const { t } = useLanguage();
@@ -251,26 +242,6 @@ export default function LoginPage() {
             <p className="text-center text-muted-gh gh-text-secondary mt-4">
               {t('Belum punya akun? Hubungi Superadmin untuk mendapatkan undangan.')}
             </p>
-
-            {/* DUMMY-DATA: akun demo, hapus blok ini sebelum deployment */}
-            <fieldset className="gh-demo-box">
-              <legend className="gh-label">{t('Akun demo')}</legend>
-              <div className="d-flex flex-wrap gap-2">
-                {demoAccounts.map((account) => (
-                  <button
-                    key={account.email}
-                    type="button"
-                    className="btn btn-sm btn-outline-secondary"
-                    onClick={() => {
-                      setEmail(account.email);
-                      setPassword(account.password);
-                    }}
-                  >
-                    {t(account.role)}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
           </form>
         </div>
       </main>

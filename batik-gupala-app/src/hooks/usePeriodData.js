@@ -5,6 +5,7 @@ import {
   dailySeries,
   filterByRange,
   groupLines,
+  lineTypeCode,
   marketingTotals,
   previousRange,
   productRanking,
@@ -78,7 +79,9 @@ export default function usePeriodData(rangeOverride = null) {
       prev: prevSeries[i] ? Math.round(prevSeries[i].revenue) : null,
     }));
     const ranking = productRanking(lines, prevLines, productMap);
-    const typeTotals = groupLines(lines, (line) => line.type).map((item) => ({
+    // Dikelompokkan per kode kategori (awalan SKU Seller), bukan label tampilan,
+    // agar kategori tambahan (mis. COBA/coba) tetap cocok dengan daftar kategori.
+    const typeTotals = groupLines(lines, lineTypeCode).map((item) => ({
       ...item,
       name: item.name || 'Lainnya',
     }));

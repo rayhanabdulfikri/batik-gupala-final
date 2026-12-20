@@ -1,0 +1,72 @@
+# Stack produksi Batik Gupala Dashboard + Gupala AI untuk VPS (2 vCPU / 4 GB RAM).
+# Jalankan dari folder deploy/:  docker compose up -d --build
+# Konfigurasi rahasia ada di deploy/.env (jangan di-commit).
+name: batik-gupala
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: batik_gupala
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d batik_gupala"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ../batik-gupala-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Layanan AI hanya dijangkau dari jaringan internal Docker.
+      AI_SERVICE_URL: http://ai:8000
+    depends_on:
+      db:
+        condition: service_healthy
+
+  ai:
+    build:
+      context: ../batik-gupala-ai
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      # Jangan mount seluruh /app/data: artefak model intent/sentiment ikut di image.
+      # Hanya riwayat chat dan cache model HuggingFace yang dipersistenkan.
+      - ai_data:/app/data/history
+      - ai_hf_cache:/app/data/models/huggingface
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ../batik-gupala-app
+      dockerfile: ../deploy/web.Dockerfile
+      args:
+        VITE_API_URL: https://${DOMAIN}
+        VITE_AI_API_URL: /api/ai
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/active.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certbot/www:/var/www/certbot
+      - ./certbot/conf:/etc/letsencrypt:ro
+    depends_on:
+      - api
+      - ai
+
+volumes:
+  db_data:
+  ai_data:
+  ai_hf_cache:

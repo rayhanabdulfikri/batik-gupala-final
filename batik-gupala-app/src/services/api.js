@@ -23,7 +23,7 @@ export const ENDPOINTS = {
     'GET /api/products?q=&kategori=&statusHpp=&hargaMin=&hargaMax=&hppMin=&hppMax=&urut=&arah=',
   productSummary: 'GET /api/products/ringkasan',
   productDetail: 'GET|PATCH|DELETE /api/products/:sellerSku  (termasuk HPP)',
-  productCategories: 'GET|POST /api/product-categories',
+  productCategories: 'GET|POST /api/product-categories, DELETE /api/product-categories/:kode',
   receivables: 'GET /api/funds/receivables?dateFrom=&dateTo=&days=',
   withdrawals: 'GET /api/funds/withdrawals?dateFrom=&dateTo=&days=',
   adInvoices: 'GET /api/funds/ad-invoices?dateFrom=&dateTo=',
@@ -60,6 +60,8 @@ export class ApiError extends Error {
 const AUTH_MESSAGES = {
   INVALID_EMAIL_OR_PASSWORD: 'Email atau kata sandi salah.',
   USER_NOT_FOUND: 'Email atau kata sandi salah.',
+  INVALID_PASSWORD: 'Kata sandi lama salah.',
+  PASSWORD_TOO_SHORT: 'Kata sandi baru terlalu pendek (minimal 8 karakter).',
 };
 
 /**
@@ -111,6 +113,13 @@ export const authApi = {
   /** null bila belum login. */
   getSession: () => request('/api/auth/get-session'),
   signOut: () => request('/api/auth/sign-out', { method: 'POST', body: {} }),
+  /** body: { name?, image? } */
+  updateUser: (body) => request('/api/auth/update-user', { method: 'POST', body }),
+  changePassword: ({ currentPassword, newPassword }) =>
+    request('/api/auth/change-password', {
+      method: 'POST',
+      body: { currentPassword, newPassword, revokeOtherSessions: true },
+    }),
 };
 
 export const dataManagementApi = {
@@ -129,10 +138,17 @@ export const dataManagementApi = {
     request('/api/data', { method: 'DELETE', body: { konfirmasi } }),
 };
 
+// Log aktivitas seluruh pengguna (khusus superadmin).
+export const activityApi = {
+  list: (query) => request('/api/activity', { query }),
+  actors: () => request('/api/activity/pengguna'),
+};
+
 const skuPath = (sellerSku) => `/api/products/${encodeURIComponent(sellerSku)}`;
 
 export const productsApi = {
   listProducts: (query) => request('/api/products', { query }),
+  skuProductMap: () => request('/api/products/sku-map'),
   getSummary: () => request('/api/products/ringkasan'),
   getProduct: (sellerSku) => request(skuPath(sellerSku)),
   /** body: { sellerSku?, kodeKategori?, hargaJual?, hpp?, aktif? } (minimal satu). */
@@ -142,6 +158,8 @@ export const productsApi = {
   listCategories: () => request('/api/product-categories'),
   createCategory: (kode, label) =>
     request('/api/product-categories', { method: 'POST', body: { kode, label } }),
+  deleteCategory: (kode) =>
+    request(`/api/product-categories/${encodeURIComponent(kode)}`, { method: 'DELETE' }),
 };
 
 // Dana TikTok. `days` (daftar tanggal) dikirim bila periode berupa tanggal-tanggal terpilih.
@@ -178,7 +196,7 @@ export const simulateLatency = (ms = 600) =>
     setTimeout(resolve, ms);
   });
 
-// DUMMY-DATA: kurs cadangan bila API belum tersedia (1 IDR dalam USD)
+// Kurs cadangan bila API kurs belum tersedia (1 IDR dalam USD).
 export const FALLBACK_USD_RATE = 0.000062;
 
 export async function fetchExchangeRate() {

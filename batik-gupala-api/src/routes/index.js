@@ -1,4 +1,6 @@
 import { createRouter } from "../lib/docs/tracker.js";
+import activityRoutes from "./activity.routes.js";
+import aiRoutes from "./ai.routes.js";
 import dataQualityRoutes from "./data-quality.routes.js";
 import dataRoutes from "./data.routes.js";
 import fundsRoutes from "./funds.routes.js";
@@ -23,5 +25,7 @@ router.use("/reports", reportsRoutes);
 router.use("/imports", importsRoutes);
 router.use("/data-quality", dataQualityRoutes);
 router.use("/data", dataRoutes);
+router.use("/activity", activityRoutes);
+router.use("/ai", aiRoutes);
 
 export default router;
