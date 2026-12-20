@@ -2,7 +2,7 @@
 
 Sumber:
 - Katalog produk & harga dari data contoh proyek (batik-gupala-app/src/dummy/seed-tiktok.json)
-  yang berasal dari ekspor TikTok Shop @batikgupala. Data ini adalah data demo/sampel;
+  yang berasal dari ekspor TikTok Shop @gupalastore. Data ini adalah data demo/sampel;
   ganti/tambah dengan data asli tim DS saat tersedia lalu jalankan ulang script ini.
 - FAQ & profil bisnis berdasarkan alur aplikasi Batik Gupala.
 
@@ -104,7 +104,7 @@ def _catalog_documents(orders: list[dict]) -> list[dict]:
             {
                 "id": f"produk-{product_type.lower()}-{motif.lower().replace(' ', '-')}",
                 "title": f"{label} motif {motif}",
-                "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+                "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
                 "topic": "produk",
                 "content": (
                     f"{label} motif {motif} tersedia dalam ukuran {sizes_text}, "
@@ -129,7 +129,7 @@ def _motif_summary(orders: list[dict]) -> dict:
             + ", ".join(motifs)
             + ". Jenis produk yang tersedia: "
             + ", ".join(TYPE_LABEL.get(item, item) for item in types)
-            + ". Detail stok dan harga tiap motif mengikuti katalog di TikTok Shop @batikgupala."
+            + ". Detail stok dan harga tiap motif mengikuti katalog di TikTok Shop @gupalastore."
         ),
     }
 
@@ -139,12 +139,12 @@ def _static_documents() -> list[dict]:
         {
             "id": "profil-bisnis",
             "title": "Profil Batik Gupala",
-            "source": "README proyek & data toko TikTok Shop @batikgupala",
+            "source": "README proyek & data toko TikTok Shop @gupalastore",
             "topic": "umum",
             "content": (
                 "Batik Gupala adalah UMKM batik Indonesia yang menjual Kemeja Batik, Hem Batik, "
                 "dan Kain Batik dengan berbagai motif pilihan. Penjualan dilakukan melalui TikTok Shop "
-                "@batikgupala. Dashboard internal membantu pemilik memantau penjualan, pesanan, dan "
+                "@gupalastore. Dashboard internal membantu pemilik memantau penjualan, pesanan, dan "
                 "keuangan toko. Asisten Bisnis internal membantu pemilik/pengguna dashboard menjawab "
                 "pertanyaan seputar produk, penjualan, pesanan, dan keuangan berdasarkan data toko."
             ),
@@ -155,7 +155,7 @@ def _static_documents() -> list[dict]:
             "source": "alur aplikasi Batik Gupala & TikTok Shop",
             "topic": "pemesanan",
             "content": (
-                "Pemesanan produk Batik Gupala dilakukan melalui TikTok Shop @batikgupala. "
+                "Pemesanan produk Batik Gupala dilakukan melalui TikTok Shop @gupalastore. "
                 "Pilih produk, motif, dan ukuran yang diinginkan, lalu lakukan checkout. "
                 "Pesanan juga dapat dibuat saat siaran langsung (LIVE) atau melalui keranjang kuning. "
                 "Untuk bantuan mengenai pesanan khusus, pembeli dapat menghubungi penjual."
@@ -183,7 +183,7 @@ def _static_documents() -> list[dict]:
                 "Pembayaran mengikuti metode yang tersedia di TikTok Shop, antara lain Bayar di tempat (COD), "
                 "transfer bank, QRIS, DANA, GoPay, TikTok Shop Balance, kartu kredit/debit, dan PayLater. "
                 "Total pembayaran dan ongkos kirim dapat dilihat di halaman checkout sebelum membayar. "
-                "Voucher atau diskon mengikuti promo yang sedang aktif di Toko TikTok Shop @batikgupala."
+                "Voucher atau diskon mengikuti promo yang sedang aktif di Toko TikTok Shop @gupalastore."
             ),
         },
         {
@@ -261,7 +261,7 @@ def _business_documents(snapshot: dict) -> list[dict]:
         return []
     docs: list[dict] = []
     coverage = snapshot.get("coverage") or {}
-    source_label = "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)"
+    source_label = "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)"
 
     for key, month in sorted((snapshot.get("months") or {}).items()):
         label = str(month.get("label") or key)

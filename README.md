@@ -797,7 +797,7 @@ Agar seluruh fitur dapat dicoba tanpa file asli, repositori menyertakan data con
 
 | Komponen | Fungsi |
 |---|---|
-| Tombol **Muat Data Dummy** | Muncul di halaman kosong dan di Impor Data. Memuat 1.394 baris pesanan, 1.177 transaksi pendapatan, 63 riwayat penarikan, dan 176 baris status pembayaran dari ekspor TikTok Shop @batikgupala periode 1 Oktober sampai 20 November 2026. Data tanpa identitas pembeli. |
+| Tombol **Muat Data Dummy** | Muncul di halaman kosong dan di Impor Data. Memuat 1.394 baris pesanan, 1.177 transaksi pendapatan, 63 riwayat penarikan, dan 176 baris status pembayaran dari ekspor TikTok Shop @gupalastore periode 1 Oktober sampai 20 November 2026. Data tanpa identitas pembeli. |
 | Data simulasi | HPP produk, 6 kampanye iklan, dan 11 pengeluaran dibuat otomatis agar HPP, ROAS, dan laba bersih dapat diperagakan. Nilai ini diberi tanda **Simulasi**. |
 | Impor simulasi | Bila `SIMULATION_ENABLED = true` di `src/dummy/simulatedImport.js`, file `.csv` atau `.xlsx` apa pun yang gagal dibaca tetap diterima sebagai catatan simulasi (hanya riwayat dan aktivitas yang berubah, data transaksi tidak). Nama file berisi `gagal` menghasilkan status Gagal, `sebagian` menghasilkan status Sebagian, dan lainnya Selesai. |
 | Akun demo | Kotak akun demo di halaman login dan akun awal `executive@gupala.id`. |

@@ -81,7 +81,7 @@ def build_snapshot(seed: dict[str, Any]) -> dict[str, Any]:
     orders = seed.get("orders") or []
     earnings = seed.get("earnings") or []
     coverage_from, coverage_to = _parse_period(seed.get("period"))
-    source_label = str(seed.get("source") or "TikTok Shop @batikgupala")
+    source_label = str(seed.get("source") or "TikTok Shop @gupalastore")
 
     monthly_orders: dict[str, list[dict[str, Any]]] = defaultdict(list)
     monthly_earnings: dict[str, list[dict[str, Any]]] = defaultdict(list)
@@ -261,7 +261,7 @@ def build_snapshot(seed: dict[str, Any]) -> dict[str, Any]:
     }
 
     return {
-        "source": f"seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala: {source_label})",
+        "source": f"seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore: {source_label})",
         "isDemo": True,
         "coverage": {
             "from": coverage_from,

@@ -10,7 +10,7 @@ Layanan **Gen AI** untuk UMKM Batik Gupala (tim `a26-cs152`, Asah 2026). Layanan
 
 ## 1. Latar Belakang & Pernyataan Masalah
 
-Batik Gupala adalah UMKM batik yang menjual Kemeja Batik, Hem Batik, dan Kain Batik melalui TikTok Shop `@batikgupala`. Pemilik sudah memiliki dashboard berisi data transaksi/ekspor TikTok Shop, tetapi:
+Batik Gupala adalah UMKM batik yang menjual Kemeja Batik, Hem Batik, dan Kain Batik melalui TikTok Shop `@gupalastore`. Pemilik sudah memiliki dashboard berisi data transaksi/ekspor TikTok Shop, tetapi:
 
 1. **Pemilik harus membaca angka manual di banyak halaman dashboard** untuk menjawab pertanyaan sederhana seperti "Berapa penjualan bulan November?" atau "Produk apa yang paling laku bulan Oktober?".
 2. **Data bisnis tersebar** di pesanan, earnings, produk, dan saldo/penarikan, sehingga pemilik sulit melihat ringkasan operasional dan keuangan dengan cepat.
@@ -115,7 +115,7 @@ Prinsip keamanan & isolasi:
 
 | Data | Lokasi asal | Pemakaian | Catatan |
 |---|---|---|---|
-| Ekspor demo TikTok Shop `@batikgupala` (1.394 pesanan, 1.177 earnings, 82 ringkasan biaya, 63 penarikan, 176 belum settle, periode 1 Okt–20 Nov 2026) | `batik-gupala-app/src/dummy/seed-tiktok.json` (lihat README utama bagian 16) | Kosakata dataset intent; korpus katalog produk; **ringkasan metrik bisnis per bulan** (`data/reference/business_snapshot.json`) | Data demo tanpa identitas pembeli; bukan data sensitif |
+| Ekspor demo TikTok Shop `@gupalastore` (1.394 pesanan, 1.177 earnings, 82 ringkasan biaya, 63 penarikan, 176 belum settle, periode 1 Okt–20 Nov 2026) | `batik-gupala-app/src/dummy/seed-tiktok.json` (lihat README utama bagian 16) | Kosakata dataset intent; korpus katalog produk; **ringkasan metrik bisnis per bulan** (`data/reference/business_snapshot.json`) | Data demo tanpa identitas pembeli; bukan data sensitif |
 | File sampel ekspor TikTok Shop | `batik-gupala-api/postman/sampel/` (`semua_pesanan.xlsx`, `pendapatan.xlsx`, `product_list.xlsx`, `invoice_iklan.csv`, dll.) | Verifikasi istilah status pesanan, biaya platform, pembayaran | Dipakai saat eksplorasi awal |
 | Daftar motif & jenis produk | `batik-gupala-app/src/utils/normalizers.js`, `src/utils/constants.js` | Kosakata motif/tipe produk | Sumber istilah resmi toko |
 | Data pesanan bersih tim DS (`Semua_Pesanan_Clean_2026-11-20_v2.xlsx`, sheet `OrderSKUList`, 1.394 baris / 1.110 pesanan / 141 SKU, 1 Okt–20 Nov 2026) | Disalin ke `data/raw/` (tidak di-commit; file asli tetap di folder tim DS) | Sumber harga normal & harga setelah diskon, ukuran, jumlah terjual per SKU untuk master produk | `SKU Unit Original Price` = harga normal; `SKU Subtotal After Discount / Quantity` = harga setelah diskon; **bukan** `Order Amount` (tidak konsisten di 1.271/1.394 baris) |

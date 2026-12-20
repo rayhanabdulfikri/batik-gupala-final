@@ -2,16 +2,16 @@
   {
     "id": "profil-bisnis",
     "title": "Profil Batik Gupala",
-    "source": "README proyek & data toko TikTok Shop @batikgupala",
+    "source": "README proyek & data toko TikTok Shop @gupalastore",
     "topic": "umum",
-    "content": "Batik Gupala adalah UMKM batik Indonesia yang menjual Kemeja Batik, Hem Batik, dan Kain Batik dengan berbagai motif pilihan. Penjualan dilakukan melalui TikTok Shop @batikgupala. Dashboard internal membantu pemilik memantau penjualan, pesanan, dan keuangan toko. Asisten Bisnis internal membantu pemilik/pengguna dashboard menjawab pertanyaan seputar produk, penjualan, pesanan, dan keuangan berdasarkan data toko."
+    "content": "Batik Gupala adalah UMKM batik Indonesia yang menjual Kemeja Batik, Hem Batik, dan Kain Batik dengan berbagai motif pilihan. Penjualan dilakukan melalui TikTok Shop @gupalastore. Dashboard internal membantu pemilik memantau penjualan, pesanan, dan keuangan toko. Asisten Bisnis internal membantu pemilik/pengguna dashboard menjawab pertanyaan seputar produk, penjualan, pesanan, dan keuangan berdasarkan data toko."
   },
   {
     "id": "faq-cara-pesan",
     "title": "Cara memesan produk Batik Gupala",
     "source": "alur aplikasi Batik Gupala & TikTok Shop",
     "topic": "pemesanan",
-    "content": "Pemesanan produk Batik Gupala dilakukan melalui TikTok Shop @batikgupala. Pilih produk, motif, dan ukuran yang diinginkan, lalu lakukan checkout. Pesanan juga dapat dibuat saat siaran langsung (LIVE) atau melalui keranjang kuning. Untuk bantuan mengenai pesanan khusus, pembeli dapat menghubungi penjual."
+    "content": "Pemesanan produk Batik Gupala dilakukan melalui TikTok Shop @gupalastore. Pilih produk, motif, dan ukuran yang diinginkan, lalu lakukan checkout. Pesanan juga dapat dibuat saat siaran langsung (LIVE) atau melalui keranjang kuning. Untuk bantuan mengenai pesanan khusus, pembeli dapat menghubungi penjual."
   },
   {
     "id": "faq-ukuran",
@@ -25,7 +25,7 @@
     "title": "Metode pembayaran yang tersedia",
     "source": "data metode pembayaran pesanan TikTok Shop (demo)",
     "topic": "pembayaran",
-    "content": "Pembayaran mengikuti metode yang tersedia di TikTok Shop, antara lain Bayar di tempat (COD), transfer bank, QRIS, DANA, GoPay, TikTok Shop Balance, kartu kredit/debit, dan PayLater. Total pembayaran dan ongkos kirim dapat dilihat di halaman checkout sebelum membayar. Voucher atau diskon mengikuti promo yang sedang aktif di Toko TikTok Shop @batikgupala."
+    "content": "Pembayaran mengikuti metode yang tersedia di TikTok Shop, antara lain Bayar di tempat (COD), transfer bank, QRIS, DANA, GoPay, TikTok Shop Balance, kartu kredit/debit, dan PayLater. Total pembayaran dan ongkos kirim dapat dilihat di halaman checkout sebelum membayar. Voucher atau diskon mengikuti promo yang sedang aktif di Toko TikTok Shop @gupalastore."
   },
   {
     "id": "faq-pengiriman",
@@ -58,56 +58,56 @@
   {
     "id": "bisnis-penjualan-2026-10",
     "title": "Ringkasan penjualan Oktober 2026",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "penjualan",
     "content": "Ringkasan penjualan Oktober 2026 untuk Batik Gupala, periode 2026-10-01 s.d. 2026-10-31 (data lengkap). Penjualan bersih (revenue) Rp99.865.139 dari 569 pesanan aktif dan 843 unit terjual. GMV kotor Rp158.990.000, total diskon Rp59.124.861, unit diretur 24. Rata-rata nilai pesanan (AOV) Rp175.509,91, revenue per pcs Rp118.463,98. Produk dengan penjualan tertinggi: Martanda Rentesan · Kemeja (revenue Rp58.364.318, 484 unit); Parang Godongan · Kemeja (revenue Rp15.301.138, 132 unit); Martanda Rentesan · Hem (revenue Rp7.468.497, 66 unit); Parang Godongan · Hem (revenue Rp3.672.076, 33 unit); Kusuma Lata · Kemeja (revenue Rp3.536.050, 28 unit). Motif dengan penjualan tertinggi (revenue): Martanda Rentesan (Rp65.919.808); Parang Godongan (Rp18.973.214); Kusuma Lata (Rp3.736.937); Sawunggaling Hong (Rp3.401.691); Patravali (Rp2.778.112). Penjualan per jenis produk: Kemeja (Rp85.936.427); Hem (Rp13.642.720); Kain (Rp285.992). Ukuran terlaris (unit): L (245); XL (180); M (173); XXL (80); S (63)."
   },
   {
     "id": "bisnis-pesanan-2026-10",
     "title": "Pesanan dan operasional Oktober 2026",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "pesanan",
     "content": "Pesanan dan operasional Oktober 2026 untuk Batik Gupala, periode 2026-10-01 s.d. 2026-10-31 (data lengkap). Total pesanan 679, pesanan dihitung 569, pesanan dibatalkan 110 (tingkat pembatalan 16,2%). Rincian status pesanan: Selesai: 564; Dibatalkan: 110; Dikirim: 5. Provinsi tujuan dengan pesanan terbanyak: Sumatera Selatan (82); Jawa Barat (63); Jawa Timur (62); Lampung (45); Jawa Tengah (45). Kanal penjualan dengan pesanan terbanyak: Product cards (297); Videos (242); LIVE (45). Metode pembayaran terbanyak: Bayar di tempat (411); PayLater (67); QRIS (41); Transfer bank (28); DANA (16). Ekspedisi terbanyak: J&T Express (566); J&T Cargo (3)."
   },
   {
     "id": "bisnis-keuangan-2026-10",
     "title": "Keuangan dan pendapatan platform Oktober 2026",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "keuangan",
     "content": "Ringkasan keuangan (earnings) TikTok Shop Oktober 2026 untuk Batik Gupala, periode 2026-10-01 s.d. 2026-10-31 (data lengkap). Total pendapatan tercatat Rp110.510.513, refund Rp-23.517.498, total biaya platform Rp-24.846.190, komisi Rp-5.216.064, biaya pre-order Rp-309.164, ongkos kirim Rp-1.346.720, dan settlement/pencairan Rp85.702.323 dari 665 transaksi. Data HPP, laba kotor, laba bersih, biaya iklan, dan pengeluaran operasional belum tersedia pada data demo ini."
   },
   {
     "id": "bisnis-penjualan-2026-11",
     "title": "Ringkasan penjualan November 2026",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "penjualan",
     "content": "Ringkasan penjualan November 2026 untuk Batik Gupala, periode 2026-11-01 s.d. 2026-11-20 (data belum lengkap, baru sampai 2026-11-20; angka belum mencakup seluruh bulan). Penjualan bersih (revenue) Rp62.126.603 dari 365 pesanan aktif dan 544 unit terjual. GMV kotor Rp102.700.000, total diskon Rp40.573.397, unit diretur 0. Rata-rata nilai pesanan (AOV) Rp170.209,87, revenue per pcs Rp114.203,31. Produk dengan penjualan tertinggi: Martanda Rentesan · Kemeja (revenue Rp36.446.320, 314 unit); Parang Godongan · Kemeja (revenue Rp8.946.113, 83 unit); Martanda Rentesan · Hem (revenue Rp3.893.527, 34 unit); Sawunggaling Hong · Kemeja (revenue Rp3.770.046, 30 unit); Parang Godongan · Hem (revenue Rp1.906.043, 19 unit). Motif dengan penjualan tertinggi (revenue): Martanda Rentesan (Rp40.339.847); Parang Godongan (Rp10.852.156); Sawunggaling Hong (Rp5.010.117); Geometry Emerald (Rp1.543.040); Kusuma Lata (Rp1.262.600). Penjualan per jenis produk: Kemeja (Rp53.633.918); Hem (Rp8.492.685). Ukuran terlaris (unit): L (168); XL (144); M (77); XXL (49); S (42)."
   },
   {
     "id": "bisnis-pesanan-2026-11",
     "title": "Pesanan dan operasional November 2026",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "pesanan",
     "content": "Pesanan dan operasional November 2026 untuk Batik Gupala, periode 2026-11-01 s.d. 2026-11-20 (data belum lengkap, baru sampai 2026-11-20; angka belum mencakup seluruh bulan). Total pesanan 431, pesanan dihitung 365, pesanan dibatalkan 66 (tingkat pembatalan 15,31%). Rincian status pesanan: Dibatalkan: 66; Selesai: 176; Dikirim: 182; Perlu dikirim: 7. Provinsi tujuan dengan pesanan terbanyak: Jawa Barat (56); Sumatera Selatan (39); Lampung (33); Sumatera Utara (32); Riau (31). Kanal penjualan dengan pesanan terbanyak: Product cards (204); Videos (147); LIVE (21). Metode pembayaran terbanyak: Bayar di tempat (283); QRIS (31); PayLater (30); Transfer bank (10); TikTok Shop Balance (4). Ekspedisi terbanyak: J&T Express (358)."
   },
   {
     "id": "bisnis-keuangan-2026-11",
     "title": "Keuangan dan pendapatan platform November 2026",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "keuangan",
     "content": "Ringkasan keuangan (earnings) TikTok Shop November 2026 untuk Batik Gupala, periode 2026-11-01 s.d. 2026-11-20 (data belum lengkap, baru sampai 2026-11-20; angka belum mencakup seluruh bulan). Total pendapatan tercatat Rp44.539.573, refund Rp-11.162.999, total biaya platform Rp-10.190.659, komisi Rp-2.102.268, biaya pre-order Rp-310.059, ongkos kirim Rp-449.270, dan settlement/pencairan Rp34.572.914 dari 297 transaksi. Data HPP, laba kotor, laba bersih, biaya iklan, dan pengeluaran operasional belum tersedia pada data demo ini."
   },
   {
     "id": "bisnis-saldo-penarikan",
     "title": "Saldo, piutang, dan penarikan dana Batik Gupala",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "keuangan",
     "content": "Ringkasan saldo dan penarikan dana TikTok Shop Batik Gupala per 2026-11-20. Total penarikan dana berhasil Rp339.367.130 dari 63 penarikan (status: Transferred: 63). Dana belum cair (unsettled/onhold): 176 transaksi dengan estimasi settlement Rp20.120.989 dan estimasi biaya Rp-5.694.737."
   },
   {
     "id": "bisnis-definisi-metrik",
     "title": "Definisi metrik dan batasan data bisnis Batik Gupala",
-    "source": "README proyek & seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "README proyek & seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "umum",
     "content": "Definisi metrik bisnis Batik Gupala mengikuti Laporan Keuangan dashboard: Omzet adalah jumlah SKU Subtotal After Discount (subtotal setelah diskon penjual) dari pesanan yang tidak Dibatalkan dan bukan Return/Refund. Biaya admin platform adalah 41 komponen potongan platform TikTok Shop (komisi platform, afiliasi, ongkir yang ditalangi, biaya layanan, pajak, dan lainnya), diambil dari status pembayaran terbaru, Detail pesanan file Pendapatan, atau estimasi 18,7% bila belum ada datanya. Revenue adalah Omzet dikurangi biaya admin platform; angka penjualan bersih pada ringkasan lama adalah omzet, bukan revenue. Pesanan aktif adalah pesanan dengan status selain Dibatalkan. Tingkat pembatalan adalah jumlah pesanan dibatalkan dibagi seluruh pesanan. AOV adalah omzet dibagi jumlah pesanan aktif. Periode cakupan data demo: 2026-10-01 s.d. 2026-11-20. Data demo ekspor TikTok Shop periode 2026-10-01 s.d. 2026-11-20; November 2026 belum lengkap (hanya sampai 20 November 2026). Data yang belum tersedia pada data demo ini: HPP per produk, laba kotor, laba bersih, margin, stok, bahan, deskripsi produk, foto produk, biaya iklan, pengeluaran operasional, dan data bulan di luar periode cakupan. Jangan mengarang angka untuk data yang belum tersedia tersebut."
   },
@@ -116,180 +116,180 @@
     "title": "Daftar motif dan jenis produk Batik Gupala",
     "source": "normalizers.js & seed-tiktok.json (data demo)",
     "topic": "produk",
-    "content": "Batik Gupala memiliki koleksi motif antara lain: Anggrek Baby Blue, Geni Salju, Geometry Emerald, Godong Geni, Kembang Lunglungan, Kusuma Lata, Martanda Rentesan, Mayura Taru, Parang Godongan, Patravali, Sawunggaling Hong. Jenis produk yang tersedia: Hem Batik, Kain Batik, Kemeja Batik. Detail stok dan harga tiap motif mengikuti katalog di TikTok Shop @batikgupala."
+    "content": "Batik Gupala memiliki koleksi motif antara lain: Anggrek Baby Blue, Geni Salju, Geometry Emerald, Godong Geni, Kembang Lunglungan, Kusuma Lata, Martanda Rentesan, Mayura Taru, Parang Godongan, Patravali, Sawunggaling Hong. Jenis produk yang tersedia: Hem Batik, Kain Batik, Kemeja Batik. Detail stok dan harga tiap motif mengikuti katalog di TikTok Shop @gupalastore."
   },
   {
     "id": "produk-hem-anggrek-baby-blue",
     "title": "Hem Batik motif Anggrek Baby Blue",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Hem Batik motif Anggrek Baby Blue tersedia dalam ukuran XL, harga Rp190.000. Motif Anggrek Baby Blue merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kemeja-anggrek-baby-blue",
     "title": "Kemeja Batik motif Anggrek Baby Blue",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kemeja Batik motif Anggrek Baby Blue tersedia dalam ukuran L, M, XL, harga Rp200.000. Motif Anggrek Baby Blue merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-hem-geni-salju",
     "title": "Hem Batik motif Geni Salju",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Hem Batik motif Geni Salju tersedia dalam ukuran L, XL, XXXL, XXXXXL, harga Rp190.000. Motif Geni Salju merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kemeja-geni-salju",
     "title": "Kemeja Batik motif Geni Salju",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kemeja Batik motif Geni Salju tersedia dalam ukuran XL, XXXL, XXXXXL, harga Rp200.000. Motif Geni Salju merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-hem-geometry-emerald",
     "title": "Hem Batik motif Geometry Emerald",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Hem Batik motif Geometry Emerald tersedia dalam ukuran L, S, kisaran harga Rp130.000 sampai Rp190.000. Motif Geometry Emerald merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kemeja-geometry-emerald",
     "title": "Kemeja Batik motif Geometry Emerald",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kemeja Batik motif Geometry Emerald tersedia dalam ukuran L, M, S, XL, XXXL, XXXXXL, kisaran harga Rp130.000 sampai Rp200.000. Motif Geometry Emerald merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-hem-godong-geni",
     "title": "Hem Batik motif Godong Geni",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Hem Batik motif Godong Geni tersedia dalam ukuran XXXL, XXXXXL, harga Rp190.000. Motif Godong Geni merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kemeja-godong-geni",
     "title": "Kemeja Batik motif Godong Geni",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kemeja Batik motif Godong Geni tersedia dalam ukuran XL, harga Rp200.000. Motif Godong Geni merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-hem-kembang-lunglungan",
     "title": "Hem Batik motif Kembang Lunglungan",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Hem Batik motif Kembang Lunglungan tersedia dalam ukuran M, XXL, harga Rp190.000. Motif Kembang Lunglungan merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kemeja-kembang-lunglungan",
     "title": "Kemeja Batik motif Kembang Lunglungan",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kemeja Batik motif Kembang Lunglungan tersedia dalam ukuran M, S, XL, XXXL, harga Rp200.000. Motif Kembang Lunglungan merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-hem-kusuma-lata",
     "title": "Hem Batik motif Kusuma Lata",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Hem Batik motif Kusuma Lata tersedia dalam ukuran L, M, XXL, XXXL, XXXXXL, harga Rp250.000. Motif Kusuma Lata merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kain-kusuma-lata",
     "title": "Kain Batik motif Kusuma Lata",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kain Batik motif Kusuma Lata tersedia dalam ukuran Kain, harga Rp250.000. Motif Kusuma Lata merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kemeja-kusuma-lata",
     "title": "Kemeja Batik motif Kusuma Lata",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kemeja Batik motif Kusuma Lata tersedia dalam ukuran L, M, S, XL, XXL, XXXL, XXXXL, XXXXXL, harga Rp250.000. Motif Kusuma Lata merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-hem-martanda-rentesan",
     "title": "Hem Batik motif Martanda Rentesan",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Hem Batik motif Martanda Rentesan tersedia dalam ukuran L, M, S, XL, XXL, XXXL, XXXXL, XXXXXL, Kain, kisaran harga Rp110.000 sampai Rp200.000. Motif Martanda Rentesan merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kain-martanda-rentesan",
     "title": "Kain Batik motif Martanda Rentesan",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kain Batik motif Martanda Rentesan tersedia dalam ukuran Kain, harga Rp110.000. Motif Martanda Rentesan merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kemeja-martanda-rentesan",
     "title": "Kemeja Batik motif Martanda Rentesan",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kemeja Batik motif Martanda Rentesan tersedia dalam ukuran L, M, S, XL, XXL, XXXL, XXXXL, XXXXXL, Kain, kisaran harga Rp110.000 sampai Rp200.000. Motif Martanda Rentesan merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-hem-mayura-taru",
     "title": "Hem Batik motif Mayura Taru",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Hem Batik motif Mayura Taru tersedia dalam ukuran L, XL, harga Rp250.000. Motif Mayura Taru merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kain-mayura-taru",
     "title": "Kain Batik motif Mayura Taru",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kain Batik motif Mayura Taru tersedia dalam ukuran Kain, harga Rp150.000. Motif Mayura Taru merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kemeja-mayura-taru",
     "title": "Kemeja Batik motif Mayura Taru",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kemeja Batik motif Mayura Taru tersedia dalam ukuran L, M, S, XL, XXL, XXXXXL, harga Rp250.000. Motif Mayura Taru merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-hem-parang-godongan",
     "title": "Hem Batik motif Parang Godongan",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Hem Batik motif Parang Godongan tersedia dalam ukuran L, M, S, XL, XXL, XXXL, XXXXL, XXXXXL, harga Rp190.000. Motif Parang Godongan merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kemeja-parang-godongan",
     "title": "Kemeja Batik motif Parang Godongan",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kemeja Batik motif Parang Godongan tersedia dalam ukuran L, M, S, XL, XXL, XXXL, XXXXL, XXXXXL, kisaran harga Rp140.000 sampai Rp200.000. Motif Parang Godongan merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-hem-patravali",
     "title": "Hem Batik motif Patravali",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Hem Batik motif Patravali tersedia dalam ukuran L, XL, XXL, XXXL, XXXXXL, harga Rp200.000. Motif Patravali merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kemeja-patravali",
     "title": "Kemeja Batik motif Patravali",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kemeja Batik motif Patravali tersedia dalam ukuran L, M, S, XL, XXL, Kain, harga Rp200.000. Motif Patravali merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-hem-sawunggaling-hong",
     "title": "Hem Batik motif Sawunggaling Hong",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Hem Batik motif Sawunggaling Hong tersedia dalam ukuran L, M, XL, XXL, XXXXL, harga Rp190.000. Motif Sawunggaling Hong merupakan bagian dari koleksi batik Batik Gupala."
   },
   {
     "id": "produk-kemeja-sawunggaling-hong",
     "title": "Kemeja Batik motif Sawunggaling Hong",
-    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @batikgupala)",
+    "source": "seed-tiktok.json (data demo ekspor TikTok Shop @gupalastore)",
     "topic": "produk",
     "content": "Kemeja Batik motif Sawunggaling Hong tersedia dalam ukuran L, M, S, XL, XXL, XXXL, XXXXL, XXXXXL, kisaran harga Rp140.000 sampai Rp200.000. Motif Sawunggaling Hong merupakan bagian dari koleksi batik Batik Gupala."
   }
