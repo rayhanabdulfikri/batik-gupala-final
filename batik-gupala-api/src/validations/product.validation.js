@@ -92,7 +92,7 @@ export const categoryParams = z.object({
 // ---------- response (dokumentasi) ----------
 const produk = z.object({
   sellerSku: z.string(),
-  idSku: z.array(z.string()).describe("SKU ID dari platform (read-only), satu per variasi"),
+  idSku: z.array(z.string()).describe("SKU ID dari platform (read-only). Daftar produk: satu SKU ID per baris; detail: seluruh SKU ID Seller SKU tersebut"),
   kodeKategori: z.string(),
   kategori: z.string().describe("Nama kategori"),
   motif: z.string().nullable(),

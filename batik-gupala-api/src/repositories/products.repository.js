@@ -1,48 +1,41 @@
 import { pool } from "../config/db.js";
 
-// Katalog produk per Seller SKU, dihitung sama dengan halaman Produk di client:
-// - hargaJual: transaksi terbaru (harga satuan − diskon penjual per unit), bila belum ada pakai harga katalog
-// - terjual  : jumlah − retur, tanpa baris Batal dan Retur / Refund (hasil cleaning data)
+// Katalog produk per SKU ID (satu baris per id_sku), dihitung sama dengan halaman Produk di client:
+// - hargaJual: transaksi terbaru SKU tersebut (harga satuan − diskon penjual per unit), bila belum ada pakai harga katalog
+// - terjual  : jumlah − retur SKU tersebut, tanpa baris Batal dan Retur / Refund (hasil cleaning data)
 // - margin   : (hargaJual − hpp) / hargaJual, hanya bila HPP dan harga sudah ada
+// SKU ID dengan Seller SKU sama tetap ditampilkan terpisah, tidak digabung.
 const PRODUK_CTE = `
   WITH harga_terakhir AS (
-    SELECT DISTINCT ON (s.seller_sku)
-           s.seller_sku,
+    SELECT DISTINCT ON (ip.id_sku)
+           ip.id_sku,
            round(ip.harga_satuan - COALESCE(ip.diskon_penjual, 0) / ip.jumlah) AS harga
       FROM item_pesanan ip
-      JOIN sku s ON s.id_sku = ip.id_sku
       JOIN pesanan p ON p.id_pesanan = ip.id_pesanan
-     WHERE s.seller_sku IS NOT NULL AND ip.jumlah > 0 AND ip.harga_satuan > 0
-     ORDER BY s.seller_sku, p.waktu_dibuat DESC, p.id_pesanan DESC
+     WHERE ip.id_sku IS NOT NULL AND ip.jumlah > 0 AND ip.harga_satuan > 0
+     ORDER BY ip.id_sku, p.waktu_dibuat DESC, p.id_pesanan DESC
   ),
   penjualan AS (
-    SELECT s.seller_sku, sum(ip.jumlah - ip.jumlah_retur)::int AS terjual
+    SELECT ip.id_sku, sum(ip.jumlah - ip.jumlah_retur)::int AS terjual
       FROM item_pesanan ip
-      JOIN sku s ON s.id_sku = ip.id_sku
-     WHERE s.seller_sku IS NOT NULL
+     WHERE ip.id_sku IS NOT NULL
        AND ip.kelompok_status IS DISTINCT FROM 'Batal'
        AND ip.kelompok_status IS DISTINCT FROM 'Retur / Refund'
-     GROUP BY s.seller_sku
-  ),
-  daftar_sku AS (
-    SELECT seller_sku, array_agg(id_sku ORDER BY id_sku) AS id_sku
-      FROM sku
-     WHERE seller_sku IS NOT NULL
-     GROUP BY seller_sku
+     GROUP BY ip.id_sku
   ),
   dasar AS (
-    SELECT k.seller_sku, k.kode_kategori, kp.label AS kategori, k.motif,
+    SELECT k.seller_sku, s.id_sku,
+           k.kode_kategori, kp.label AS kategori, k.motif,
            k.harga_jual AS harga_jual_katalog,
            COALESCE(h.harga, k.harga_jual) AS harga_jual,
            h.harga IS NOT NULL AS dari_transaksi,
            k.hpp, k.hpp_dummy, k.aktif, k.diperbarui_pada,
-           COALESCE(j.terjual, 0) AS terjual,
-           COALESCE(d.id_sku, '{}') AS id_sku
+           COALESCE(j.terjual, 0) AS terjual
       FROM katalog_produk k
       JOIN kategori_produk kp ON kp.kode = k.kode_kategori
-      LEFT JOIN harga_terakhir h ON h.seller_sku = k.seller_sku
-      LEFT JOIN penjualan j ON j.seller_sku = k.seller_sku
-      LEFT JOIN daftar_sku d ON d.seller_sku = k.seller_sku
+      LEFT JOIN sku s ON s.seller_sku = k.seller_sku
+      LEFT JOIN harga_terakhir h ON h.id_sku = s.id_sku
+      LEFT JOIN penjualan j ON j.id_sku = s.id_sku
   ),
   produk AS (
     SELECT *,
@@ -87,7 +80,7 @@ export async function findAll({ limit, offset, urut, arah, ...filters }) {
      SELECT *, count(*) OVER ()::int AS total
        FROM produk
        ${where.sql}
-      ORDER BY ${SORT_COLUMNS[urut]} ${direction} NULLS LAST, seller_sku ASC
+      ORDER BY ${SORT_COLUMNS[urut]} ${direction} NULLS LAST, seller_sku ASC, id_sku ASC NULLS LAST
       LIMIT $${n + 1} OFFSET $${n + 2}`,
     [...where.params, limit, offset],
   );
@@ -115,7 +108,19 @@ export async function summary() {
 }
 
 export async function findOne(sellerSku, db = pool) {
-  const { rows } = await db.query(`${PRODUK_CTE} SELECT * FROM produk WHERE seller_sku = $1`, [sellerSku]);
+  // Detail produk tetap menampilkan seluruh SKU ID milik Seller SKU tersebut.
+  const { rows } = await db.query(
+    `${PRODUK_CTE}
+     SELECT p.*,
+            (SELECT array_agg(s.id_sku ORDER BY s.id_sku)
+               FROM sku s
+              WHERE s.seller_sku = p.seller_sku) AS sku_ids
+       FROM produk p
+      WHERE p.seller_sku = $1
+      ORDER BY p.id_sku ASC NULLS LAST
+      LIMIT 1`,
+    [sellerSku],
+  );
   return rows[0] ?? null;
 }
 

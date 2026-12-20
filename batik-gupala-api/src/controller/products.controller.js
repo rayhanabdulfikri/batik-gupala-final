@@ -8,7 +8,8 @@ import * as productsRepository from "../repositories/products.repository.js";
 
 const toProduk = (r) => ({
   sellerSku: r.seller_sku,
-  idSku: r.id_sku,
+  // Daftar: satu baris = satu SKU ID. Detail/ubah produk: seluruh SKU ID milik Seller SKU.
+  idSku: r.sku_ids ?? (r.id_sku ? [r.id_sku] : []),
   kodeKategori: r.kode_kategori,
   kategori: r.kategori,
   motif: r.motif,

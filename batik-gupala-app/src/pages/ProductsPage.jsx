@@ -67,9 +67,9 @@ const rangeQuery = (range) => ({
   max: range?.max === '' || range?.max === undefined ? undefined : range.max,
 });
 
-// Produk dari API -> baris tabel.
+// Produk dari API -> baris tabel. Satu baris = satu SKU ID.
 const toRow = (item) => ({
-  key: item.sellerSku,
+  key: `${item.sellerSku}::${item.idSku?.[0] ?? ''}`,
   sellerSku: item.sellerSku,
   skuIds: item.idSku || [],
   typeCode: item.kodeKategori,
@@ -375,18 +375,7 @@ function ProductsContent() {
       header: t('SKU ID'),
       hideOnMobile: true,
       render: (product) =>
-        product.skuIds.length ? (
-          <span>
-            <code>{product.skuIds[0]}</code>
-            {product.skuIds.length > 1 && (
-              <span className="d-block gh-text-secondary text-muted-gh">
-                {t('+{count} SKU ID lain', { count: product.skuIds.length - 1 })}
-              </span>
-            )}
-          </span>
-        ) : (
-          '-'
-        ),
+        product.skuIds.length ? <code>{product.skuIds[0]}</code> : '-',
     },
     {
       key: 'name',
