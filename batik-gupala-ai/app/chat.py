@@ -13,6 +13,7 @@ from . import config, history
 from .business_data import build_facts_async
 from .intent.service import intent_service
 from .llm import LLMError, chat_completion
+from .numeric_guard import unverified_numbers
 from .prompts.chat import OWNER_REFUSAL_MESSAGE, build_owner_messages
 from .rag.retriever import retriever
 from .text_to_sql import build_sql_facts_async
@@ -30,6 +31,11 @@ ROUTE_BY_INTENT = {
 EXTRACTIVE_NOTICE = (
     "Model generatif belum dikonfigurasi, jadi jawaban ini disusun langsung dari "
     "basis pengetahuan internal Batik Gupala (mode ekstraktif)."
+)
+
+LIVE_GUARD_NOTICE = (
+    "Jawaban disusun langsung dari hasil query database live karena narasi model "
+    "menyebut angka yang tidak ada di data live."
 )
 
 
@@ -238,29 +244,37 @@ async def process_chat(
     if intent == "di_luar_konteks":
         answer = OWNER_REFUSAL_MESSAGE
     else:
-        # Fakta live dari PostgreSQL: LLM menyusun satu query SELECT read-only
-        # (divalidasi & dijalankan di app/text_to_sql.py). Bila penyusunan query
-        # gagal, kembali ke template deterministik agar jawaban tetap dapat disusun.
+        # Fakta live dari PostgreSQL. Template deterministik (app/business_data.py)
+        # memakai definisi metrik Laporan Keuangan dan sudah divalidasi terhadap
+        # dashboard, jadi dipakai lebih dahulu. Text-to-SQL (app/text_to_sql.py)
+        # dipakai sebagai pelengkap saat template tidak menghasilkan fakta, karena
+        # query hasil LLM bisa berbeda cara menghitung biaya admin platform.
         # RAG dijalankan paralel agar tidak menambah latensi.
-        sql_task = asyncio.create_task(
-            build_sql_facts_async(
-                question,
-                intent,
-                previous_question=(
-                    previous_question if _looks_like_follow_up(question) else None
-                ),
-            )
-        )
         rag_task = asyncio.create_task(retriever.retrieve(question, top_k=top_k))
-        try:
-            live_facts = await sql_task
-        except LLMError as exc:
-            logger.warning(
-                "Text-to-SQL gagal (%s); memakai fakta deterministik.", exc.code
-            )
-            live_facts = await build_facts_async(question, intent)
+        live_facts = await build_facts_async(question, intent)
+        if not live_facts:
+            try:
+                live_facts = await build_sql_facts_async(
+                    question,
+                    intent,
+                    previous_question=(
+                        previous_question if _looks_like_follow_up(question) else None
+                    ),
+                )
+            except LLMError as exc:
+                logger.warning("Text-to-SQL gagal (%s).", exc.code)
+                live_facts = []
         rag_sources = await rag_task
         sources = live_facts + rag_sources
+        live_sql_facts = [
+            item
+            for item in live_facts
+            if str(item.get("id") or "").startswith("live-")
+            and item.get("id") != "live-sql-gagal"
+        ]
+        live_context = "\n".join(
+            str(item.get("content", "")) for item in live_sql_facts
+        )
         messages = build_owner_messages(
             question,
             intent,
@@ -281,6 +295,58 @@ async def process_chat(
             answer = str(llm_result["content"]).strip()
             model = str(llm_result["model"])
             provider = str(llm_result["provider"])
+            # Model kecil kadang mengarang nominal dari ringkasan statis. Bila ada
+            # hasil query live, angka di jawaban wajib berasal dari fakta live.
+            if live_context:
+                bad = unverified_numbers(answer, live_context)
+                if bad:
+                    logger.warning(
+                        "Narasi memuat angka di luar data live (%s); meminta ulang.",
+                        ", ".join(bad),
+                    )
+                    retry_messages = [
+                        *messages,
+                        {"role": "assistant", "content": answer},
+                        {
+                            "role": "user",
+                            "content": (
+                                "Jawabanmu memuat angka yang TIDAK ADA di data live: "
+                                + ", ".join(bad)
+                                + ". Tulis ulang jawaban singkat dengan HANYA angka dari "
+                                "blok 'Hasil query data live'. Salin angkanya persis."
+                            ),
+                        },
+                    ]
+                    retry_budget = max(15.0, min(40.0, 80.0 - (time.perf_counter() - started)))
+                    try:
+                        llm_result = await chat_completion(
+                            retry_messages,
+                            max_tokens=1200,
+                            model_mode=model_mode,
+                            deadline=retry_budget,
+                        )
+                        retry_answer = str(llm_result["content"]).strip()
+                        if not unverified_numbers(retry_answer, live_context):
+                            answer = retry_answer
+                            model = str(llm_result["model"])
+                            provider = str(llm_result["provider"])
+                        else:
+                            raise LLMError(
+                                code="numeric_guard",
+                                message="angka tidak valid",
+                                status_code=502,
+                            )
+                    except LLMError as exc:
+                        if exc.code != "numeric_guard":
+                            logger.warning(
+                                "Percobaan ulang narasi gagal (%s); memakai fakta live.",
+                                exc.code,
+                            )
+                        answer = _extractive_answer(live_sql_facts)
+                        model = "live-fact-fallback"
+                        provider = "local"
+                        degraded = True
+                        notice = LIVE_GUARD_NOTICE
         except LLMError as exc:
             if exc.code == "ai_not_configured" and config.ALLOW_EXTRACTIVE_FALLBACK:
                 answer = _extractive_answer(sources)

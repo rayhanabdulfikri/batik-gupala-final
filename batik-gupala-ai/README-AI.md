@@ -137,7 +137,7 @@ Prinsip keamanan & isolasi:
 | PostgreSQL + pgvector (vector DB) | PostgreSQL 16 + ekstensi `vector`, <https://github.com/pgvector/pgvector>; driver `psycopg` 3, <https://www.psycopg.org/psycopg3/docs/> |
 | FastAPI + Pydantic + Uvicorn | Dokumentasi resmi FastAPI, <https://fastapi.tiangolo.com> |
 | RAG (Retrieval-Augmented Generation) | Lewis et al. (2020), *Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks*, NeurIPS 33 |
-| Model generatif proprietary | Google Gemini OpenAI-compatible API (`https://generativelanguage.googleapis.com/v1beta/openai`), model utama `gemini-3.5-flash`; cadangan Dattio AI (`https://api.dattioai.com/v1`) `deepseek-v4-pro` |
+| Model generatif proprietary | Google Gemini OpenAI-compatible API (`https://generativelanguage.googleapis.com/v1beta/openai`), model utama `gemini-3.5-flash-lite`; cadangan Dattio AI (`https://api.dattioai.com/v1`) `deepseek-v4-pro` |
 
 ---
 
@@ -226,11 +226,15 @@ Perintah terpisah bila perlu:
 |---|---|---|
 | `LLM_BASE_URL` | `https://generativelanguage.googleapis.com/v1beta/openai` | Base URL OpenAI-compatible utama (Gemini) |
 | `LLM_API_KEY` | kosong | API key Gemini; jangan commit |
-| `LLM_MODEL` | `gemini-3.5-flash` | Model utama (teks & text-to-SQL) |
+| `LLM_API_KEYS` | kosong | Kunci tambahan untuk model utama, dipisah koma (mis. 10 akun Gemini). Dipakai otomatis saat kunci sebelumnya kena 429/kuota |
+| `LLM_KEY_COOLDOWN_SECONDS` | `900` | Lama kunci yang gagal (kuota/auth) dilewati sebelum dicoba lagi |
+| `LLM_MODEL` | `gemini-3.5-flash-lite` | Model utama (teks & text-to-SQL) |
 | `LLM_FALLBACK_BASE_URL` | `https://api.dattioai.com/v1` | Base URL cadangan (Dattio AI) |
 | `LLM_FALLBACK_API_KEY` | kosong | API key Dattio AI (`sk-...`) untuk cadangan |
+| `LLM_FALLBACK_API_KEYS` | kosong | Kunci cadangan tambahan, dipisah koma (opsional) |
 | `LLM_FALLBACK_MODEL` | `deepseek-v4-pro` | Model cadangan |
 | `LLM_TEMPERATURE` / `LLM_MAX_TOKENS` / `LLM_TIMEOUT_SECONDS` | `0.2` / `512` / `25` | Kontrol generasi & timeout. `/chat` memakai anggaran waktu sendiri: SQL 30 dtk, narasi maksimum 40 dtk (total ±80 dtk) agar jawaban tidak menggantung |
+| `LLM_REASONING_EFFORT` | kosong | Opsional untuk Gemini 3.x (`none`/`minimal`/`low`/`medium`/`high`). Kosong = tidak dikirim. Lihat catatan thinking token di §10.1 |
 | `AI_SERVICE_KEY` | kosong | Bila diisi, aktifkan header `X-Internal-Key` |
 | `DATABASE_URL` | kosong di `.env.example` (contoh `postgres://postgres:postgres@localhost:5433/batik_gupala`) | Database PostgreSQL + pgvector untuk tabel RAG `ai_knowledge_chunk`; wajib diisi saat ingest/query pgvector (tanpa itu retriever memakai fallback kata kunci lokal) |
 | `EMBEDDING_BACKEND` | `auto` | `auto` = sentence-transformers lalu hashing; bisa `hashing` untuk offline |
@@ -495,8 +499,8 @@ Preprocessing sama dengan intent (lowercase, hapus noise, normalisasi slang, TF-
 
 | Komponen | Pilihan | Alasan |
 |---|---|---|
-| Model generatif | `gemini-3.5-flash` (Google Gemini, utama) → `deepseek-v4-pro` (Dattio AI, cadangan) | Keduanya OpenAI-compatible; Gemini dipakai sebagai model utama untuk penyusunan SQL maupun narasi jawaban, Dattio AI otomatis mengambil alih bila Gemini gagal/timeout/kena kuota |
-| Text-to-SQL | `app/text_to_sql.py` — LLM menulis 1 query `SELECT` dari skema `information_schema` tabel allowlist, divalidasi lalu dijalankan read-only (`statement_timeout` 8 dtk, `LIMIT 100`) | Angka diambil langsung dari data toko tanpa menunggu korpus statis diperbarui; definisi metrik dipaksakan di prompt |
+| Model generatif | `gemini-3.5-flash-lite` (Google Gemini, utama, rotasi 7 kunci) → `deepseek-v4-pro` (Dattio AI, cadangan) | Keduanya OpenAI-compatible; Gemini dipakai sebagai model utama untuk penyusunan SQL maupun narasi jawaban, Dattio AI otomatis mengambil alih bila Gemini gagal/timeout/kena kuota |
+| Text-to-SQL | `app/text_to_sql.py` — LLM menulis 1 query `SELECT` dari skema `information_schema` tabel allowlist, divalidasi lalu dijalankan read-only (`statement_timeout` 8 dtk, `LIMIT 100`) | Angka diambil langsung dari data toko tanpa menunggu korpus statis diperbarui; definisi metrik dipaksakan di prompt. **Urutan runtime**: fakta deterministik `app/business_data.py` (sudah divalidasi terhadap Laporan Keuangan) dipakai lebih dulu; text-to-SQL hanya dipanggil bila template deterministik tidak menghasilkan fakta, karena query hasil LLM sempat menghitung biaya admin platform secara keliru (memfilter `onhold_unsettled` per tanggal pesanan) |
 | Embedding | `intfloat/multilingual-e5-small` (384 dim, lokal via `sentence-transformers`) | Gratis, tidak memakai kuota API, mendukung Bahasa Indonesia; prefix `query:` / `passage:` dipakai sesuai model card |
 | Vector DB | PostgreSQL + pgvector, tabel `ai_knowledge_chunk` (`embedding vector(384)`, jarak cosine `<=>`) | Satu database dengan Back-End Express; tidak ada vector store terpisah |
 | Chunking | Maksimal ±700 karakter, pemecahan per kalimat | Dokumen katalog/FAQ pendek; konteks cukup untuk 1 jawaban |
@@ -507,13 +511,17 @@ Preprocessing sama dengan intent (lowercase, hapus noise, normalisasi slang, TF-
 
 | Nilai | Perilaku |
 |---|---|
-| `auto` (default) | Coba Gemini `gemini-3.5-flash` lebih dahulu; bila gagal/timeout/kuota, lanjut Dattio AI `deepseek-v4-pro` |
-| `gemini` | Hanya Gemini `gemini-3.5-flash` (tanpa fallback) |
+| `auto` (default) | Coba Gemini `gemini-3.5-flash-lite` (semua kunci di rotasi) lebih dahulu; bila gagal/timeout/kuota, lanjut Dattio AI `deepseek-v4-pro` |
+| `gemini` | Hanya Gemini `gemini-3.5-flash-lite` (tanpa fallback) |
 | `dattio` / `deepseek` | Hanya Dattio AI `deepseek-v4-pro` (tanpa fallback) |
 
 Field ini berguna untuk membandingkan kualitas jawaban dan latensi kedua penyedia pada pertanyaan yang sama. Respons menyertakan `model` (model yang benar-benar menjawab), `provider` (`primary`/`fallback`), dan `modelMode`. Widget lokal `/chat-ui` menyediakan dropdown **Auto / DeepSeek / Gemini**. Untuk uji massal, jalankan `python -m scripts.compare_models`; hasilnya di `reports/model_comparison.md`.
 
-Catatan operasional: pada pengujian ulang dengan text-to-SQL, `gemini-3.5-flash-lite` beberapa kali menulis nama kolom keliru (lalu diperbaiki pada retry) dan sempat memakai angka ringkasan statis lama di narasi. Karena itu model utama dinaikkan ke `gemini-3.5-flash`. Bila kualitas jawaban menurun pada model cadangan, gunakan `model` eksplisit `gemini` atau kembali ke `deepseek-v4-pro` sebagai utama.
+Catatan operasional: model berthinking seperti `gemini-3.5-flash` menghitung token penalaran ke dalam `max_tokens`, sehingga jawaban bisa terpotong (`finish_reason=length`). Pengujian 20 Desember 2026: `gemini-3.5-flash` dengan `max_tokens=512` hanya menghasilkan potongan kalimat; dengan `reasoning_effort=none`/`minimal` jawaban utuh tetapi latensi 28–70 dtk per panggilan. Karena itu model utama tetap `gemini-3.5-flash-lite` (±0,8–4 dtk, tanpa token penalaran) dan `LLM_REASONING_EFFORT` disediakan bila ingin memakai model flash penuh.
+
+**Penjaga angka (`app/numeric_guard.py`).** Model kecil bisa menyebut nominal dari ringkasan statis walau konteks data live sudah diberikan. Setiap jawaban `/chat` yang menyertakan fakta `live-*` diperiksa: angka ≥ 4 digit (selain tahun) yang tidak ada di konteks live memicu satu permintaan ulang; bila masih menyimpang, jawaban disusun langsung dari fakta live (`model: live-fact-fallback`, `degraded: true`) dengan `notice` penjelasan. Diuji pada "Berapa revenue Oktober 2026?" → **Rp85.931.755** (sesuai Laporan Keuangan) dan "revenue 11 November 2026" → **Rp6.354.298**.
+
+**Rotasi beberapa API key.** Kuota gratis Gemini dihitung per proyek/akun. Isi `LLM_API_KEYS` (dipisah koma, mis. 10 kunci Gemini dari 10 proyek berbeda) untuk membuat kunci-kunci itu menjadi kandidat berurutan pada model utama; `LLM_FALLBACK_API_KEYS` berlaku sama untuk model cadangan. Saat satu kunci mengembalikan 429/kuota atau 401/403, kunci itu ditandai cooldown selama `LLM_KEY_COOLDOWN_SECONDS` (default 900 dtk) dan request langsung berpindah ke kunci berikutnya, lalu ke Dattio AI bila semua kunci Gemini habis. Jika seluruh kunci sedang cooldown, layanan mengembalikan `ai_quota_exceeded` (503) dengan pesan jelas tanpa memanggil API. Kunci yang sama atau kosong otomatis dibuang.
 
 Hasil uji (6 pertanyaan bisnis, 12 panggilan): **kedua model 6/6 berhasil** dan mengutip angka yang sama dengan konteks RAG (revenue November Rp62.126.603, produk terlaris Oktober Martanda Rentesan Rp58.364.318, pembatalan November 15,31%, biaya platform Oktober Rp-24.846.190, dana belum cair Rp20.120.989, laba bersih dijawab belum tersedia). Gemini `gemini-3.5-flash-lite` lebih cepat (±0,7–1,2 dtk) dibanding DeepSeek `deepseek-v4-pro` (±2,1–2,5 dtk setelah pemanasan; panggilan pertama ±38 dtk karena cold start).
 

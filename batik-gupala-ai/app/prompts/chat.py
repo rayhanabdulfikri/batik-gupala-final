@@ -113,8 +113,24 @@ def build_owner_messages(
         context_text = "(tidak ada konteks yang relevan)"
 
     today_line = f"TANGGAL HARI INI: {today_date}\n\n" if today_date else ""
+    has_live = any(
+        str(chunk.get("id") or "").startswith("live-")
+        or "Hasil query data live" in str(chunk.get("content") or "")
+        for chunk in context_chunks or []
+    )
+    live_warning = (
+        "ATURAN WAJIB: KONTEKS di bawah memuat hasil query DATABASE LIVE. "
+        "Untuk pertanyaan ini, semua angka omzet, revenue, biaya admin, jumlah pesanan, "
+        "dan unit WAJIB disalin persis dari blok berjudul 'Hasil query data live'. "
+        "Angka dari ringkasan basis pengetahuan statis (mis. 'penjualan bersih' atau "
+        "ringkasan bulanan lama) HARUS DIABAIKAN meskipun angkanya mirip. "
+        "Jangan memakai angka lain yang tidak ada di blok data live untuk metrik tersebut.\n\n"
+        if has_live
+        else ""
+    )
     user_content = (
         f"{today_line}"
+        f"{live_warning}"
         f"KONTEKS:\n{context_text}\n\n"
         f"INTENT TERDETEKSI: {intent}\n"
         f"PERTANYAAN: {question}"

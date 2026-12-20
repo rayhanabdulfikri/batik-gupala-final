@@ -1,0 +1,5 @@
+[MAIN]
+# Repositori ini monorepo: layanan AI ada di subfolder batik-gupala-ai, sedangkan
+# VS Code/Pylint berjalan dari root. Init hook menambahkan folder yang memuat
+# paket `app` ke sys.path agar `import app...` pada app/ dan tests/ dikenali.
+init-hook=import os,sys; c=os.getcwd(); cands=[c, os.path.join(c,'batik-gupala-ai'), os.path.dirname(c)]; roots=[p for p in cands if os.path.isdir(os.path.join(p,'app'))]; sys.path.insert(0, roots[0] if roots else c)

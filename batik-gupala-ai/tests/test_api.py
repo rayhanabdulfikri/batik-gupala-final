@@ -23,8 +23,11 @@ client = TestClient(app)
 def _isolate_settings(monkeypatch):
     """Pastikan test tidak memakai API key / secret asli dari .env."""
     monkeypatch.setattr(config, "LLM_API_KEY", "")
+    monkeypatch.setattr(config, "LLM_API_KEYS", [])
     monkeypatch.setattr(config, "LLM_FALLBACK_API_KEY", "")
+    monkeypatch.setattr(config, "LLM_FALLBACK_API_KEYS", [])
     monkeypatch.setattr(config, "AI_SERVICE_KEY", "")
+    monkeypatch.setattr(llm_module, "_key_cooldowns", {})
 
 
 def test_health_reports_components():
@@ -173,7 +176,10 @@ def test_chat_in_scope_uses_rag_and_extractive_fallback():
     assert data["degraded"] is True
     assert data["sources"], "RAG seharusnya mengembalikan konteks bisnis"
     assert any(str(item["id"]).startswith("bisnis-penjualan-2026-11") for item in data["sources"])
-    assert "62.126.603" in data["answer"]
+    # Fakta live database (omzet/revenue) diutamakan di atas ringkasan statis.
+    assert any(str(item["id"]).startswith("live-") for item in data["sources"])
+    assert "omzet" in data["answer"].lower()
+    assert "Rp" in data["answer"]
     assert "November" in data["answer"]
     assert "mode ekstraktif" in data["notice"]
 
@@ -229,7 +235,7 @@ def test_llm_timeout_error_is_clear(monkeypatch):
     monkeypatch.setattr(config, "LLM_API_KEY", "sk-test")
     monkeypatch.setattr(config, "LLM_FALLBACK_API_KEY", "")
 
-    async def fake_call(provider, messages, temperature, max_tokens):
+    async def fake_call(provider, messages, temperature, max_tokens, timeout=None):
         raise httpx.TimeoutException("timeout")
 
     monkeypatch.setattr(llm_module, "_call_provider", fake_call)
@@ -244,7 +250,7 @@ def test_llm_quota_exceeded_error_is_clear_and_prioritized(monkeypatch):
     monkeypatch.setattr(config, "LLM_API_KEY", "sk-test")
     monkeypatch.setattr(config, "LLM_FALLBACK_API_KEY", "sk-fallback")
 
-    async def fake_call(provider, messages, temperature, max_tokens):
+    async def fake_call(provider, messages, temperature, max_tokens, timeout=None):
         if provider["name"] == "primary":
             raise llm_module._ProviderFailure(
                 code="ai_quota_exceeded",
@@ -268,7 +274,7 @@ def test_llm_fallback_used_when_primary_fails(monkeypatch):
 
     calls: list[str] = []
 
-    async def fake_call(provider, messages, temperature, max_tokens):
+    async def fake_call(provider, messages, temperature, max_tokens, timeout=None):
         calls.append(provider["name"])
         if provider["name"] == "primary":
             raise httpx.TimeoutException("timeout")

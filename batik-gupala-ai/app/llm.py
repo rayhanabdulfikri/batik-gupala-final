@@ -2,10 +2,31 @@
 
 from __future__ import annotations
 
-import httpx
 import time
 
+import httpx
+
 from . import config
+
+# Kunci yang terkena kuota/auth error dilewati selama cooldown agar request
+# berikutnya tidak membuang waktu mencoba kunci yang sama berulang kali.
+_key_cooldowns: dict[str, float] = {}
+
+
+def _key_ref(provider: dict) -> str:
+    return str(provider.get("key_ref") or f"{provider.get('name')}:0")
+
+
+def _is_cooling(provider: dict, now: float) -> bool:
+    return _key_cooldowns.get(_key_ref(provider), 0.0) > now
+
+
+def _mark_cooldown(provider: dict) -> None:
+    _key_cooldowns[_key_ref(provider)] = time.monotonic() + config.LLM_KEY_COOLDOWN_SECONDS
+
+
+def _clear_cooldown(provider: dict) -> None:
+    _key_cooldowns.pop(_key_ref(provider), None)
 
 
 class LLMError(Exception):
@@ -58,6 +79,8 @@ async def _call_provider(
         "temperature": temperature,
         "max_tokens": max_tokens,
     }
+    if config.LLM_REASONING_EFFORT:
+        payload["reasoning_effort"] = config.LLM_REASONING_EFFORT
     async with httpx.AsyncClient(
         timeout=timeout or config.LLM_TIMEOUT_SECONDS
     ) as client:
@@ -151,6 +174,21 @@ async def chat_completion(
     temp = config.LLM_TEMPERATURE if temperature is None else temperature
     tokens = config.LLM_MAX_TOKENS if max_tokens is None else max_tokens
 
+    # Lewati kunci yang sedang cooldown (baru kena kuota/auth error).
+    now = time.monotonic()
+    candidates = [item for item in providers if not _is_cooling(item, now)]
+    if not candidates:
+        raise LLMError(
+            code="ai_quota_exceeded",
+            message=(
+                "Semua kunci layanan AI sedang mencapai batas kuota atau tidak valid. "
+                "Silakan coba lagi beberapa saat lagi."
+            ),
+            status_code=503,
+            provider=providers[0]["model"],
+        )
+    providers = candidates
+
     failures: list[_ProviderFailure] = []
     deadline_at = time.monotonic() + deadline if deadline else None
     for provider in providers:
@@ -169,7 +207,9 @@ async def chat_completion(
                 break
             call_timeout = min(remaining, timeout or remaining)
         try:
-            return await _call_provider(provider, messages, temp, tokens, call_timeout)
+            result = await _call_provider(provider, messages, temp, tokens, call_timeout)
+            _clear_cooldown(provider)
+            return result
         except httpx.TimeoutException:
             failures.append(
                 _ProviderFailure(
@@ -189,6 +229,8 @@ async def chat_completion(
                 )
             )
         except _ProviderFailure as failure:
+            if failure.code in {"ai_quota_exceeded", "ai_auth_error"}:
+                _mark_cooldown(provider)
             failures.append(failure)
 
     # Urutan prioritas pesan: kuota > timeout > error lain.
